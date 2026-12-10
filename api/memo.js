@@ -71,6 +71,33 @@ Rules:
 - Be specific and plain. No preamble, no marketing language, no bullet padding. Write for a product leader who will decide this week.
 - Call the submit_memo tool exactly once.`;
 
+// ── Plan check: memos come with Starter, Team and active trials. ──
+// Only enforced once accounts are configured (SAAS_SERVER_SECRET set), so local
+// development and the test suite run without a database.
+const SUPABASE_URL = process.env.SUPABASE_URL || 'https://luytidaiucfrofhprwkn.supabase.co';
+const SUPABASE_KEY = process.env.SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_ieK4veyMvmxM9uflwSquxQ_AMsMqGPg';
+
+async function planCheck(req) {
+  const secret = process.env.SAAS_SERVER_SECRET;
+  if (!secret) return null;
+  const token = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+  if (!token) return { status: 401, error: 'Sign in to write memos with AI.' };
+  const u = await fetch(`${SUPABASE_URL}/auth/v1/user`, { headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${token}` } });
+  const user = u.ok ? await u.json() : null;
+  if (!user?.id) return { status: 401, error: 'Your session expired. Sign in again.' };
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/saas_server_account`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
+    body: JSON.stringify({ p_product: 'goldilocks', p_secret: secret, p_user: user.id }),
+  });
+  const account = r.ok ? await r.json() : null;
+  if (!account) return { status: 403, error: 'Finish setting up your account first.' };
+  if (!['starter', 'team'].includes(account.effective)) {
+    return { status: 402, error: account.trialExpired ? 'Your trial has ended. Choose a plan to keep writing memos with AI.' : 'AI memos come with the Starter and Team plans.' };
+  }
+  return null;
+}
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST');
@@ -79,6 +106,9 @@ export default async function handler(req, res) {
   if (!process.env.ANTHROPIC_API_KEY) {
     return res.status(503).json({ error: 'The memo writer is not configured on this deployment.' });
   }
+
+  const denied = await planCheck(req).catch(() => ({ status: 503, error: 'Could not check your plan. Try again in a minute.' }));
+  if (denied) return res.status(denied.status).json({ error: denied.error });
 
   const ip = (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket?.remoteAddress || 'unknown';
   const limit = rateLimit(ip);

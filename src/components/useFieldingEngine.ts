@@ -3,7 +3,8 @@ import { nextRespondent } from '../logic/panel';
 import { useStore } from '../store/useStore';
 
 /**
- * Responses trickle into every study that's fielding while the app is open.
+ * Sample panel: responses trickle into the sample studies that are fielding while the app is open.
+ * Live studies (published to a real link) are skipped; their answers come from useLiveResponses.
  * Arrival is bursty like a real panel: most ticks bring nothing or one response.
  */
 export function useFieldingEngine() {
@@ -12,7 +13,7 @@ export function useFieldingEngine() {
     const tick = () => {
       const st = useStore.getState();
       for (const s of st.studies) {
-        if (s.status !== 'fielding') continue;
+        if (s.status !== 'fielding' || s.live) continue;
         const r = Math.random();
         const k = r < 0.42 ? 0 : r < 0.88 ? 1 : r < 0.97 ? 2 : 3;
         const have = s.responses.length;

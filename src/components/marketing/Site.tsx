@@ -3,6 +3,7 @@ import { ArrowRight, Menu as MenuIcon, X } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { Logo } from '../Logo';
+import { useCloud } from '../../lib/cloud';
 
 const LINKS = [
   { to: '/tour', label: 'Tour' },
@@ -28,6 +29,8 @@ export function GiltLink({ to, children, size = 'md', className }: { to: string;
 
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
+  const signedIn = useCloud((s) => !!s.session);
+  const account = { to: signedIn ? '/studies' : '/signin', label: signedIn ? 'Open your studies' : 'Sign in' };
   return (
     <header className="relative z-20 bg-brand-900 text-white">
       <div className="mx-auto flex h-[72px] max-w-[1280px] items-center gap-8 px-5 md:px-10">
@@ -42,8 +45,8 @@ export function SiteHeader() {
           ))}
         </nav>
         <div className="ml-auto hidden items-center gap-5 md:flex">
-          <Link to="/studies" className="text-[14.5px] text-brand-200 hover:text-white">
-            Sign in
+          <Link to={account.to} className="text-[14.5px] text-brand-200 hover:text-white">
+            {account.label}
           </Link>
           <GiltLink to="/start?plan=team">
             Start free trial <ArrowRight size={15} />
@@ -55,7 +58,7 @@ export function SiteHeader() {
       </div>
       {open && (
         <div className="border-t border-white/10 px-5 pt-2 pb-5 md:hidden">
-          {[...LINKS, { to: '/studies', label: 'Sign in' }].map((l) => (
+          {[...LINKS, account].map((l) => (
             <Link key={l.to} to={l.to} onClick={() => setOpen(false)} className="block border-b border-white/10 py-3 text-[16px] text-brand-100">
               {l.label}
             </Link>
@@ -102,7 +105,12 @@ export function SiteFooter() {
       </div>
       <div className="border-t border-white/10">
         <div className="mx-auto flex max-w-[1280px] flex-wrap justify-between gap-2 px-5 py-5 text-[12.5px] text-brand-300 md:px-10">
-          <span>© {new Date().getFullYear()} Goldilocks</span>
+          <span className="flex flex-wrap gap-x-5 gap-y-1">
+            <span>© {new Date().getFullYear()} Goldilocks</span>
+            <Link className="hover:text-white" to="/terms">Terms</Link>
+            <Link className="hover:text-white" to="/privacy">Privacy</Link>
+            <a className="hover:text-white" href="mailto:hello@avivbraun.com">Contact</a>
+          </span>
           <span>Every number in the sample workspace comes from synthetic data.</span>
         </div>
       </div>

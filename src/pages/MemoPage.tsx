@@ -1,3 +1,4 @@
+import { authHeader } from '../lib/cloud';
 import clsx from 'clsx';
 import { AlertTriangle, ArrowLeft, Check, Copy, Download, Eye, Link2, Pencil, RefreshCw, Share2, ShieldCheck, Sparkles, Trash2 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -80,7 +81,7 @@ export function MemoPage() {
       const aiInputs = buildAiMemoInputs({ scenario, baseline, study });
       const res = await fetch('/api/memo', {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
+        headers: { 'content-type': 'application/json', ...(await authHeader()) },
         body: JSON.stringify({ inputs: aiInputs }),
       });
       const payload = await res.json().catch(() => null);

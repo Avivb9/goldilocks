@@ -1,12 +1,55 @@
 import clsx from 'clsx';
-import { ArrowRight, Check } from 'lucide-react';
+import { ArrowRight, Check, Loader2 } from 'lucide-react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { openPortal, startCheckout, useCloud } from '../../lib/cloud';
 import { PLANS, seatPrice, type Billing } from '../../data/pricing';
 import { GiltLink } from './Site';
 
 const SALES_MAIL = 'mailto:hello@avivbraun.com?subject=Goldilocks%20Business';
 
+/** Signed-in buyers go straight to checkout (or the billing portal) instead of the sign-up form. */
+function BuyButton({ plan, billing, featured, label }: { plan: string; billing: Billing; featured?: boolean; label: string }) {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const account = useCloud((s) => s.account);
+  const subscribed = !!account?.hasBilling && ['active', 'past_due', 'trialing'].includes(account.status);
+  const current = subscribed && account?.plan === plan;
+  const go = async () => {
+    setBusy(true);
+    setErr(null);
+    try {
+      if (subscribed) await openPortal();
+      else await startCheckout(plan, billing);
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : 'Checkout is unavailable right now.');
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+      <button
+        onClick={go}
+        disabled={busy}
+        className={clsx(
+          'press flex h-11 w-full items-center justify-center gap-2 rounded-[3px] text-[14.5px] font-semibold disabled:opacity-70',
+          featured ? 'bg-gilt text-brand-950 hover:bg-gilt-bright' : 'border border-brand-800 text-brand-900 hover:bg-brand-50',
+        )}
+      >
+        {busy && <Loader2 size={15} className="animate-spin" />}
+        {current ? 'Manage your plan' : subscribed ? `Switch to ${label}` : `Choose ${label}`}
+      </button>
+      {err && (
+        <p role="alert" className={clsx('mt-2 text-center text-[12.5px]', featured ? 'text-[#ffd0c9]' : 'text-[#a8261b]')}>
+          {err}
+        </p>
+      )}
+    </>
+  );
+}
+
 export function PlanGrid({ billing }: { billing: Billing }) {
+  const hasAccount = useCloud((s) => !!s.account);
   return (
     <div className="grid border-t-2 border-brand-900 md:grid-cols-2 xl:grid-cols-4">
       {PLANS.map((p, i) => {
@@ -56,6 +99,15 @@ export function PlanGrid({ billing }: { billing: Billing }) {
                 >
                   {p.cta}
                 </a>
+              ) : hasAccount && p.trial ? (
+                <BuyButton plan={p.id} billing={billing} featured={p.featured} label={p.name} />
+              ) : hasAccount && p.id === 'free' ? (
+                <Link
+                  to="/studies"
+                  className="press flex h-11 items-center justify-center rounded-[3px] border border-brand-800 text-[14.5px] font-semibold text-brand-900 hover:bg-brand-50"
+                >
+                  Open your studies
+                </Link>
               ) : p.featured ? (
                 <GiltLink to={to} className="w-full">
                   {p.cta} <ArrowRight size={15} />
@@ -69,7 +121,7 @@ export function PlanGrid({ billing }: { billing: Billing }) {
                 </Link>
               )}
               <p className={clsx('mt-2.5 text-center text-[12.5px]', p.featured ? 'text-brand-200' : 'text-muted')}>
-                {p.trial ? 'No card needed. Cancel anytime.' : p.id === 'free' ? 'No card, no time limit.' : 'Reply within one working day.'}
+                {hasAccount && p.trial ? 'Secure checkout by Stripe. Cancel anytime.' : p.trial ? 'No card needed. Cancel anytime.' : p.id === 'free' ? 'No card, no time limit.' : 'Reply within one working day.'}
               </p>
             </div>
           </div>

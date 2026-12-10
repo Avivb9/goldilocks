@@ -1,12 +1,13 @@
 import { motion } from 'framer-motion';
-import { CheckCircle2, Lock } from 'lucide-react';
-import { useState } from 'react';
+import { CheckCircle2, Loader2, Lock } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { LogoMark } from '../components/Logo';
 import { Button, FieldError, Input } from '../components/ui';
 import { currencySymbol, uid } from '../logic/format';
 import type { Segment, SurveyQuestions } from '../logic/types';
 import { useStore } from '../store/useStore';
+import { fetchSurvey, submitAnswer, type PublicSurvey } from '../lib/surveys';
 
 const QKEYS: (keyof SurveyQuestions)[] = ['tooCheap', 'cheap', 'expensive', 'tooExpensive'];
 const SIZES: { label: string; seg: Segment }[] = [
@@ -15,13 +16,13 @@ const SIZES: { label: string; seg: Segment }[] = [
   { label: '1,000+ employees', seg: 'ent' },
 ];
 
-function Shell({ children }: { children: React.ReactNode }) {
+function Shell({ children, brand = 'Pricing survey' }: { children: React.ReactNode; brand?: string }) {
   return (
     <div className="min-h-screen bg-canvas px-4 py-10">
       <div className="mx-auto max-w-xl">
         <div className="mb-6 flex items-center gap-2.5">
-          <span className="flex h-8 w-8 items-center justify-center rounded-[3px] bg-brand-800 text-[13px] font-bold text-white">T</span>
-          <span className="text-[14px] font-semibold text-ink">Tidepool</span>
+          <span className="flex h-8 w-8 items-center justify-center rounded-[3px] bg-brand-800 text-[13px] font-bold text-white">{brand.charAt(0).toUpperCase()}</span>
+          <span className="text-[14px] font-semibold text-ink">{brand}</span>
         </div>
         {children}
         <div className="mt-8 flex items-center justify-center gap-2 text-[12px] text-faint">
@@ -34,16 +35,42 @@ function Shell({ children }: { children: React.ReactNode }) {
 
 export function SurveyPage() {
   const { slug } = useParams();
-  const study = useStore((s) => s.studies.find((x) => x.slug === slug));
+  const local = useStore((s) => s.studies.find((x) => x.slug === slug && !x.live));
   const addResponses = useStore((s) => s.addResponses);
+  const [remote, setRemote] = useState<PublicSurvey | null | undefined>(undefined);
   const [size, setSize] = useState<Segment | null>(null);
   const [vals, setVals] = useState<Record<string, string>>({});
   const [touched, setTouched] = useState(false);
   const [done, setDone] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [sendErr, setSendErr] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!slug) return;
+    fetchSurvey(slug)
+      .then(setRemote)
+      .catch(() => setRemote(null));
+  }, [slug]);
+
+  // Published surveys come from the cloud; the sample studies answer locally.
+  const study = remote
+    ? { id: '', product: remote.product, currency: remote.currency, billing: remote.billing, questions: remote.questions, status: remote.status }
+    : local;
+  const brand = remote ? remote.brand : local ? 'Tidepool' : undefined;
+
+  if (remote === undefined && !local) {
+    return (
+      <Shell>
+        <p className="flex items-center justify-center gap-2 py-16 text-[14px] text-muted">
+          <Loader2 size={16} className="animate-spin" /> Loading survey…
+        </p>
+      </Shell>
+    );
+  }
 
   if (!study) {
     return (
-      <Shell>
+      <Shell brand={brand}>
         <div className="rounded-[6px] border border-line bg-surface p-8 text-center shadow-card">
           <h1 className="text-[18px] font-semibold">This survey link isn't valid</h1>
           <p className="mt-1 text-[14px] text-muted">Check the link you were sent, or ask the sender for a new one.</p>
@@ -56,14 +83,16 @@ export function SurveyPage() {
 
   if (study.status !== 'fielding' && !done) {
     return (
-      <Shell>
+      <Shell brand={brand}>
         <div className="rounded-[6px] border border-line bg-surface p-8 text-center shadow-card">
           <Lock className="mx-auto text-muted" size={22} />
           <h1 className="mt-3 text-[18px] font-semibold">This survey is {study.status === 'draft' ? 'not open yet' : 'closed'}</h1>
           <p className="mt-1 text-[14px] text-muted">Thanks for your interest. {study.status === 'draft' ? 'It will open soon.' : "We've collected all the responses we need."}</p>
-          <Link to={`/studies/${study.id}`} className="mt-5 inline-block text-[13px] font-medium text-brand-700">
-            Study owner? Open it in Goldilocks →
-          </Link>
+          {!remote && (
+            <Link to={`/studies/${local!.id}`} className="mt-5 inline-block text-[13px] font-medium text-brand-700">
+              Study owner? Open it in Goldilocks →
+            </Link>
+          )}
         </div>
       </Shell>
     );
@@ -78,41 +107,50 @@ export function SurveyPage() {
   });
   if (!size) errs.size = 'Choose your company size.';
 
-  const submit = () => {
+  const submit = async () => {
     setTouched(true);
     if (Object.keys(errs).length) return;
-    addResponses(study.id, [
-      {
-        id: `${study.id}-${uid('w')}`,
-        segment: size!,
-        tooCheap: nums[0],
-        cheap: nums[1],
-        expensive: nums[2],
-        tooExpensive: nums[3],
-        submittedAt: new Date().toISOString(),
-        source: 'link',
-      },
-    ]);
+    const answer = { segment: size!, tooCheap: nums[0], cheap: nums[1], expensive: nums[2], tooExpensive: nums[3] };
+    if (remote && slug) {
+      setSending(true);
+      setSendErr(null);
+      try {
+        const ok = await submitAnswer(slug, answer);
+        if (!ok) {
+          setRemote({ ...remote, status: 'completed' });
+          return;
+        }
+        setDone(true);
+      } catch {
+        setSendErr('Your answers could not be sent. Check your connection and try again.');
+      } finally {
+        setSending(false);
+      }
+      return;
+    }
+    addResponses(local!.id, [{ id: `${local!.id}-${uid('w')}`, ...answer, submittedAt: new Date().toISOString(), source: 'link' }]);
     setDone(true);
   };
 
   if (done) {
     return (
-      <Shell>
+      <Shell brand={brand}>
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="rounded-[6px] border border-line bg-surface p-8 text-center shadow-card">
           <CheckCircle2 className="mx-auto text-brand-600" size={30} />
           <h1 className="mt-3 font-display text-[24px]">Thank you</h1>
           <p className="mt-1 text-[14px] text-muted">Your answers were recorded. They help us price {product} fairly.</p>
-          <Link to={`/studies/${study.id}/fielding`} className="mt-5 inline-block text-[13px] font-medium text-brand-700">
-            Study owner? See it arrive in Goldilocks →
-          </Link>
+          {!remote && (
+            <Link to={`/studies/${local!.id}/fielding`} className="mt-5 inline-block text-[13px] font-medium text-brand-700">
+              Study owner? See it arrive in Goldilocks →
+            </Link>
+          )}
         </motion.div>
       </Shell>
     );
   }
 
   return (
-    <Shell>
+    <Shell brand={brand}>
       <div className="rounded-[6px] border border-line bg-surface p-7 shadow-card">
         <div className="text-[11px] font-semibold tracking-wide text-brand-700 uppercase">Pricing survey · about 1 minute</div>
         <h1 className="mt-2 font-display text-[26px] leading-tight">What would you pay for {product}?</h1>
@@ -157,8 +195,13 @@ export function SurveyPage() {
             </div>
           ))}
         </div>
-        <Button variant="primary" size="lg" className="mt-7 w-full" onClick={submit}>
-          Submit answers
+        {sendErr && (
+          <p role="alert" className="mt-6 rounded-[3px] bg-[#fef1f0] px-3 py-2.5 text-[13px] text-[#912018]">
+            {sendErr}
+          </p>
+        )}
+        <Button variant="primary" size="lg" className="mt-7 w-full" disabled={sending} onClick={submit}>
+          {sending ? 'Sending…' : 'Submit answers'}
         </Button>
       </div>
     </Shell>

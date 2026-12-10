@@ -17,6 +17,8 @@ import {
   type SurveyQuestions,
 } from '../logic/types';
 import { useStore } from '../store/useStore';
+import { useCloud } from '../lib/cloud';
+import { ACTIVE_STUDY_LIMIT, publishStudy } from '../lib/surveys';
 
 const STEPS = ['Product', 'Audience', 'Survey', 'Launch'] as const;
 const QKEYS: (keyof SurveyQuestions)[] = ['tooCheap', 'cheap', 'expensive', 'tooExpensive'];
@@ -165,7 +167,10 @@ export function NewStudyPage() {
     navigate(isLive ? `/studies/${s.id}/fielding` : '/studies');
   };
 
-  const launch = () => {
+  const account = useCloud((s) => s.account);
+  const studies = useStore((s) => s.studies);
+  const [launching, setLaunching] = useState(false);
+  const launch = async () => {
     const firstBad = stepValid.findIndex((v) => !v);
     if (firstBad >= 0) {
       setTouched(true);
@@ -174,13 +179,41 @@ export function NewStudyPage() {
     }
     if (isLive) {
       saveDraft();
+      if (existing?.live) void publishStudy(toStudy(existing.status), 'fielding').catch((e) => toast(e.message, 'error'));
       return;
     }
     const s = toStudy('fielding');
-    if (existing) updateStudy(existing.id, s);
-    else addStudy(s);
-    toast(`"${s.name}" is live. Responses will start arriving shortly.`);
-    navigate(`/studies/${s.id}/fielding`);
+    if (!account) {
+      // Without an account there is nowhere to collect real answers: keep the draft, offer the trial.
+      if (existing) updateStudy(existing.id, { ...s, status: 'draft', launchedAt: undefined });
+      else addStudy({ ...s, status: 'draft', launchedAt: undefined });
+      toast('Draft saved. Start a free trial to get a live survey link.', 'info', { label: 'Start trial', href: '/start?plan=team' });
+      navigate('/studies');
+      return;
+    }
+    const cap = ACTIVE_STUDY_LIMIT[account.effective] ?? 1;
+    const active = studies.filter((x) => x.live && x.status === 'fielding' && x.id !== s.id).length;
+    if (active >= cap) {
+      toast(`Your plan runs ${cap} live ${cap === 1 ? 'study' : 'studies'} at a time. Close one or upgrade.`, 'error', { label: 'See plans', href: '/settings/billing' });
+      return;
+    }
+    setLaunching(true);
+    try {
+      const max = await publishStudy(s, 'fielding');
+      const live = { ...s, live: true, responses: [] as typeof s.responses };
+      if (existing) updateStudy(existing.id, live);
+      else addStudy(live);
+      toast(
+        max < s.targetResponses
+          ? `"${s.name}" is live. Your plan collects up to ${num(max)} responses per study.`
+          : `"${s.name}" is live. Share the link to start collecting answers.`,
+      );
+      navigate(`/studies/${s.id}/fielding`);
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Could not launch the survey.', 'error');
+    } finally {
+      setLaunching(false);
+    }
   };
 
   const sym = currencySymbol(d.currency);
@@ -400,8 +433,8 @@ export function NewStudyPage() {
                       Share it with your panel, or import responses you've already collected as CSV from the fielding page.
                     </p>
                   </div>
-                  <Button variant="primary" size="lg" className="mt-5" icon={isLive ? <Save size={17} /> : <Rocket size={17} />} onClick={launch}>
-                    {isLive ? 'Save changes' : 'Launch study'}
+                  <Button variant="primary" size="lg" className="mt-5" icon={isLive ? <Save size={17} /> : <Rocket size={17} />} disabled={launching} onClick={launch}>
+                    {isLive ? 'Save changes' : launching ? 'Publishing…' : account ? 'Launch study' : 'Save and get a live link'}
                   </Button>
                 </div>
               </div>

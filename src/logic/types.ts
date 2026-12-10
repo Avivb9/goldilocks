@@ -50,6 +50,8 @@ export interface Study {
   responses: VWResponse[];
   /** Reference price (median perceived value) per segment, drives the incoming panel. */
   anchors: Record<Segment, number>;
+  /** Published to a real survey link; responses come from people, not the sample panel. */
+  live?: boolean;
 }
 
 export type FeatureId =

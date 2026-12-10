@@ -1,12 +1,11 @@
 import clsx from 'clsx';
-import { PLANS, TRIAL_DAYS, planById } from '../data/pricing';
-import { useOnboarding } from '../store/onboarding';
-import { Bell, CreditCard, Download, Mail, MoreHorizontal, SlidersHorizontal, Trash2, User, Users } from 'lucide-react';
+import { PLANS, TRIAL_DAYS, planById, seatPrice, type Billing } from '../data/pricing';
+import { openPortal, planSummary, startCheckout, useCloud } from '../lib/cloud';
+import { Bell, CreditCard, Mail, MoreHorizontal, SlidersHorizontal, Trash2, User, Users } from 'lucide-react';
 import { useState } from 'react';
 import { NavLink, useNavigate, useParams } from 'react-router-dom';
 import { Avatar, Badge, Button, Card, CardHeader, ConfirmModal, FieldError, Input, Label, Menu, Modal, PageHeader, Progress, Select, Switch } from '../components/ui';
-import { INVOICES } from '../data/seed';
-import { money, num, relativeTime, shortDate } from '../logic/format';
+import { num, relativeTime, shortDate } from '../logic/format';
 import type { BillingPeriod, Currency } from '../logic/types';
 import { useStore, type Settings } from '../store/useStore';
 
@@ -87,7 +86,7 @@ function ProfileTab() {
       <CardHeader title="Profile" subtitle="How you appear on studies, scenarios and memos." />
       <div className="mb-6 flex items-center gap-4">
         <Avatar name={form.name || 'A'} size={56} />
-        <Button size="sm" onClick={() => toast('Avatars sync from your Tidepool SSO profile', 'info')}>
+        <Button size="sm" onClick={() => toast('Avatars use your initials for now', 'info')}>
           Change photo
         </Button>
       </div>
@@ -416,145 +415,166 @@ function NotificationsTab() {
   );
 }
 
+const LIMITS: Record<string, { studies: number; responses: number; seats: number }> = {
+  free: { studies: 1, responses: 50, seats: 1 },
+  starter: { studies: 2, responses: 500, seats: 3 },
+  team: { studies: 10, responses: 5000, seats: 15 },
+};
+
 function BillingTab() {
   const navigate = useNavigate();
   const studies = useStore((s) => s.studies);
-  const members = useStore((s) => s.members);
-  const toast = useStore((s) => s.toast);
-  const [plansOpen, setPlansOpen] = useState(false);
-  const [cancelOpen, setCancelOpen] = useState(false);
-  const responses = studies.reduce((s, x) => s + x.responses.length, 0);
-  const signup = useOnboarding((s) => s.signup);
-  const trialPlan = planById(signup?.plan);
-  const daysLeft = trialPlan?.trial && signup?.startedAt
-    ? Math.max(0, TRIAL_DAYS - Math.floor((Date.now() - new Date(signup.startedAt).getTime()) / 86_400_000))
-    : null;
+  const { session, account } = useCloud();
+  const [billing, setBilling] = useState<Billing>('annual');
+  const [busy, setBusy] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+
+  if (!session || !account) {
+    return (
+      <Card className="p-6">
+        <CardHeader title="Plan and billing" subtitle="You’re exploring the sample workspace without an account." />
+        <p className="max-w-[60ch] text-[14px] leading-relaxed text-ink-2">
+          Start a {TRIAL_DAYS}-day trial to save your work to an account, field real surveys and draft memos. No card needed for the trial.
+        </p>
+        <div className="mt-5 flex flex-wrap gap-2">
+          <Button variant="primary" onClick={() => navigate('/start?plan=team')}>
+            Start free trial
+          </Button>
+          <Button onClick={() => navigate('/signin?next=/settings/billing')}>Sign in</Button>
+        </div>
+      </Card>
+    );
+  }
+
+  const plan = planById(account.plan);
+  const effective = planById(account.effective) ?? planById('free')!;
+  const limits = LIMITS[effective.id] ?? LIMITS.free;
+  const summary = planSummary(account, (id) => planById(id)?.name ?? id);
+  const subscribed = account.hasBilling && ['active', 'past_due', 'trialing'].includes(account.status);
+  const responses = studies.reduce((n, x) => n + x.responses.length, 0);
+  const status =
+    account.status === 'trialing' && !account.trialExpired
+      ? { tone: 'amber' as const, label: 'Trial' }
+      : account.status === 'active'
+        ? { tone: 'green' as const, label: 'Active' }
+        : account.status === 'past_due'
+          ? { tone: 'red' as const, label: 'Payment failed' }
+          : { tone: 'gray' as const, label: 'Free' };
+
+  const run = async (key: string, fn: () => Promise<void>) => {
+    setBusy(key);
+    setErr(null);
+    try {
+      await fn();
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : 'Billing is unavailable right now. Try again in a minute.');
+      setBusy(null);
+    }
+  };
+
   return (
     <div className="space-y-5">
-      {trialPlan && daysLeft !== null && (
-        <Card className="flex flex-wrap items-center justify-between gap-4 bg-gilt-wash p-5">
-          <div>
-            <div className="font-display text-[20px] text-brand-900">
-              Your {trialPlan.name} trial: {daysLeft} {daysLeft === 1 ? 'day' : 'days'} left
-            </div>
-            <p className="mt-1 text-[13.5px] text-ink-2">Nothing is charged automatically. The plan and invoices below belong to the Tidepool sample workspace.</p>
-          </div>
-          <Button onClick={() => navigate('/pricing')}>Choose a plan</Button>
-        </Card>
-      )}
       <Card className="p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <div className="flex items-center gap-2">
-              <span className="font-display text-[24px]">Team plan</span>
-              <Badge tone="green">Active</Badge>
+              <span className="font-display text-[24px]">{(account.trialExpired || account.status === 'canceled' ? effective : plan ?? effective).name} plan</span>
+              <Badge tone={status.tone}>{status.label}</Badge>
             </div>
-            <div className="mt-1 text-[13px] text-muted">8 seats · $49 per seat / month · billed annually</div>
-            <div className="mt-3 text-[13px] text-ink-2">
-              Next invoice <b className="tabular">{money(392)}</b> on {shortDate('2026-10-01')}
+            <div className="mt-1 text-[13px] text-muted">
+              {subscribed && plan?.price
+                ? `$${seatPrice(plan, account.billing)} ${plan.unit}${account.billing === 'annual' ? ', billed yearly' : ''}`
+                : account.status === 'trialing' && !account.trialExpired
+                  ? `Trial ends ${shortDate(account.trialEndsAt ?? '')}. No card on file, so nothing is charged.`
+                  : 'Free for as long as you like.'}
             </div>
+            {summary && <p className={clsx('mt-3 max-w-[60ch] text-[13.5px]', summary.tone === 'warn' ? 'text-[#8a3a0a]' : 'text-ink-2')}>{summary.text}</p>}
+            {account.status === 'active' && account.currentPeriodEnd && !account.cancelAtPeriodEnd && (
+              <p className="mt-3 text-[13px] text-ink-2">Renews on {shortDate(account.currentPeriodEnd)}.</p>
+            )}
           </div>
-          <Button onClick={() => setPlansOpen(true)}>Change plan</Button>
+          {account.hasBilling && (
+            <Button icon={<CreditCard size={14} />} disabled={busy !== null} onClick={() => run('portal', openPortal)}>
+              {busy === 'portal' ? 'Opening…' : 'Manage billing'}
+            </Button>
+          )}
         </div>
-        <div className="mt-6 grid gap-5 border-t border-line pt-5 sm:grid-cols-3">
-          {[
-            ['Seats', members.length, 8],
-            ['Survey responses this year', responses, 5000],
-            ['Active studies', studies.filter((s) => s.status !== 'completed').length, 10],
-          ].map(([label, used, cap]) => (
-            <div key={label as string}>
+        <div className="mt-6 grid gap-5 border-t border-line pt-5 sm:grid-cols-2">
+          {(
+            [
+              ['Survey responses', responses, limits.responses],
+              ['Active studies', studies.filter((x) => x.status !== 'completed').length, limits.studies],
+            ] as const
+          ).map(([label, used, cap]) => (
+            <div key={label}>
               <div className="flex justify-between text-[12.5px]">
                 <span className="text-muted">{label}</span>
                 <span className="font-medium tabular">
-                  {num(used as number)} / {num(cap as number)}
+                  {num(used)} / {num(cap)}
                 </span>
               </div>
-              <Progress value={(used as number) / (cap as number)} className="mt-1.5 h-1.5" />
+              <Progress value={Math.min(1, used / cap)} className="mt-1.5 h-1.5" />
             </div>
           ))}
         </div>
+        <p className="mt-3 text-[12px] text-faint">The sample study counts here until you delete it from Workspace settings.</p>
+        {account.hasBilling && (
+          <p className="mt-4 border-t border-line pt-4 text-[13px] text-muted">Card, invoices, plan changes and cancellation are all in the billing portal, run by Stripe.</p>
+        )}
       </Card>
-      <Card className="p-6">
-        <CardHeader title="Payment method" />
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3 text-[13.5px]">
-            <span className="flex h-8 w-12 items-center justify-center rounded-[3px] bg-[#1a1f71] text-[11px] font-bold text-white italic">VISA</span>
-            <div>
-              <div className="font-medium">Visa ending 4242</div>
-              <div className="text-[12px] text-muted">Expires 08/2028 · finance@tidepool.io</div>
+
+      {!subscribed && (
+        <Card className="p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <CardHeader title="Choose a plan" subtitle={account.status === 'trialing' && !account.trialExpired ? 'Pick now and your trial still runs to the end. The first charge comes after.' : 'Secure checkout by Stripe. Cancel anytime.'} />
+            <div className="inline-flex rounded-[3px] border border-line p-0.5 text-[13px]" role="group" aria-label="Billing period">
+              {(['monthly', 'annual'] as const).map((b) => (
+                <button
+                  key={b}
+                  onClick={() => setBilling(b)}
+                  aria-pressed={billing === b}
+                  className={clsx('rounded-[2px] px-3 py-1.5 font-medium', billing === b ? 'bg-brand-900 text-white' : 'text-muted hover:text-ink')}
+                >
+                  {b === 'monthly' ? 'Monthly' : 'Yearly, 2 months free'}
+                </button>
+              ))}
             </div>
           </div>
-          <Button size="sm" onClick={() => toast('A secure billing-portal link was sent to finance@tidepool.io', 'info')}>
-            Update
-          </Button>
-        </div>
-      </Card>
-      <Card pad={false}>
-        <div className="px-5 py-4 text-[15px] font-semibold">Invoices</div>
-        <div className="overflow-x-auto">
-        <table className="w-full min-w-[520px] text-[13px] tabular">
-          <tbody>
-            {INVOICES.map((inv) => (
-              <tr key={inv.id} className="border-t border-line">
-                <td className="px-5 py-3 font-medium">{inv.id}</td>
-                <td className="px-3 py-3 text-muted">{shortDate(inv.date)}</td>
-                <td className="px-3 py-3">{money(inv.amount)}</td>
-                <td className="px-3 py-3">
-                  <Badge tone="green">{inv.status}</Badge>
-                </td>
-                <td className="px-5 py-3 text-right">
-                  <Button size="sm" variant="ghost" icon={<Download size={13} />} onClick={() => toast(`${inv.id} emailed to finance@tidepool.io as PDF`)}>
-                    PDF
-                  </Button>
-                </td>
-              </tr>
+          <div className="mt-2 grid gap-3 sm:grid-cols-2">
+            {PLANS.filter((p) => p.trial).map((p) => (
+              <div key={p.id} className={clsx('flex flex-col rounded-[4px] border p-4', p.featured ? 'border-brand-500 ring-3 ring-brand-500/15' : 'border-line')}>
+                <div className="flex items-baseline justify-between">
+                  <span className="text-[15px] font-semibold">{p.name}</span>
+                  <span className="text-[20px] font-semibold tabular">
+                    ${seatPrice(p, billing)}
+                    <span className="text-[12px] font-normal text-muted"> {p.unit}</span>
+                  </span>
+                </div>
+                <ul className="mt-3 flex-1 space-y-1 text-[12.5px] text-ink-2">
+                  {p.features.map((f) => (
+                    <li key={f}>· {f}</li>
+                  ))}
+                </ul>
+                <Button variant={p.featured ? 'primary' : 'secondary'} className="mt-4 w-full" disabled={busy !== null} onClick={() => run(p.id, () => startCheckout(p.id, billing))}>
+                  {busy === p.id ? 'Opening checkout…' : `Choose ${p.name}`}
+                </Button>
+              </div>
             ))}
-          </tbody>
-        </table>
-        </div>
-      </Card>
-      <div className="text-right">
-        <button className="text-[12.5px] font-medium text-muted hover:text-[#b42318]" onClick={() => setCancelOpen(true)}>
-          Cancel subscription
-        </button>
-      </div>
-
-      <Modal open={plansOpen} onClose={() => setPlansOpen(false)} title="Change plan" width="max-w-2xl" footer={<Button onClick={() => setPlansOpen(false)}>Close</Button>}>
-        <div className="grid gap-3 sm:grid-cols-3">
-          {PLANS.filter((p) => p.id !== 'free').map((p) => ({ name: p.name, price: p.price === null ? 'Custom' : `$${p.price}`, note: p.unit, feats: p.features, current: p.id === 'team' })).map((p) => (
-            <div key={p.name} className={clsx('rounded-[4px] border p-4', p.current ? 'border-brand-500 ring-3 ring-brand-500/15' : 'border-line')}>
-              <div className="text-[14px] font-semibold">{p.name}</div>
-              <div className="mt-1 text-[22px] font-semibold tabular">{p.price}</div>
-              <div className="text-[12px] text-muted">{p.note}</div>
-              <ul className="mt-3 space-y-1 text-[12.5px] text-ink-2">
-                {p.feats.map((f) => (
-                  <li key={f}>· {f}</li>
-                ))}
-              </ul>
-              <Button
-                size="sm"
-                variant={p.current ? 'secondary' : 'primary'}
-                disabled={p.current}
-                className="mt-4 w-full"
-                onClick={() => {
-                  setPlansOpen(false);
-                  toast(p.name === 'Business' ? 'Our team will reach out within one business day' : 'Downgrades take effect at your next renewal. We emailed the details.', 'info');
-                }}
-              >
-                {p.current ? 'Current plan' : p.name === 'Business' ? 'Talk to sales' : 'Switch'}
-              </Button>
-            </div>
-          ))}
-        </div>
-      </Modal>
-      <ConfirmModal
-        open={cancelOpen}
-        onClose={() => setCancelOpen(false)}
-        title="Cancel the Team plan?"
-        description="Your workspace stays read-only until the end of the billing year (Apr 1, 2027). Only workspace admins can cancel."
-        confirmLabel="Request cancellation"
-        onConfirm={() => toast('Cancellation request sent to your account manager', 'info')}
-      />
+          </div>
+          <p className="mt-4 text-[13px] text-muted">
+            Pricing several products or regions?{' '}
+            <a className="font-semibold text-brand-800 underline" href="mailto:hello@avivbraun.com?subject=Goldilocks%20Business">
+              Ask about Business
+            </a>
+            .
+          </p>
+        </Card>
+      )}
+      {err && (
+        <p role="alert" className="rounded-[3px] bg-[#fbeceb] px-3 py-2.5 text-[13.5px] text-[#8f2318]">
+          {err}
+        </p>
+      )}
     </div>
   );
 }

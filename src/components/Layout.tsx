@@ -18,7 +18,9 @@ import {
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { CURRENT_USER, WORKSPACE } from '../data/seed';
+import { WORKSPACE } from '../data/seed';
+import { planById } from '../data/pricing';
+import { planSummary, signOut as cloudSignOut, useCloud } from '../lib/cloud';
 import { num, relativeTime } from '../logic/format';
 import { GUIDE, useOnboarding } from '../store/onboarding';
 import { useStore } from '../store/useStore';
@@ -27,6 +29,7 @@ import { Logo, LogoMark } from './Logo';
 import { Toaster } from './Toaster';
 import { Avatar, Button, ConfirmModal, Kbd, Menu, Modal } from './ui';
 import { useFieldingEngine } from './useFieldingEngine';
+import { useLiveResponses } from '../lib/surveys';
 
 const NAV = [
   { to: '/studies', label: 'Studies', icon: FlaskConical, end: true, match: (p: string) => p.startsWith('/studies') },
@@ -210,6 +213,9 @@ function WorkspaceSwitcher() {
   const navigate = useNavigate();
   const toast = useStore((s) => s.toast);
   const [createOpen, setCreateOpen] = useState(false);
+  const account = useCloud((s) => s.account);
+  const wsName = account ? account.company || `${account.name.split(' ')[0]}’s workspace` : WORKSPACE.name;
+  const wsPlan = account ? (planById(account.effective)?.name ?? 'Free') : 'Sample';
   return (
     <>
       <Menu
@@ -221,20 +227,15 @@ function WorkspaceSwitcher() {
             aria-expanded={open}
             className="flex items-center gap-2 rounded-[3px] px-2 py-1.5 text-[13.5px] font-semibold text-ink hover:bg-sunken"
           >
-            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand-100 font-serif text-[12px] text-brand-800">T</span>
-            {WORKSPACE.name}
-            <span className="hidden rounded bg-sunken px-1.5 py-0.5 text-[10.5px] font-medium whitespace-nowrap text-muted ring-1 ring-line xl:inline">{WORKSPACE.plan}</span>
+            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand-100 font-serif text-[12px] text-brand-800">{wsName.charAt(0).toUpperCase()}</span>
+            <span className="max-w-[16ch] truncate">{wsName}</span>
+            <span className="hidden rounded bg-sunken px-1.5 py-0.5 text-[10.5px] font-medium whitespace-nowrap text-muted ring-1 ring-line xl:inline">{wsPlan}</span>
             <ChevronsUpDown size={14} className="text-faint" />
           </button>
         )}
         header={<div className="px-2.5 pt-1.5 pb-1 text-[11px] font-semibold tracking-wide text-faint uppercase">Workspaces</div>}
         items={[
-          { label: 'Tidepool', icon: <Check size={14} className="text-brand-700" />, hint: 'Current', onSelect: () => toast('You are already in Tidepool', 'info') },
-          {
-            label: 'Tidepool Labs (sandbox)',
-            icon: <span className="block h-3.5 w-3.5 rounded-full bg-gilt" />,
-            onSelect: () => toast('Tidepool Labs is read-only for your role. Ask Maya Chen for editor access.', 'info'),
-          },
+          { label: wsName, icon: <Check size={14} className="text-brand-700" />, hint: 'Current', onSelect: () => toast(`You are already in ${wsName}`, 'info') },
           'divider',
           { label: 'Workspace settings', icon: <Settings size={14} />, onSelect: () => navigate('/settings/workspace') },
           { label: 'Create workspace', icon: <Plus size={14} />, onSelect: () => setCreateOpen(true) },
@@ -244,7 +245,7 @@ function WorkspaceSwitcher() {
         open={createOpen}
         onClose={() => setCreateOpen(false)}
         title="Create a workspace"
-        description="Additional workspaces are included on the Business plan. Your Team plan covers one workspace with unlimited studies."
+        description="Additional workspaces come with the Business plan. Every other plan covers one workspace."
         footer={
           <>
             <Button variant="ghost" onClick={() => setCreateOpen(false)}>
@@ -348,47 +349,87 @@ function UserMenu() {
   const setIntroOpen = useStore((s) => s.setIntroOpen);
   const setShortcutsOpen = useStore((s) => s.setShortcutsOpen);
   const profile = useStore((s) => s.settings.profile);
+  const session = useCloud((s) => s.session);
+  const account = useCloud((s) => s.account);
   const [signOut, setSignOut] = useState(false);
+  const name = account?.name || profile.name;
+  const email = session?.user.email ?? 'Sample workspace, not signed in';
   return (
     <>
       <Menu
         width="w-64"
         trigger={({ toggle, open }) => (
           <button onClick={toggle} aria-expanded={open} aria-label="User menu" className="flex items-center gap-2 rounded-[3px] py-1 pr-1.5 pl-1 hover:bg-sunken">
-            <Avatar name={profile.name} size={28} />
+            <Avatar name={name} size={28} />
             <span className="hidden text-left leading-tight whitespace-nowrap xl:block">
-              <span className="block text-[13px] font-semibold text-ink">{profile.name}</span>
-              <span className="block text-[11px] text-muted">{profile.title}</span>
+              <span className="block text-[13px] font-semibold text-ink">{name}</span>
+              <span className="block text-[11px] text-muted">{account ? (planById(account.effective)?.name ?? 'Free') + ' plan' : 'Exploring the sample'}</span>
             </span>
           </button>
         )}
         header={
           <div className="mb-1 border-b border-line px-2.5 pt-2 pb-2.5">
-            <div className="text-[13px] font-semibold">{profile.name}</div>
-            <div className="text-[12px] text-muted">{profile.email}</div>
+            <div className="text-[13px] font-semibold">{name}</div>
+            <div className="truncate text-[12px] text-muted">{email}</div>
           </div>
         }
         items={[
           { label: 'Profile', icon: <User size={14} />, onSelect: () => navigate('/settings/profile') },
-          { label: 'Settings', icon: <Settings size={14} />, onSelect: () => navigate('/settings/workspace') },
+          { label: 'Plan and billing', icon: <Settings size={14} />, onSelect: () => navigate('/settings/billing') },
           { label: 'Keyboard shortcuts', icon: <Keyboard size={14} />, hint: '?', onSelect: () => setShortcutsOpen(true) },
           'divider',
           { label: 'About Goldilocks', icon: <BookOpen size={14} />, onSelect: () => setIntroOpen(true) },
           { label: 'Help & methodology', icon: <CircleHelp size={14} />, onSelect: () => navigate('/help') },
           'divider',
-          { label: 'Sign out', icon: <LogOut size={14} />, onSelect: () => setSignOut(true) },
+          session
+            ? { label: 'Sign out', icon: <LogOut size={14} />, onSelect: () => setSignOut(true) }
+            : { label: 'Sign in', icon: <LogOut size={14} />, onSelect: () => navigate('/signin') },
         ]}
       />
       <ConfirmModal
         open={signOut}
         onClose={() => setSignOut(false)}
-        onConfirm={() => navigate('/signed-out')}
+        onConfirm={() => void cloudSignOut()}
         title="Sign out of Goldilocks?"
-        description={`${CURRENT_USER.firstName}, you'll be signed out on this device. Your studies, scenarios and memos stay saved in the ${WORKSPACE.name} workspace.`}
+        description="Your studies, scenarios and memos are saved to your account. Sign in on any browser to pick up where you left off."
         confirmLabel="Sign out"
         danger={false}
       />
     </>
+  );
+}
+
+/** One line under the header: sample-mode nudge, trial countdown or a billing problem. */
+function AccountBar() {
+  const navigate = useNavigate();
+  const { ready, session, account } = useCloud();
+  if (!ready) return null;
+  let tone: 'info' | 'warn' | 'ok' = 'info';
+  let text: string;
+  let action: { label: string; to: string };
+  if (!session) {
+    text = 'You’re exploring the sample workspace. Changes stay in this browser until you start a trial.';
+    action = { label: 'Start free trial', to: '/start?plan=team' };
+  } else {
+    const sum = planSummary(account, (id) => planById(id)?.name ?? id);
+    if (!sum) return null;
+    tone = sum.tone;
+    text = sum.text;
+    action = { label: account?.hasBilling ? 'Open billing' : 'Choose a plan', to: '/settings/billing' };
+  }
+  return (
+    <div
+      role="status"
+      className={clsx(
+        'flex shrink-0 flex-wrap items-center justify-center gap-x-3 gap-y-1 border-b px-4 py-2 text-center text-[13px] no-print',
+        tone === 'warn' ? 'border-[#f0c9a8] bg-[#fdf1e6] text-[#7a3d0c]' : 'border-line bg-gilt-wash text-ink-2',
+      )}
+    >
+      <span>{text}</span>
+      <button onClick={() => navigate(action.to)} className="font-semibold text-brand-900 underline underline-offset-2">
+        {action.label}
+      </button>
+    </div>
   );
 }
 
@@ -459,6 +500,7 @@ export function Layout() {
   const setPaletteOpen = useStore((s) => s.setPaletteOpen);
   const { pathname } = useLocation();
   useFieldingEngine();
+  useLiveResponses();
   useGlobalShortcuts();
   useGuideProgress();
   useEffect(() => {
@@ -490,6 +532,7 @@ export function Layout() {
             <UserMenu />
           </div>
         </header>
+        <AccountBar />
         <MobileNav />
         <main className="flex-1 overflow-y-auto">
           <div className="mx-auto max-w-[1320px] px-4 py-8 md:px-10">

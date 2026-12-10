@@ -9,6 +9,8 @@ import { LandingPage } from './pages/LandingPage';
 import { PricingPage } from './pages/PricingPage';
 import { StartPage } from './pages/StartPage';
 import { TourPage } from './pages/TourPage';
+import { AuthCallbackPage, BillingDonePage, SignInPage } from './pages/AuthPages';
+import { PrivacyPage, TermsPage } from './pages/LegalPages';
 import { MemoPage } from './pages/MemoPage';
 import { MemosPage } from './pages/MemosPage';
 import { NewStudyPage } from './pages/NewStudyPage';
@@ -34,7 +36,7 @@ export default function App() {
   const setIntroOpen = useStore((s) => s.setIntroOpen);
   const welcomed = useOnboarding((s) => s.welcomed);
   const { pathname } = useLocation();
-  const inApp = !['/', '/pricing', '/start', '/tour', '/signed-out', '/help'].includes(pathname) && !pathname.startsWith('/s/');
+  const inApp = !['/', '/pricing', '/start', '/tour', '/signed-out', '/help', '/signin', '/auth/callback', '/billing/done', '/terms', '/privacy'].includes(pathname) && !pathname.startsWith('/s/');
   useEffect(() => {
     if (inApp && !welcomed) setIntroOpen(true);
   }, [inApp, welcomed, setIntroOpen]);
@@ -48,6 +50,11 @@ export default function App() {
         <Route path="/pricing" element={<PricingPage />} />
         <Route path="/start" element={<StartPage />} />
         <Route path="/tour" element={<TourPage />} />
+        <Route path="/signin" element={<SignInPage />} />
+        <Route path="/auth/callback" element={<AuthCallbackPage />} />
+        <Route path="/billing/done" element={<BillingDonePage />} />
+        <Route path="/terms" element={<TermsPage />} />
+        <Route path="/privacy" element={<PrivacyPage />} />
         <Route element={<Layout />}>
           <Route path="studies" element={<StudiesPage />} />
           <Route path="studies/new" element={<NewStudyPage />} />

@@ -1,11 +1,12 @@
 import clsx from 'clsx';
-import { ArrowRight, Check } from 'lucide-react';
+import { ArrowRight, Check, Loader2, MailCheck } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { TRIAL_DAYS, planById } from '../data/pricing';
 import { Logo } from '../components/Logo';
 import { useOnboarding } from '../store/onboarding';
 import { useStore } from '../store/useStore';
+import { signUp, startAccount, useCloud } from '../lib/cloud';
 
 const ROLES = ['Product marketing', 'Product management', 'Founder or CEO', 'Revenue or sales ops', 'Something else'];
 const GOALS = [
@@ -29,6 +30,17 @@ export function StartPage() {
   const [role, setRole] = useState(ROLES[0]);
   const [goal, setGoal] = useState('new');
   const [touched, setTouched] = useState(false);
+  const [email, setEmail] = useState('');
+  const [pw, setPw] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [sentTo, setSentTo] = useState<string | null>(null);
+  const { session, account, needsProfile } = useCloud();
+  // Signed in already (e.g. after confirming the email on this device): skip ahead.
+  useEffect(() => {
+    if (session && account) navigate('/studies', { replace: true });
+  }, [session, account, navigate]);
+  const profileOnly = !!session && needsProfile;
 
   useEffect(() => {
     document.title = isTrial ? `Start your ${plan.name} trial | Goldilocks` : 'Start free | Goldilocks';
@@ -36,15 +48,36 @@ export function StartPage() {
 
   const nameError = touched && !name.trim() ? 'Add your name so memos are signed correctly.' : '';
 
-  const submit = (e: FormEvent) => {
+  const emailError = touched && !profileOnly && !/^\S+@\S+\.\S+$/.test(email) ? 'Enter a work email. We send your confirmation link there.' : '';
+  const pwError = touched && !profileOnly && pw.length < 8 ? 'Use at least 8 characters.' : '';
+
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
     setTouched(true);
-    if (!name.trim()) return;
-    setSignup({ name: name.trim(), company: company.trim(), role, goal, plan: plan.id, startedAt: new Date().toISOString() });
-    updateSettings('profile', { name: name.trim(), title: role });
-    setWelcomed(false);
-    setIntroOpen(true);
-    navigate('/studies');
+    setErr(null);
+    if (!name.trim() || emailError || pwError || (!profileOnly && (!email || pw.length < 8))) return;
+    const profile = { name: name.trim(), company: company.trim(), role, meta: { goal } };
+    setBusy(true);
+    try {
+      if (profileOnly) {
+        await startAccount(plan.id, profile);
+      } else {
+        const { needsConfirmation } = await signUp({ email, password: pw, plan: plan.id, profile });
+        if (needsConfirmation) {
+          setSentTo(email.trim());
+          return;
+        }
+      }
+      setSignup({ name: name.trim(), company: company.trim(), role, goal, plan: plan.id, startedAt: new Date().toISOString() });
+      updateSettings('profile', { name: name.trim(), title: role });
+      setWelcomed(false);
+      setIntroOpen(true);
+      navigate('/studies');
+    } catch (x) {
+      setErr(x instanceof Error ? x.message : 'Something went wrong. Try again.');
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -72,7 +105,7 @@ export function StartPage() {
             </div>
             <div className="mt-1 text-[13.5px] text-brand-100">
               {isTrial
-                ? `Then $${plan.price} ${plan.unit}, only if you choose to stay. Nothing is charged automatically.`
+                ? `Then $${plan.price} ${plan.unit}, only if you add a card. Nothing is charged automatically.`
                 : 'Free for as long as you like. Upgrade when you field your own study.'}
             </div>
           </div>
@@ -92,10 +125,26 @@ export function StartPage() {
             ))}
           </ol>
         </div>
-        <p className="text-[12.5px] text-brand-300">Everything you enter stays in this browser.</p>
+        <p className="text-[12.5px] text-brand-300">Your workspace is saved to your account, so it follows you to any browser.</p>
       </aside>
 
       <main className="flex items-center px-6 py-12 md:px-16">
+        {sentTo ? (
+          <div className="w-full max-w-[480px]" role="status">
+            <MailCheck className="text-gilt-deep" size={30} aria-hidden />
+            <h2 className="mt-3 font-display text-[32px] leading-tight text-brand-900">Check your inbox</h2>
+            <p className="mt-2 text-[15px] leading-relaxed text-ink-2">
+              We sent a confirmation link to <strong className="text-ink">{sentTo}</strong>. Open it in this browser and your {isTrial ? `${plan.name} trial` : 'workspace'} opens straight away.
+            </p>
+            <p className="mt-6 text-[13.5px] text-muted">
+              Nothing after a few minutes? Check spam, or{' '}
+              <button type="button" onClick={() => setSentTo(null)} className="font-semibold text-brand-800 underline underline-offset-2">
+                use a different email
+              </button>
+              .
+            </p>
+          </div>
+        ) : (
         <form onSubmit={submit} className="w-full max-w-[480px]" noValidate>
           <h2 className="font-display text-[30px] leading-tight text-brand-900">A few details</h2>
           <p className="mt-2 text-[14.5px] text-muted">We use these to sign your memos and suggest where to start.</p>
@@ -125,6 +174,55 @@ export function StartPage() {
                 </p>
               )}
             </div>
+            {!profileOnly && (
+              <>
+                <div>
+                  <label htmlFor="email" className="text-[13.5px] font-semibold text-ink">
+                    Work email
+                  </label>
+                  <input
+                    id="email"
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    autoComplete="email"
+                    aria-invalid={!!emailError}
+                    aria-describedby={emailError ? 'email-err' : undefined}
+                    className={clsx(
+                      'mt-1.5 h-11 w-full rounded-[3px] border bg-surface px-3 text-[15px] outline-none focus:border-brand-600 focus:ring-3 focus:ring-brand-100',
+                      emailError ? 'border-[#c0392b]' : 'border-line-strong',
+                    )}
+                    placeholder="maya@company.com"
+                  />
+                  {emailError && (
+                    <p id="email-err" className="mt-1.5 text-[13px] text-[#a8261b]">
+                      {emailError}
+                    </p>
+                  )}
+                </div>
+                <div>
+                  <label htmlFor="pw" className="text-[13.5px] font-semibold text-ink">
+                    Password
+                  </label>
+                  <input
+                    id="pw"
+                    type="password"
+                    value={pw}
+                    onChange={(e) => setPw(e.target.value)}
+                    autoComplete="new-password"
+                    aria-invalid={!!pwError}
+                    aria-describedby="pw-hint"
+                    className={clsx(
+                      'mt-1.5 h-11 w-full rounded-[3px] border bg-surface px-3 text-[15px] outline-none focus:border-brand-600 focus:ring-3 focus:ring-brand-100',
+                      pwError ? 'border-[#c0392b]' : 'border-line-strong',
+                    )}
+                  />
+                  <p id="pw-hint" className={clsx('mt-1.5 text-[13px]', pwError ? 'text-[#a8261b]' : 'text-muted')}>
+                    {pwError || 'At least 8 characters.'}
+                  </p>
+                </div>
+              </>
+            )}
             <div>
               <label htmlFor="company" className="text-[13.5px] font-semibold text-ink">
                 Company <span className="font-normal text-muted">(optional)</span>
@@ -173,20 +271,37 @@ export function StartPage() {
             </fieldset>
           </div>
 
+          {err && (
+            <p role="alert" className="mt-6 rounded-[3px] bg-[#fbeceb] px-3 py-2.5 text-[13.5px] text-[#8f2318]">
+              {err}{' '}
+              {/already has an account/.test(err) && (
+                <Link to="/signin" className="font-semibold underline">
+                  Sign in
+                </Link>
+              )}
+            </p>
+          )}
           <button
             type="submit"
-            className="press mt-8 inline-flex h-12 w-full items-center justify-center gap-2 rounded-[3px] bg-gilt text-[15.5px] font-semibold text-brand-950 shadow-[0_1px_2px_rgba(138,100,20,0.35)] hover:bg-gilt-bright"
+            disabled={busy}
+            className="press mt-8 inline-flex h-12 w-full items-center justify-center gap-2 rounded-[3px] bg-gilt text-[15.5px] font-semibold text-brand-950 shadow-[0_1px_2px_rgba(138,100,20,0.35)] hover:bg-gilt-bright disabled:opacity-70"
           >
+            {busy && <Loader2 size={16} className="animate-spin" />}
             {isTrial ? `Start my ${plan.name} trial` : 'Open my workspace'} <ArrowRight size={16} />
           </button>
-          <p className="mt-3 text-center text-[13px] text-muted">No card needed. Cancel anytime.</p>
+          <p className="mt-3 text-center text-[13px] text-muted">
+            No card needed. By continuing you agree to the{' '}
+            <Link to="/terms" className="underline underline-offset-2">Terms</Link> and{' '}
+            <Link to="/privacy" className="underline underline-offset-2">Privacy Policy</Link>.
+          </p>
           <p className="mt-4 text-center text-[13px] text-muted">
-            Already have one?{' '}
-            <Link to="/studies" className="font-semibold text-brand-800 underline">
-              Go to your studies
+            Already have an account?{' '}
+            <Link to="/signin" className="font-semibold text-brand-800 underline">
+              Sign in
             </Link>
           </p>
         </form>
+        )}
       </main>
     </div>
   );

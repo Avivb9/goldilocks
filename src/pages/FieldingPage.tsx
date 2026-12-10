@@ -7,6 +7,7 @@ import { Badge, Button, Card, CardHeader, ConfirmModal, PageHeader, Progress } f
 import { money, num, relativeTime, shortDate, timeOfDay } from '../logic/format';
 import { SEGMENT_LABEL, SEGMENTS } from '../logic/types';
 import { useStore } from '../store/useStore';
+import { publishStudy } from '../lib/surveys';
 import { NotFoundPage } from './NotFoundPage';
 
 function useNow(ms = 1000) {
@@ -119,7 +120,7 @@ export function FieldingPage() {
             </div>
             <div>
               <div className="text-muted">Est. completion</div>
-              <div className="mt-0.5 font-semibold tabular">{live ? (remaining ? `~${etaMin} min` : 'Closing…') : 'Complete'}</div>
+              <div className="mt-0.5 font-semibold tabular">{live ? (study.live ? (remaining ? 'Depends on your audience' : 'Closing…') : remaining ? `~${etaMin} min` : 'Closing…') : 'Complete'}</div>
             </div>
             <div>
               <div className="text-muted">Launched</div>
@@ -233,6 +234,7 @@ export function FieldingPage() {
         description={`The survey link stops accepting responses and the analysis locks at ${num(n)} responses. You can still import CSV responses later.`}
         onConfirm={() => {
           completeStudy(study.id);
+          if (study.live) void publishStudy(study, 'completed').catch(() => toast('The link may still accept answers for a moment. Try closing again if it does.', 'error'));
           toast(`Fielding closed at ${num(n)} responses`, 'success', { label: 'View analysis', href: `/studies/${study.id}/analysis` });
         }}
       />
