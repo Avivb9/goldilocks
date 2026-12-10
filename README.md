@@ -47,8 +47,9 @@ Accept the detected settings (framework: Vite, build: `npm run build`, output: `
 | Route | What it is |
 |---|---|
 | `/` | Landing page (auction-catalogue design, draggable estimate on Lot 1) |
-| `/pricing` | Plans. **Prices are placeholders** (`src/data/pricing.ts`, `SHOW_PLACEHOLDER_NOTICE`) |
-| `/start` | Sign-up, then a first-run welcome sheet and a four-step getting-started guide in the sidebar |
+| `/pricing` | Plans with a monthly/yearly toggle. Proposed launch prices and the 14-day trial live in `src/data/pricing.ts` (`TRIAL_DAYS`; set `SHOW_PLACEHOLDER_NOTICE` to label prices as provisional). Paid-plan buttons link to `/start?plan=<id>` |
+| `/tour` | The original intro, kept as a public product tour. Copy lives in `src/data/intro.ts` |
+| `/start` | Sign-up; reads `?plan=` and shows the chosen trial, then a first-run welcome sheet and a four-step getting-started guide in the sidebar |
 | `/studies` | The app (studies list); everything else in the app hangs off the sidebar |
 
 Design system: see [`DESIGN.md`](DESIGN.md). Product context: [`PRODUCT.md`](PRODUCT.md).
