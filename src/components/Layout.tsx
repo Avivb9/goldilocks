@@ -468,17 +468,18 @@ export function Layout() {
     <div className="flex h-screen print-shell">
       <Sidebar />
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-16 shrink-0 items-center gap-3 border-b border-line bg-surface px-4 md:px-7 no-print">
+        <header className="flex h-16 shrink-0 items-center gap-2 border-b sm:gap-3 border-line bg-surface px-4 md:px-7 no-print">
           <div className="md:hidden">
             <LogoMark size={26} />
           </div>
           <WorkspaceSwitcher />
           <button
             onClick={() => setPaletteOpen(true)}
-            className="mx-auto flex h-9 w-full max-w-md items-center gap-2 rounded-[3px] border border-line bg-canvas px-3 text-[13px] text-faint transition-colors hover:border-line-strong"
+            aria-label="Search"
+            className="mx-auto flex h-9 w-9 min-w-0 shrink-0 items-center justify-center sm:w-full sm:max-w-md sm:shrink sm:justify-start gap-2 rounded-[3px] border border-line bg-canvas px-0 sm:px-3 text-[13px] text-faint transition-colors hover:border-line-strong"
           >
             <Search size={15} />
-            <span className="flex-1 truncate text-left">Search studies, scenarios, memos…</span>
+            <span className="hidden flex-1 truncate text-left sm:block">Search studies, scenarios, memos…</span>
             <span className="hidden gap-0.5 sm:flex">
               <Kbd>Ctrl</Kbd>
               <Kbd>K</Kbd>

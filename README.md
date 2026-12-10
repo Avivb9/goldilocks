@@ -42,6 +42,17 @@ Accept the detected settings (framework: Vite, build: `npm run build`, output: `
 
 ---
 
+## Routes
+
+| Route | What it is |
+|---|---|
+| `/` | Landing page (auction-catalogue design, draggable estimate on Lot 1) |
+| `/pricing` | Plans. **Prices are placeholders** (`src/data/pricing.ts`, `SHOW_PLACEHOLDER_NOTICE`) |
+| `/start` | Sign-up, then a first-run welcome sheet and a four-step getting-started guide in the sidebar |
+| `/studies` | The app (studies list); everything else in the app hangs off the sidebar |
+
+Design system: see [`DESIGN.md`](DESIGN.md). Product context: [`PRODUCT.md`](PRODUCT.md).
+
 ## What's inside
 
 | Area | What it does |
@@ -124,9 +135,9 @@ The endpoint needs `ANTHROPIC_API_KEY` (locally in `.env.local`, on Vercel as a 
 
 ## 60-second walkthrough (for a screen recording)
 
-Start from a fresh browser session (or a private window) so the intro shows.
+Start from a fresh browser session (or a private window) so the welcome sheet shows.
 
-1. **0:00–0:08 · Intro.** Let the curves draw, scroll once to show *How it works*, then click **Explore the demo**.
+1. **0:00–0:08 · Landing.** On `/`, drag the hammer across Lot 1's estimate, then click **Start free**, enter a name and open the sample catalogue.
 2. **0:08–0:12 · Studies.** Point at the live *Enterprise add-ons* counter in the table and the sidebar.
 3. **0:12–0:24 · Analysis.** Click **Pro plan pricing, Q3**. Hover the chart near the shaded range, then click the **SMB** and **Enterprise** segment tabs so the range visibly moves. Let the summary finish writing.
 4. **0:24–0:28** Click **Use in Packaging lab**, then **Apply prices** in the prefill dialog.
