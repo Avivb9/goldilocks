@@ -1,7 +1,8 @@
 import clsx from 'clsx';
 import { ArrowRight, Check } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { TRIAL_DAYS, planById } from '../data/pricing';
 import { Logo } from '../components/Logo';
 import { useOnboarding } from '../store/onboarding';
 import { useStore } from '../store/useStore';
@@ -16,6 +17,9 @@ const GOALS = [
 
 export function StartPage() {
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const plan = planById(params.get('plan')) ?? planById('free')!;
+  const isTrial = !!plan.trial;
   const setSignup = useOnboarding((s) => s.setSignup);
   const setWelcomed = useOnboarding((s) => s.setWelcomed);
   const updateSettings = useStore((s) => s.updateSettings);
@@ -27,8 +31,8 @@ export function StartPage() {
   const [touched, setTouched] = useState(false);
 
   useEffect(() => {
-    document.title = 'Start free | Goldilocks';
-  }, []);
+    document.title = isTrial ? `Start your ${plan.name} trial | Goldilocks` : 'Start free | Goldilocks';
+  }, [isTrial, plan.name]);
 
   const nameError = touched && !name.trim() ? 'Add your name so memos are signed correctly.' : '';
 
@@ -36,7 +40,7 @@ export function StartPage() {
     e.preventDefault();
     setTouched(true);
     if (!name.trim()) return;
-    setSignup({ name: name.trim(), company: company.trim(), role, goal });
+    setSignup({ name: name.trim(), company: company.trim(), role, goal, plan: plan.id, startedAt: new Date().toISOString() });
     updateSettings('profile', { name: name.trim(), title: role });
     setWelcomed(false);
     setIntroOpen(true);
@@ -52,8 +56,26 @@ export function StartPage() {
         <div className="my-auto py-12">
           <h1 className="max-w-[14ch] font-display text-[clamp(38px,4.4vw,60px)] leading-[1.0]">Open your catalogue.</h1>
           <p className="mt-5 max-w-[40ch] text-[16px] leading-relaxed text-brand-100">
-            Free, no card. You’ll land in a sample workspace with a finished study, so you can learn the method on real numbers before you run your own.
+            {isTrial ? `${TRIAL_DAYS} days of ${plan.name}, free. No card.` : 'Free, no card.'} You’ll land in a sample workspace with a finished
+            study, so you can learn the method on real numbers before you run your own.
           </p>
+          <div className="mt-6 max-w-[40ch] border-y border-white/15 py-4">
+            <div className="flex items-baseline justify-between gap-4">
+              <span className="font-serif text-[13px] text-brand-200 italic">Your plan</span>
+              <Link to="/pricing" className="text-[13px] text-brand-200 underline underline-offset-2 hover:text-white">
+                Change plan
+              </Link>
+            </div>
+            <div className="mt-1 font-display text-[26px] leading-tight text-gilt-bright">
+              {plan.name}
+              {isTrial ? ' trial' : ''}
+            </div>
+            <div className="mt-1 text-[13.5px] text-brand-100">
+              {isTrial
+                ? `Then $${plan.price} ${plan.unit}, only if you choose to stay. Nothing is charged automatically.`
+                : 'Free for as long as you like. Upgrade when you field your own study.'}
+            </div>
+          </div>
           <ol className="mt-8 space-y-3 text-[15px]">
             {['Tell us who you are', 'Walk the sample: study, lab, memo', 'Launch your own study'].map((s, i) => (
               <li key={s} className="flex items-center gap-3">
@@ -155,8 +177,9 @@ export function StartPage() {
             type="submit"
             className="press mt-8 inline-flex h-12 w-full items-center justify-center gap-2 rounded-[3px] bg-gilt text-[15.5px] font-semibold text-brand-950 shadow-[0_1px_2px_rgba(138,100,20,0.35)] hover:bg-gilt-bright"
           >
-            Open my workspace <ArrowRight size={16} />
+            {isTrial ? `Start my ${plan.name} trial` : 'Open my workspace'} <ArrowRight size={16} />
           </button>
+          <p className="mt-3 text-center text-[13px] text-muted">No card needed. Cancel anytime.</p>
           <p className="mt-4 text-center text-[13px] text-muted">
             Already have one?{' '}
             <Link to="/studies" className="font-semibold text-brand-800 underline">

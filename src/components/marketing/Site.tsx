@@ -5,6 +5,7 @@ import { Link, NavLink } from 'react-router-dom';
 import { Logo } from '../Logo';
 
 const LINKS = [
+  { to: '/tour', label: 'Tour' },
   { to: '/#method', label: 'How it works' },
   { to: '/pricing', label: 'Pricing' },
   { to: '/help', label: 'Methodology' },
@@ -45,7 +46,7 @@ export function SiteHeader() {
             Sign in
           </Link>
           <GiltLink to="/start">
-            Start free <ArrowRight size={15} />
+            Start free trial <ArrowRight size={15} />
           </GiltLink>
         </div>
         <button className="ml-auto rounded-[3px] p-2 text-brand-200 hover:bg-white/10 md:hidden" aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
@@ -60,7 +61,7 @@ export function SiteHeader() {
             </Link>
           ))}
           <GiltLink to="/start" className="mt-4 w-full">
-            Start free <ArrowRight size={15} />
+            Start free trial <ArrowRight size={15} />
           </GiltLink>
         </div>
       )}
@@ -81,6 +82,7 @@ export function SiteFooter() {
         <div>
           <div className="text-[13px] font-semibold text-white">Product</div>
           <ul className="mt-3 space-y-2 text-[14px]">
+            <li><Link className="hover:text-white" to="/tour">Product tour</Link></li>
             <li><Link className="hover:text-white" to="/#method">How it works</Link></li>
             <li><Link className="hover:text-white" to="/pricing">Pricing</Link></li>
             <li><Link className="hover:text-white" to="/help">Methodology</Link></li>

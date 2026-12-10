@@ -1,11 +1,13 @@
-import clsx from 'clsx';
-import { ArrowRight, Check } from 'lucide-react';
-import { useEffect } from 'react';
+import { Plus } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { GiltLink, SiteFooter, SiteHeader } from '../components/marketing/Site';
-import { PLANS, SHOW_PLACEHOLDER_NOTICE } from '../data/pricing';
+import { BillingToggle } from '../components/marketing/BillingToggle';
+import { PlanGrid } from '../components/marketing/PlanGrid';
+import { SiteFooter, SiteHeader } from '../components/marketing/Site';
+import { BILLING_FAQ, SHOW_PLACEHOLDER_NOTICE, TRIAL_DAYS, type Billing } from '../data/pricing';
 
 export function PricingPage() {
+  const [billing, setBilling] = useState<Billing>('monthly');
   useEffect(() => {
     document.title = 'Pricing | Goldilocks';
     window.scrollTo({ top: 0 });
@@ -17,86 +19,66 @@ export function PricingPage() {
         <h1 className="max-w-[16ch] font-display text-[clamp(42px,5.4vw,76px)] leading-[0.98] text-brand-900 [text-wrap:balance]">
           Priced per seat, like it should be.
         </h1>
-        <p className="mt-5 max-w-[56ch] text-[17px] leading-relaxed text-ink-2">
-          Start free on the sample workspace. Upgrade when you field a study of your own. Every plan includes the full method: study, lab and memo.
+        <p className="mt-5 max-w-[58ch] text-[17px] leading-relaxed text-ink-2">
+          Try Starter or Team free for {TRIAL_DAYS} days, no card needed. Every plan includes the full method: study, lab and memo. Pick the one that
+          matches how many people own the price.
         </p>
         {SHOW_PLACEHOLDER_NOTICE && (
           <p className="mt-5 inline-flex items-center gap-2 rounded-[3px] bg-gilt-wash px-3 py-1.5 text-[13px] text-gilt-deep ring-1 ring-[#ecd9a6] ring-inset">
             Prices shown are placeholders while plans are finalized.
           </p>
         )}
+        <div className="mt-8">
+          <BillingToggle value={billing} onChange={setBilling} />
+        </div>
       </section>
 
-      <section className="mx-auto max-w-[1280px] px-5 pb-20 md:px-10">
-        <div className="grid border-t-2 border-brand-900 md:grid-cols-2 xl:grid-cols-4">
-          {PLANS.map((p, i) => (
-            <div
-              key={p.id}
-              className={clsx(
-                'flex flex-col border-b border-line px-1 py-8 md:px-6 xl:border-b-0',
-                i > 0 && 'xl:border-l',
-                i % 2 === 1 && 'md:border-l',
-                p.featured && 'bg-brand-900 text-white md:-mt-[2px] md:border-transparent',
-              )}
-            >
-              <div className="flex items-baseline justify-between">
-                <span className={clsx('font-serif text-[13px] italic', p.featured ? 'text-brand-200' : 'text-muted')}>Lot {i + 1}</span>
-                {p.featured && <span className="rounded-[2px] bg-gilt px-1.5 py-0.5 text-[11.5px] font-semibold text-brand-950">Most teams</span>}
-              </div>
-              <h2 className={clsx('mt-2 font-display text-[32px] leading-none', p.featured ? 'text-white' : 'text-brand-900')}>{p.name}</h2>
-              <div className="mt-5 flex items-baseline gap-2">
-                <span className={clsx('font-serif text-[44px] leading-none tabular', p.featured ? 'text-gilt-bright' : 'text-ink')}>
-                  {p.price === null ? 'Custom' : `$${p.price}`}
-                </span>
-              </div>
-              <div className={clsx('mt-1 text-[13px]', p.featured ? 'text-brand-200' : 'text-muted')}>{p.unit}</div>
-              <p className={clsx('mt-4 min-h-[3em] text-[14.5px] leading-relaxed', p.featured ? 'text-brand-100' : 'text-ink-2')}>{p.blurb}</p>
-              <ul className="mt-5 space-y-2.5 text-[14px]">
-                {p.features.map((f) => (
-                  <li key={f} className="flex gap-2.5">
-                    <Check size={15} className={clsx('mt-0.5 shrink-0', p.featured ? 'text-gilt-bright' : 'text-gilt-deep')} strokeWidth={2.5} aria-hidden />
-                    <span className={p.featured ? 'text-white' : 'text-ink-2'}>{f}</span>
-                  </li>
-                ))}
-              </ul>
-              <div className="mt-auto pt-8">
-                {p.id === 'business' ? (
-                  <a
-                    href="mailto:hello@avivbraun.com?subject=Goldilocks%20Business"
-                    className="press flex h-11 items-center justify-center rounded-[3px] border border-brand-800 text-[14.5px] font-semibold text-brand-900 hover:bg-brand-50"
-                  >
-                    {p.cta}
-                  </a>
-                ) : p.featured ? (
-                  <GiltLink to="/start" className="w-full">
-                    {p.cta} <ArrowRight size={15} />
-                  </GiltLink>
-                ) : (
-                  <Link
-                    to="/start"
-                    className="press flex h-11 items-center justify-center rounded-[3px] border border-brand-800 text-[14.5px] font-semibold text-brand-900 hover:bg-brand-50"
-                  >
-                    {p.cta}
-                  </Link>
-                )}
-              </div>
-            </div>
-          ))}
-        </div>
-        <p className="mt-6 text-[13.5px] text-muted">Annual billing saves two months on Starter and Team. Prices exclude tax.</p>
+      <section className="mx-auto max-w-[1280px] px-5 pb-16 md:px-10">
+        <PlanGrid billing={billing} />
+        <p className="mt-6 text-[13.5px] text-muted">Prices in US dollars, excluding tax. Annual billing charges ten months for twelve.</p>
       </section>
 
       <section className="border-t border-line bg-canvas">
-        <div className="mx-auto grid max-w-[1280px] gap-10 px-5 py-16 md:grid-cols-3 md:px-10">
-          {[
-            ['What counts as a seat?', 'Anyone who can edit studies, scenarios or memos. Viewers who only read a shared memo are free.'],
-            ['Do respondents cost anything?', 'No. Responses count toward your plan’s yearly allowance, and survey takers never need an account.'],
-            ['Can I try it with my own data?', 'Yes. The Free plan runs one study of up to 50 responses, or import a CSV you already have.'],
-          ].map(([q, a]) => (
-            <div key={q}>
-              <h3 className="font-serif text-[19px] text-ink">{q}</h3>
-              <p className="mt-2 text-[14.5px] leading-relaxed text-ink-2">{a}</p>
-            </div>
+        <div className="mx-auto max-w-[1280px] px-5 py-16 md:px-10 md:py-20">
+          <h2 className="font-display text-[clamp(28px,3vw,40px)] leading-tight text-brand-900">Which plan is right for me?</h2>
+          <div className="mt-8 grid gap-8 md:grid-cols-3">
+            {[
+              ['You’re pricing one product, mostly alone.', 'Starter. Two studies at a time is enough to test a price, then a revised one.'],
+              ['A few people argue about the price.', 'Team. Shared memos and scenarios mean the debate happens on the same numbers.'],
+              ['You’re learning the method first.', 'Free. The sample workspace has a finished study, scenarios and a memo to take apart.'],
+            ].map(([q, a]) => (
+              <div key={q} className="border-t border-line-strong pt-4">
+                <h3 className="font-serif text-[19px] leading-snug text-ink">{q}</h3>
+                <p className="mt-2 text-[14.5px] leading-relaxed text-ink-2">{a}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="mx-auto grid max-w-[1280px] gap-12 px-5 py-16 md:px-10 md:py-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
+        <div>
+          <h2 className="font-display text-[clamp(28px,3vw,40px)] leading-tight text-brand-900">Billing questions</h2>
+          <p className="mt-3 max-w-[36ch] text-[15px] leading-relaxed text-ink-2">
+            Something else? Write to{' '}
+            <a className="font-semibold text-brand-800 underline" href="mailto:hello@avivbraun.com?subject=Goldilocks%20billing">
+              hello@avivbraun.com
+            </a>
+            .
+          </p>
+          <Link to="/tour" className="mt-6 inline-block text-[14.5px] font-semibold text-brand-800 underline underline-offset-4">
+            Not sure yet? Take the two-minute tour
+          </Link>
+        </div>
+        <div className="divide-y divide-line border-y border-line">
+          {BILLING_FAQ.map(([q, a]) => (
+            <details key={q} className="group py-5">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-6 font-serif text-[19px] text-ink">
+                {q}
+                <Plus size={18} className="shrink-0 text-gilt-deep transition-transform duration-200 group-open:rotate-45" aria-hidden />
+              </summary>
+              <p className="mt-3 max-w-[62ch] text-[15px] leading-relaxed text-ink-2">{a}</p>
+            </details>
           ))}
         </div>
       </section>

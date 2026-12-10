@@ -1,5 +1,6 @@
 import clsx from 'clsx';
-import { PLANS } from '../data/pricing';
+import { PLANS, TRIAL_DAYS, planById } from '../data/pricing';
+import { useOnboarding } from '../store/onboarding';
 import { Bell, CreditCard, Download, Mail, MoreHorizontal, SlidersHorizontal, Trash2, User, Users } from 'lucide-react';
 import { useState } from 'react';
 import { NavLink, useNavigate, useParams } from 'react-router-dom';
@@ -416,14 +417,31 @@ function NotificationsTab() {
 }
 
 function BillingTab() {
+  const navigate = useNavigate();
   const studies = useStore((s) => s.studies);
   const members = useStore((s) => s.members);
   const toast = useStore((s) => s.toast);
   const [plansOpen, setPlansOpen] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
   const responses = studies.reduce((s, x) => s + x.responses.length, 0);
+  const signup = useOnboarding((s) => s.signup);
+  const trialPlan = planById(signup?.plan);
+  const daysLeft = trialPlan?.trial && signup?.startedAt
+    ? Math.max(0, TRIAL_DAYS - Math.floor((Date.now() - new Date(signup.startedAt).getTime()) / 86_400_000))
+    : null;
   return (
     <div className="space-y-5">
+      {trialPlan && daysLeft !== null && (
+        <Card className="flex flex-wrap items-center justify-between gap-4 bg-gilt-wash p-5">
+          <div>
+            <div className="font-display text-[20px] text-brand-900">
+              Your {trialPlan.name} trial: {daysLeft} {daysLeft === 1 ? 'day' : 'days'} left
+            </div>
+            <p className="mt-1 text-[13.5px] text-ink-2">Nothing is charged automatically. The plan and invoices below belong to the Tidepool sample workspace.</p>
+          </div>
+          <Button onClick={() => navigate('/pricing')}>Choose a plan</Button>
+        </Card>
+      )}
       <Card className="p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>

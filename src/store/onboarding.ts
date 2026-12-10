@@ -40,6 +40,9 @@ export interface Signup {
   company: string;
   role: string;
   goal: string;
+  /** Plan chosen on /pricing (free, starter, team). Trials run 14 days. */
+  plan?: string;
+  startedAt?: string;
 }
 
 interface OnboardingState {

@@ -39,5 +39,5 @@ export const intro = {
 
   cta: 'Explore the demo',
   skip: 'Skip',
-  reopenHint: 'Reopen this anytime from About Goldilocks in the user menu.',
+  reopenHint: 'Reopen this anytime at /tour, or from About Goldilocks in the user menu.',
 };

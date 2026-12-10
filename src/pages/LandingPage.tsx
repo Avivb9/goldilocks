@@ -1,7 +1,10 @@
 import { ArrowRight, Plus } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { BillingToggle } from '../components/marketing/BillingToggle';
+import { PlanGrid } from '../components/marketing/PlanGrid';
 import { GiltLink, SiteFooter, SiteHeader } from '../components/marketing/Site';
+import { TRIAL_DAYS, type Billing } from '../data/pricing';
 import { HammerFigure, useSampleVW, type HammerReading } from '../components/marketing/HammerFigure';
 import { defaultQuestions, seedScenarios, seedStudies } from '../data/seed';
 import { money } from '../logic/format';
@@ -95,11 +98,19 @@ function SurveySlip() {
   );
 }
 
+const COMPARE: [string, string, string][] = [
+  ['Where the price comes from', 'Competitor pages and a gut call', 'What your buyers say is too cheap and too expensive'],
+  ['Seeing the trade-off', 'A tab of guesses nobody updates', 'Revenue and conversion move as you change a tier'],
+  ['Getting sign-off', 'A slide that invites a debate', 'A memo where every sentence cites a number'],
+  ['After launch', 'Hope', 'A price test sized to your trial volume'],
+];
+
 export function LandingPage() {
   useTitle("Goldilocks | Find the price that's just right");
   useHashScroll();
   const vw = useSampleVW();
   const [reading, setReading] = useState<HammerReading | null>(null);
+  const [billing, setBilling] = useState<Billing>('monthly');
   const pmc = Math.round(vw.pmc ?? 0);
   const pme = Math.round(vw.pme ?? 0);
 
@@ -128,16 +139,23 @@ export function LandingPage() {
               take into the pricing meeting.
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
-              <GiltLink to="/start" size="lg">
-                Start free <ArrowRight size={16} />
+              <GiltLink to="/start?plan=team" size="lg">
+                Start free trial <ArrowRight size={16} />
               </GiltLink>
               <Link
-                to="/studies/pro-q3/analysis"
+                to="/tour"
                 className="press inline-flex h-12 items-center rounded-[3px] border border-brand-800 px-5 text-[15px] font-semibold text-brand-900 hover:bg-brand-50"
               >
-                Open the sample study
+                Take the 2-minute tour
               </Link>
             </div>
+            <p className="mt-3 text-[13.5px] text-muted">
+              {TRIAL_DAYS} days of Team, free. No card. Or{' '}
+              <Link to="/studies/pro-q3/analysis" className="font-semibold text-brand-800 underline underline-offset-2">
+                open the sample study
+              </Link>{' '}
+              without signing up.
+            </p>
           </div>
         </div>
 
@@ -154,6 +172,67 @@ export function LandingPage() {
             <HammerFigure onReading={setReading} />
           </div>
           <ConditionReport r={reading} pmc={pmc} pme={pme} />
+        </div>
+      </section>
+
+      {/* What you get, stated plainly */}
+      <section aria-label="What is in the box" className="border-y border-line bg-surface">
+        <dl className="mx-auto grid max-w-[1280px] grid-cols-2 px-5 md:px-10 lg:grid-cols-4">
+          {[
+            ['4 questions', 'per respondent, about 90 seconds'],
+            ['2,000 prospects', 'in the sample market that re-decides on every change'],
+            ['1 memo', 'with rationale, risks and a sized price test'],
+            ['Since 1976', 'Van Westendorp, the method pricing teams already trust'],
+          ].map(([k, v], i) => (
+            <div key={k} className={'py-6 ' + (i % 2 === 1 ? 'border-l border-line pl-5 ' : 'pr-5 ') + (i === 2 ? 'border-t border-line lg:border-t-0 lg:border-l lg:pl-5 ' : '') + (i === 3 ? 'border-t lg:border-t-0 ' : '')}>
+              <dt className="font-display text-[28px] leading-none text-brand-900">{k}</dt>
+              <dd className="mt-2 text-[13.5px] leading-snug text-muted">{v}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      {/* The status quo */}
+      <section className="mx-auto max-w-[1280px] px-5 py-20 md:px-10 md:py-28">
+        <div className="grid gap-12 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.4fr)]">
+          <div>
+            <h2 className="max-w-[16ch] font-display text-[clamp(32px,3.8vw,50px)] leading-[1.03] text-brand-900 [text-wrap:balance]">
+              You know how the pricing meeting goes.
+            </h2>
+            <p className="mt-5 max-w-[42ch] text-[16px] leading-relaxed text-ink-2">
+              Someone shares three competitor pricing pages. Someone else says customers would pay double. The CEO picks a round number. Nobody can
+              say what it will do to conversion, and six months later nobody remembers why.
+            </p>
+          </div>
+          <ul className="divide-y divide-line border-y-2 border-brand-900 md:hidden">
+            {COMPARE.map(([k, a, b]) => (
+              <li key={k} className="py-4">
+                <div className="text-[14px] font-semibold text-ink">{k}</div>
+                <div className="mt-1.5 text-[14px] text-muted line-through decoration-line-strong">{a}</div>
+                <div className="mt-1 text-[15px] text-brand-900">{b}</div>
+              </li>
+            ))}
+          </ul>
+          <div className="hidden md:block">
+            <table className="w-full border-t-2 border-brand-900 text-left text-[14.5px]">
+              <thead>
+                <tr className="text-[12.5px] text-muted">
+                  <td className="w-[30%]" />
+                  <th className="py-3 pr-4 font-serif text-[15px] font-normal italic">The spreadsheet way</th>
+                  <th className="py-3 font-serif text-[15px] font-normal text-brand-900 italic">With Goldilocks</th>
+                </tr>
+              </thead>
+              <tbody className="align-top">
+                {COMPARE.map(([k, a, b]) => (
+                  <tr key={k} className="border-t border-line">
+                    <th scope="row" className="py-4 pr-4 font-semibold text-ink">{k}</th>
+                    <td className="py-4 pr-4 text-muted">{a}</td>
+                    <td className="py-4 text-ink">{b}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       </section>
 
@@ -316,8 +395,34 @@ export function LandingPage() {
         </div>
       </section>
 
+      {/* Pricing preview */}
+      <section className="mx-auto max-w-[1280px] px-5 py-20 md:px-10 md:py-28">
+        <div className="flex flex-wrap items-end justify-between gap-6">
+          <div>
+            <h2 className="max-w-[20ch] font-display text-[clamp(32px,3.8vw,50px)] leading-[1.03] text-brand-900 [text-wrap:balance]">
+              Start free. Pay when you field your own study.
+            </h2>
+            <p className="mt-4 max-w-[52ch] text-[16px] leading-relaxed text-ink-2">
+              Every plan has the study, the lab and the memo. Paid plans add seats, studies and responses, with a {TRIAL_DAYS}-day trial and no card to
+              start.
+            </p>
+          </div>
+          <BillingToggle value={billing} onChange={setBilling} />
+        </div>
+        <div className="mt-10">
+          <PlanGrid billing={billing} />
+        </div>
+        <p className="mt-6 text-[14px] text-muted">
+          Questions about seats, billing or cancelling?{' '}
+          <Link to="/pricing" className="font-semibold text-brand-800 underline underline-offset-2">
+            See the full pricing page
+          </Link>
+          .
+        </p>
+      </section>
+
       {/* Fit + questions */}
-      <section className="mx-auto grid max-w-[1280px] gap-14 px-5 py-20 md:px-10 md:py-28 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
+      <section className="mx-auto grid max-w-[1280px] gap-14 border-t border-line px-5 py-20 md:px-10 md:py-28 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
         <div>
           <h2 className="font-display text-[clamp(30px,3.4vw,44px)] leading-[1.05] text-brand-900">Made for the person who owns the price.</h2>
           <p className="mt-4 max-w-[44ch] text-[16px] leading-relaxed text-ink-2">
@@ -344,6 +449,11 @@ export function LandingPage() {
             ],
             ['How long does a study take?', 'Respondents need about 90 seconds each. Most teams collect 100 to 250 responses in one to two weeks.'],
             [
+              'What happens when my trial ends?',
+              `Nothing is charged automatically. After ${TRIAL_DAYS} days you pick a paid plan or carry on with Free, and your studies, scenarios and memos stay where they are.`,
+            ],
+            ['I already ran a survey. Can I use it?', 'Yes. Import the four answers as CSV from any survey tool. Rows that can’t be read are flagged with the reason, never silently dropped.'],
+            [
               'Where does my data live?',
               'In this version, everything you enter is stored in your browser. Nothing is sent to a server unless you choose to share a memo link.',
             ],
@@ -363,13 +473,16 @@ export function LandingPage() {
       <section className="border-t border-line bg-gilt-wash">
         <div className="mx-auto flex max-w-[1280px] flex-col items-start justify-between gap-8 px-5 py-16 md:flex-row md:items-center md:px-10">
           <h2 className="max-w-[20ch] font-display text-[clamp(32px,3.8vw,50px)] leading-[1.02] text-brand-900">Walk in with a price you can defend.</h2>
-          <div className="flex flex-wrap gap-3">
-            <GiltLink to="/start" size="lg">
-              Start free <ArrowRight size={16} />
-            </GiltLink>
-            <Link to="/pricing" className="press inline-flex h-12 items-center rounded-[3px] border border-brand-800 px-5 text-[15px] font-semibold text-brand-900 hover:bg-white">
-              See pricing
-            </Link>
+          <div>
+            <div className="flex flex-wrap gap-3">
+              <GiltLink to="/start?plan=team" size="lg">
+                Start free trial <ArrowRight size={16} />
+              </GiltLink>
+              <Link to="/tour" className="press inline-flex h-12 items-center rounded-[3px] border border-brand-800 px-5 text-[15px] font-semibold text-brand-900 hover:bg-white">
+                Take the tour
+              </Link>
+            </div>
+            <p className="mt-3 text-[13.5px] text-ink-2">{TRIAL_DAYS}-day trial · no card needed · cancel anytime</p>
           </div>
         </div>
       </section>
