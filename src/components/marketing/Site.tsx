@@ -45,7 +45,7 @@ export function SiteHeader() {
           <Link to="/studies" className="text-[14.5px] text-brand-200 hover:text-white">
             Sign in
           </Link>
-          <GiltLink to="/start">
+          <GiltLink to="/start?plan=team">
             Start free trial <ArrowRight size={15} />
           </GiltLink>
         </div>
@@ -60,7 +60,7 @@ export function SiteHeader() {
               {l.label}
             </Link>
           ))}
-          <GiltLink to="/start" className="mt-4 w-full">
+          <GiltLink to="/start?plan=team" className="mt-4 w-full">
             Start free trial <ArrowRight size={15} />
           </GiltLink>
         </div>
