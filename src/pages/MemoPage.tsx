@@ -121,13 +121,13 @@ export function MemoPage() {
           <ArrowLeft size={14} /> Memos
         </button>
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-lg bg-sunken p-0.5 ring-1 ring-line">
+          <div className="inline-flex rounded-[3px] bg-sunken p-0.5 ring-1 ring-line">
             {(['view', 'edit'] as const).map((m) => (
               <button
                 key={m}
                 disabled={streaming}
                 onClick={() => setMode(m)}
-                className={clsx('flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[13px] font-medium disabled:opacity-50', mode === m ? 'bg-surface text-ink shadow-sm ring-1 ring-line' : 'text-muted hover:text-ink')}
+                className={clsx('flex items-center gap-1.5 rounded-[3px] px-3 py-1.5 text-[13px] font-medium disabled:opacity-50', mode === m ? 'bg-surface text-ink shadow-sm ring-1 ring-line' : 'text-muted hover:text-ink')}
               >
                 {m === 'view' ? <Eye size={14} /> : <Pencil size={13} />} {m === 'view' ? 'Preview' : 'Edit'}
               </button>
@@ -203,7 +203,7 @@ export function MemoPage() {
                 <>
                   <div
                     className={clsx(
-                      'mt-2 flex items-center gap-2 rounded-lg px-3 py-2 text-[13px] font-medium ring-1 ring-inset',
+                      'mt-2 flex items-center gap-2 rounded-[3px] px-3 py-2 text-[13px] font-medium ring-1 ring-inset',
                       grounding.untraced.length === 0
                         ? 'bg-brand-50 text-brand-800 ring-brand-200'
                         : 'bg-[#fef6e7] text-[#8a5a10] ring-[#f6dcaa]',
@@ -248,7 +248,7 @@ export function MemoPage() {
           <Card>
             <div className="text-[12px] font-medium text-muted">Sources</div>
             {scenario ? (
-              <Link to="/scenarios" className="mt-2 block rounded-lg border border-line p-3 hover:border-line-strong">
+              <Link to="/scenarios" className="mt-2 block rounded-[3px] border border-line p-3 hover:border-line-strong">
                 <div className="text-[11px] text-faint">Scenario</div>
                 <div className="text-[13px] font-medium text-ink">{scenario.name}</div>
                 {facts && (
@@ -266,7 +266,7 @@ export function MemoPage() {
               <div className="mt-2 text-[12.5px] text-muted">Scenario was deleted.</div>
             )}
             {study ? (
-              <Link to={`/studies/${study.id}/analysis`} className="mt-2 block rounded-lg border border-line p-3 hover:border-line-strong">
+              <Link to={`/studies/${study.id}/analysis`} className="mt-2 block rounded-[3px] border border-line p-3 hover:border-line-strong">
                 <div className="text-[11px] text-faint">Study</div>
                 <div className="text-[13px] font-medium text-ink">{study.name}</div>
                 {facts && (
@@ -336,7 +336,7 @@ function ShareModal({ open, onClose, url, shared, onShare }: { open: boolean; on
     >
       <div className="space-y-4">
         <div className="flex gap-2">
-          <div className="flex h-9 min-w-0 flex-1 items-center gap-2 truncate rounded-lg border border-line-strong bg-[#fbfaf8] px-3 text-[12.5px] text-ink-2">
+          <div className="flex h-9 min-w-0 flex-1 items-center gap-2 truncate rounded-[3px] border border-line-strong bg-canvas px-3 text-[12.5px] text-ink-2">
             <Link2 size={14} className="shrink-0 text-faint" /> <span className="truncate">{url}</span>
           </div>
           <Button onClick={copy} icon={copied ? <Check size={14} className="text-brand-700" /> : <Copy size={14} />}>

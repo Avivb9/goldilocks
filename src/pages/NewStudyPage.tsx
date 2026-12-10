@@ -162,7 +162,7 @@ export function NewStudyPage() {
     if (existing) updateStudy(existing.id, s);
     else addStudy(s);
     toast(isLive ? 'Survey changes saved' : `Draft "${s.name}" saved`);
-    navigate(isLive ? `/studies/${s.id}/fielding` : '/');
+    navigate(isLive ? `/studies/${s.id}/fielding` : '/studies');
   };
 
   const launch = () => {
@@ -188,7 +188,7 @@ export function NewStudyPage() {
 
   return (
     <div className="mx-auto max-w-5xl">
-      <button onClick={() => navigate('/')} className="mb-4 inline-flex items-center gap-1.5 text-[13px] font-medium text-muted hover:text-ink">
+      <button onClick={() => navigate('/studies')} className="mb-4 inline-flex items-center gap-1.5 text-[13px] font-medium text-muted hover:text-ink">
         <ArrowLeft size={14} /> Studies
       </button>
       <PageHeader
@@ -320,7 +320,7 @@ export function NewStudyPage() {
                 <div className="mt-2">
                   <Slider label="Target responses" min={50} max={500} step={10} value={Math.max(50, Math.min(500, d.target))} onChange={(v) => setD({ ...d, target: v })} />
                 </div>
-                <div className="mt-5 rounded-xl bg-sunken p-4 text-[13px] text-ink-2">
+                <div className="mt-5 rounded-[4px] bg-sunken p-4 text-[13px] text-ink-2">
                   <div className="flex items-center gap-2 font-medium">
                     <Users size={15} className="text-brand-700" /> Precision at {num(d.target)} responses
                   </div>
@@ -372,7 +372,7 @@ export function NewStudyPage() {
                       ? 'Changes apply to new respondents. Responses already collected are kept.'
                       : "Launching creates a shareable survey link and opens the fielding view. You'll get a notification when the study reaches its target."}
                   </p>
-                  <dl className="mt-5 divide-y divide-line rounded-xl border border-line text-[13px]">
+                  <dl className="mt-5 divide-y divide-line rounded-[4px] border border-line text-[13px]">
                     {[
                       ['Study', d.name || '—'],
                       ['Product', d.product || '—'],
@@ -388,12 +388,12 @@ export function NewStudyPage() {
                     ))}
                   </dl>
                 </div>
-                <div className="flex flex-col justify-between rounded-xl bg-gradient-to-br from-brand-50 to-[#f7f6f2] p-5 ring-1 ring-brand-100">
+                <div className="flex flex-col justify-between rounded-[4px] bg-gradient-to-br from-brand-50 to-surface p-5 ring-1 ring-brand-100">
                   <div>
                     <div className="flex items-center gap-2 text-[13px] font-semibold text-brand-900">
                       <Link2 size={15} /> Survey link
                     </div>
-                    <div className="mt-2 truncate rounded-lg bg-surface px-3 py-2 font-mono text-[12px] text-ink-2 ring-1 ring-line">
+                    <div className="mt-2 truncate rounded-[3px] bg-surface px-3 py-2 font-mono text-[12px] text-ink-2 ring-1 ring-line">
                       {window.location.origin}/s/{existing?.slug ?? `${slugify(d.name || 'study')}-xxxx`}
                     </div>
                     <p className="mt-3 text-[12.5px] leading-relaxed text-muted">
@@ -441,7 +441,7 @@ function RespondentPreview({ d, sym }: { d: Draft; sym: string }) {
       <div className="mb-2 flex items-center gap-1.5 text-[12px] font-medium text-muted">
         <Eye size={14} /> Live respondent view
       </div>
-      <div className="overflow-hidden rounded-2xl border border-line bg-surface shadow-pop">
+      <div className="overflow-hidden rounded-[6px] border border-line bg-surface shadow-pop">
         <div className="flex items-center gap-1.5 border-b border-line bg-sunken px-4 py-2.5">
           <span className="h-2.5 w-2.5 rounded-full bg-[#e7e5de]" />
           <span className="h-2.5 w-2.5 rounded-full bg-[#e7e5de]" />
@@ -480,7 +480,7 @@ function RespondentPreview({ d, sym }: { d: Draft; sym: string }) {
             )}
           </AnimatePresence>
           {submitted ? (
-            <div className="mt-5 rounded-lg bg-brand-50 p-3 text-center text-[12.5px] text-brand-900 ring-1 ring-brand-100">
+            <div className="mt-5 rounded-[3px] bg-brand-50 p-3 text-center text-[12.5px] text-brand-900 ring-1 ring-brand-100">
               <div className="font-semibold">Thanks, that's everything.</div>
               <div className="mt-0.5 text-brand-800/80">This is the confirmation respondents see.</div>
               <button className="mt-2 text-[12px] font-semibold text-brand-700 underline-offset-2 hover:underline" onClick={() => { setVals(empty); setSubmitted(false); }}>
@@ -491,7 +491,7 @@ function RespondentPreview({ d, sym }: { d: Draft; sym: string }) {
             <button
               disabled={filled < 4 || !!orderError}
               onClick={() => setSubmitted(true)}
-              className="mt-5 h-9 w-full rounded-lg bg-brand-700 text-[13px] font-semibold text-white transition-colors hover:bg-brand-800 disabled:cursor-not-allowed disabled:opacity-50"
+              className="mt-5 h-9 w-full rounded-[3px] bg-brand-700 text-[13px] font-semibold text-white transition-colors hover:bg-brand-800 disabled:cursor-not-allowed disabled:opacity-50"
             >
               Submit answers
             </button>

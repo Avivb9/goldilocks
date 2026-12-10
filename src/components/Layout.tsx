@@ -20,20 +20,86 @@ import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { CURRENT_USER, WORKSPACE } from '../data/seed';
 import { num, relativeTime } from '../logic/format';
+import { GUIDE, useOnboarding } from '../store/onboarding';
 import { useStore } from '../store/useStore';
 import { CommandPalette } from './CommandPalette';
 import { Logo, LogoMark } from './Logo';
 import { Toaster } from './Toaster';
-import { Avatar, Button, ConfirmModal, Kbd, Menu, Modal, Progress } from './ui';
+import { Avatar, Button, ConfirmModal, Kbd, Menu, Modal } from './ui';
 import { useFieldingEngine } from './useFieldingEngine';
 
 const NAV = [
-  { to: '/', label: 'Studies', icon: FlaskConical, end: true, match: (p: string) => p === '/' || p.startsWith('/studies') },
+  { to: '/studies', label: 'Studies', icon: FlaskConical, end: true, match: (p: string) => p.startsWith('/studies') },
   { to: '/lab', label: 'Packaging lab', icon: SlidersHorizontal, match: (p: string) => p.startsWith('/lab') },
   { to: '/scenarios', label: 'Scenarios', icon: GitCompareArrows, match: (p: string) => p.startsWith('/scenarios') },
   { to: '/memos', label: 'Memos', icon: FileText, match: (p: string) => p.startsWith('/memos') },
   { to: '/settings/profile', label: 'Settings', icon: Settings, match: (p: string) => p.startsWith('/settings') },
 ];
+
+/** Marks guide steps done as the user reaches each part of the workflow. */
+function useGuideProgress() {
+  const { pathname } = useLocation();
+  const complete = useOnboarding((s) => s.complete);
+  useEffect(() => {
+    if (/^\/studies\/[^/]+\/analysis/.test(pathname)) complete('estimate');
+    if (pathname.startsWith('/lab')) complete('lab');
+    if (pathname.startsWith('/scenarios')) complete('scenario');
+    if (/^\/memos\/[^/]+/.test(pathname)) complete('memo');
+  }, [pathname, complete]);
+}
+
+function GuideCard() {
+  const done = useOnboarding((s) => s.done);
+  const hidden = useOnboarding((s) => s.guideHidden);
+  const setHidden = useOnboarding((s) => s.setGuideHidden);
+  const next = GUIDE.find((g) => !done.includes(g.id));
+  if (hidden) return null;
+  const count = GUIDE.filter((g) => done.includes(g.id)).length;
+  return (
+    <div className="rounded-[4px] border border-white/10 bg-white/[0.04] p-3">
+      <div className="flex items-baseline justify-between">
+        <span className="font-serif text-[14px] text-white">{next ? 'Getting started' : 'You know the method'}</span>
+        <span className="text-[11.5px] text-brand-200 tabular">
+          {count} of {GUIDE.length}
+        </span>
+      </div>
+      <ol className="mt-2.5 space-y-1">
+        {GUIDE.map((g, i) => {
+          const isDone = done.includes(g.id);
+          const isNext = next?.id === g.id;
+          return (
+            <li key={g.id}>
+              <NavLink
+                to={g.href}
+                className={clsx(
+                  'flex items-center gap-2 rounded-[3px] px-1.5 py-1 text-[12.5px] transition-colors',
+                  isNext ? 'bg-gilt/15 text-white' : 'text-brand-200 hover:text-white',
+                )}
+              >
+                <span
+                  className={clsx(
+                    'flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[9.5px] font-bold',
+                    isDone ? 'bg-gilt text-brand-950' : isNext ? 'ring-1 ring-gilt text-gilt-bright' : 'ring-1 ring-white/25 text-brand-200',
+                  )}
+                >
+                  {isDone ? <Check size={10} strokeWidth={3} /> : i + 1}
+                </span>
+                <span className={clsx(isDone && 'line-through decoration-white/30')}>{g.title}</span>
+              </NavLink>
+            </li>
+          );
+        })}
+      </ol>
+      {next ? (
+        <p className="mt-2.5 text-[12px] leading-snug text-brand-200">{next.body}</p>
+      ) : (
+        <button onClick={() => setHidden(true)} className="mt-2.5 text-[12px] font-semibold text-gilt-bright hover:text-white">
+          Hide this guide
+        </button>
+      )}
+    </div>
+  );
+}
 
 function Sidebar() {
   const { pathname } = useLocation();
@@ -47,13 +113,13 @@ function Sidebar() {
     Memos: memos.length,
   };
   return (
-    <aside className="hidden w-[232px] shrink-0 flex-col border-r border-line bg-[#fbfaf7] md:flex no-print">
-      <div className="flex h-14 items-center px-4">
-        <NavLink to="/" aria-label="Goldilocks home">
-          <Logo />
+    <aside className="hidden w-[244px] shrink-0 flex-col bg-brand-900 text-white md:flex no-print">
+      <div className="flex h-16 items-center px-5">
+        <NavLink to="/studies" aria-label="Goldilocks, your studies">
+          <Logo inverse />
         </NavLink>
       </div>
-      <nav className="mt-2 flex flex-col gap-0.5 px-2.5">
+      <nav className="mt-3 flex flex-col px-3" aria-label="Main">
         {NAV.map((n) => {
           const active = n.match(pathname);
           return (
@@ -61,58 +127,60 @@ function Sidebar() {
               key={n.to}
               to={n.to}
               className={clsx(
-                'group flex items-center gap-2.5 rounded-lg px-2.5 py-[7px] text-[13.5px] font-medium transition-colors',
-                active ? 'bg-surface text-ink shadow-[0_1px_2px_rgba(0,0,0,0.06)] ring-1 ring-line' : 'text-ink-2 hover:bg-sunken hover:text-ink',
+                'group relative flex items-center gap-3 rounded-[3px] px-2.5 py-2 text-[14px] transition-colors',
+                active ? 'bg-white/[0.08] text-white' : 'text-brand-200 hover:bg-white/[0.04] hover:text-white',
               )}
             >
-              <n.icon size={16} className={active ? 'text-brand-700' : 'text-muted group-hover:text-ink-2'} />
-              <span className="flex-1">{n.label}</span>
-              {counts[n.label] !== undefined && <span className="text-[11px] text-faint tabular">{counts[n.label]}</span>}
+              {active && <span className="absolute top-2 bottom-2 left-0 w-px bg-gilt" aria-hidden />}
+              <n.icon size={16} strokeWidth={1.75} className={active ? 'text-gilt-bright' : 'text-brand-300 group-hover:text-white'} />
+              <span className="flex-1 font-medium">{n.label}</span>
+              {counts[n.label] !== undefined && <span className="font-serif text-[12px] text-brand-300 tabular">{counts[n.label]}</span>}
             </NavLink>
           );
         })}
       </nav>
 
-      <div className="mt-6 px-5 text-[11px] font-semibold tracking-wide text-faint uppercase">Recent studies</div>
-      <div className="mt-1.5 flex flex-col gap-0.5 px-2.5">
-        {studies.slice(0, 4).map((s) => (
+      <div className="mt-7 px-5 font-serif text-[12px] text-brand-300 italic">Recent lots</div>
+      <div className="mt-1.5 flex flex-col px-3">
+        {studies.slice(0, 4).map((s, i) => (
           <NavLink
             key={s.id}
             to={s.status === 'draft' ? `/studies/new?draft=${s.id}` : s.status === 'fielding' ? `/studies/${s.id}/fielding` : `/studies/${s.id}/analysis`}
-            className="flex items-center gap-2 truncate rounded-md px-2.5 py-1.5 text-[13px] text-muted hover:bg-sunken hover:text-ink"
+            className="flex items-center gap-2.5 truncate rounded-[3px] px-2.5 py-1.5 text-[13px] text-brand-200 hover:bg-white/[0.04] hover:text-white"
           >
+            <span className="w-4 shrink-0 text-right font-serif text-[12px] text-brand-300 tabular">{i + 1}</span>
+            <span className="truncate">{s.name}</span>
             <span
               className={clsx(
-                'h-1.5 w-1.5 shrink-0 rounded-full',
-                s.status === 'completed' ? 'bg-brand-500' : s.status === 'fielding' ? 'bg-porridge' : 'bg-faint',
+                'ml-auto h-1.5 w-1.5 shrink-0 rounded-full',
+                s.status === 'completed' ? 'bg-gilt' : s.status === 'fielding' ? 'bg-[#7fb3d9]' : 'bg-brand-400',
               )}
+              title={s.status}
             />
-            <span className="truncate">{s.name}</span>
           </NavLink>
         ))}
       </div>
 
-      <div className="mt-auto p-3">
+      <div className="mt-auto space-y-3 p-3">
+        <GuideCard />
         {fielding[0] ? (
-          <NavLink to={`/studies/${fielding[0].id}/fielding`} className="block rounded-xl border border-line bg-surface p-3 transition-shadow hover:shadow-card">
-            <div className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wide text-porridge uppercase">
+          <NavLink to={`/studies/${fielding[0].id}/fielding`} className="block rounded-[4px] border border-white/10 p-3 transition-colors hover:bg-white/[0.04]">
+            <div className="flex items-center gap-1.5 text-[12px] font-semibold text-[#9cc6e6]">
               <span className="relative flex h-1.5 w-1.5">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-porridge opacity-60" />
-                <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-porridge" />
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#9cc6e6] opacity-60" />
+                <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[#9cc6e6]" />
               </span>
               Fielding now
             </div>
-            <div className="mt-1 truncate text-[13px] font-medium text-ink">{fielding[0].name}</div>
-            <Progress value={fielding[0].responses.length / fielding[0].targetResponses} className="mt-2 h-1.5" />
-            <div className="mt-1.5 text-[11.5px] text-muted tabular">
-              {num(fielding[0].responses.length)} / {num(fielding[0].targetResponses)} responses
+            <div className="mt-1 truncate text-[13px] font-medium text-white">{fielding[0].name}</div>
+            <div className="mt-2 h-1 overflow-hidden rounded-[1px] bg-white/10">
+              <div className="h-full bg-gilt" style={{ width: `${Math.min(100, (fielding[0].responses.length / fielding[0].targetResponses) * 100)}%` }} />
+            </div>
+            <div className="mt-1.5 text-[11.5px] text-brand-200 tabular">
+              {num(fielding[0].responses.length)} of {num(fielding[0].targetResponses)} responses
             </div>
           </NavLink>
-        ) : (
-          <div className="rounded-xl border border-dashed border-line-strong p-3 text-[12px] text-muted">
-            No studies fielding. <NavLink to="/studies/new" className="font-medium text-brand-700">Launch one</NavLink>
-          </div>
-        )}
+        ) : null}
       </div>
     </aside>
   );
@@ -121,14 +189,14 @@ function Sidebar() {
 function MobileNav() {
   const { pathname } = useLocation();
   return (
-    <nav className="flex gap-1 overflow-x-auto border-b border-line bg-[#fbfaf7] px-3 py-2 md:hidden no-print">
+    <nav className="flex gap-1 overflow-x-auto bg-brand-900 px-3 py-2 md:hidden no-print" aria-label="Main">
       {NAV.map((n) => (
         <NavLink
           key={n.to}
           to={n.to}
           className={clsx(
-            'flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[13px] font-medium',
-            n.match(pathname) ? 'bg-surface text-ink ring-1 ring-line' : 'text-muted',
+            'flex shrink-0 items-center gap-1.5 rounded-[3px] px-2.5 py-1.5 text-[13px] font-medium',
+            n.match(pathname) ? 'bg-white/10 text-white' : 'text-brand-200',
           )}
         >
           <n.icon size={14} /> {n.label}
@@ -151,9 +219,9 @@ function WorkspaceSwitcher() {
           <button
             onClick={toggle}
             aria-expanded={open}
-            className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-[13.5px] font-semibold text-ink hover:bg-sunken"
+            className="flex items-center gap-2 rounded-[3px] px-2 py-1.5 text-[13.5px] font-semibold text-ink hover:bg-sunken"
           >
-            <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[#0e5a78] text-[11px] font-bold text-white">T</span>
+            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand-100 font-serif text-[12px] text-brand-800">T</span>
             {WORKSPACE.name}
             <span className="hidden rounded bg-sunken px-1.5 py-0.5 text-[10.5px] font-medium whitespace-nowrap text-muted ring-1 ring-line xl:inline">{WORKSPACE.plan}</span>
             <ChevronsUpDown size={14} className="text-faint" />
@@ -164,7 +232,7 @@ function WorkspaceSwitcher() {
           { label: 'Tidepool', icon: <Check size={14} className="text-brand-700" />, hint: 'Current', onSelect: () => toast('You are already in Tidepool', 'info') },
           {
             label: 'Tidepool Labs (sandbox)',
-            icon: <span className="block h-3.5 w-3.5 rounded bg-[#c98a2b]" />,
+            icon: <span className="block h-3.5 w-3.5 rounded-full bg-gilt" />,
             onSelect: () => toast('Tidepool Labs is read-only for your role. Ask Maya Chen for editor access.', 'info'),
           },
           'divider',
@@ -223,7 +291,7 @@ function Notifications() {
       <button
         aria-label={`Notifications${unread ? `, ${unread} unread` : ''}`}
         onClick={() => setOpen((o) => !o)}
-        className="relative flex h-9 w-9 items-center justify-center rounded-lg text-muted hover:bg-sunken hover:text-ink"
+        className="relative flex h-9 w-9 items-center justify-center rounded-[3px] text-muted hover:bg-sunken hover:text-ink"
       >
         <Bell size={17} />
         {unread > 0 && (
@@ -233,7 +301,7 @@ function Notifications() {
         )}
       </button>
       {open && (
-        <div className="absolute right-0 z-40 mt-1.5 w-[360px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-line bg-surface shadow-pop">
+        <div className="absolute right-0 z-40 mt-1.5 w-[360px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-[5px] border border-line bg-surface shadow-pop">
           <div className="flex items-center justify-between border-b border-line px-4 py-3">
             <span className="text-[14px] font-semibold">Notifications</span>
             <button className="text-[12px] font-medium text-brand-700 hover:text-brand-800 disabled:text-faint" disabled={!unread} onClick={markAllRead}>
@@ -249,7 +317,7 @@ function Notifications() {
                   setOpen(false);
                   navigate(n.href);
                 }}
-                className="flex w-full gap-3 border-b border-line/70 px-4 py-3 text-left last:border-0 hover:bg-[#fbfaf8]"
+                className="flex w-full gap-3 border-b border-line/70 px-4 py-3 text-left last:border-0 hover:bg-canvas"
               >
                 <span className={clsx('mt-1.5 h-2 w-2 shrink-0 rounded-full', n.read ? 'bg-transparent' : 'bg-brand-600')} />
                 <span className="min-w-0 flex-1">
@@ -265,7 +333,7 @@ function Notifications() {
               setOpen(false);
               navigate('/settings/notifications');
             }}
-            className="block w-full border-t border-line bg-[#fbfaf8] px-4 py-2.5 text-center text-[12px] font-medium text-muted hover:text-ink"
+            className="block w-full border-t border-line bg-canvas px-4 py-2.5 text-center text-[12px] font-medium text-muted hover:text-ink"
           >
             Notification settings
           </button>
@@ -286,7 +354,7 @@ function UserMenu() {
       <Menu
         width="w-64"
         trigger={({ toggle, open }) => (
-          <button onClick={toggle} aria-expanded={open} aria-label="User menu" className="flex items-center gap-2 rounded-lg py-1 pr-1.5 pl-1 hover:bg-sunken">
+          <button onClick={toggle} aria-expanded={open} aria-label="User menu" className="flex items-center gap-2 rounded-[3px] py-1 pr-1.5 pl-1 hover:bg-sunken">
             <Avatar name={profile.name} size={28} />
             <span className="hidden text-left leading-tight whitespace-nowrap xl:block">
               <span className="block text-[13px] font-semibold text-ink">{profile.name}</span>
@@ -375,7 +443,7 @@ function useGlobalShortcuts() {
         return;
       }
       if (Date.now() - lastG < 900) {
-        const map: Record<string, string> = { s: '/', l: '/lab', c: '/scenarios', m: '/memos' };
+        const map: Record<string, string> = { s: '/studies', l: '/lab', c: '/scenarios', m: '/memos' };
         if (map[k]) navigate(map[k]);
         lastG = 0;
         return;
@@ -392,6 +460,7 @@ export function Layout() {
   const { pathname } = useLocation();
   useFieldingEngine();
   useGlobalShortcuts();
+  useGuideProgress();
   useEffect(() => {
     document.querySelector('main')?.scrollTo({ top: 0 });
   }, [pathname]);
@@ -399,14 +468,14 @@ export function Layout() {
     <div className="flex h-screen print-shell">
       <Sidebar />
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-14 shrink-0 items-center gap-3 border-b border-line bg-canvas/80 px-4 backdrop-blur md:px-6 no-print">
+        <header className="flex h-16 shrink-0 items-center gap-3 border-b border-line bg-surface px-4 md:px-7 no-print">
           <div className="md:hidden">
             <LogoMark size={26} />
           </div>
           <WorkspaceSwitcher />
           <button
             onClick={() => setPaletteOpen(true)}
-            className="mx-auto flex h-9 w-full max-w-md items-center gap-2 rounded-lg border border-line bg-surface px-3 text-[13px] text-faint transition-colors hover:border-line-strong"
+            className="mx-auto flex h-9 w-full max-w-md items-center gap-2 rounded-[3px] border border-line bg-canvas px-3 text-[13px] text-faint transition-colors hover:border-line-strong"
           >
             <Search size={15} />
             <span className="flex-1 truncate text-left">Search studies, scenarios, memos…</span>
@@ -422,7 +491,7 @@ export function Layout() {
         </header>
         <MobileNav />
         <main className="flex-1 overflow-y-auto">
-          <div className="mx-auto max-w-[1320px] px-4 py-7 md:px-8">
+          <div className="mx-auto max-w-[1320px] px-4 py-8 md:px-10">
             <Outlet />
           </div>
         </main>

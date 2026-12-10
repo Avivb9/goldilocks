@@ -1,35 +1,51 @@
 @import 'tailwindcss';
+@import '@fontsource/libre-caslon-display/400.css';
+@import '@fontsource/libre-caslon-text/400.css';
+@import '@fontsource/libre-caslon-text/400-italic.css';
+@import '@fontsource/libre-caslon-text/700.css';
+@import '@fontsource-variable/albert-sans';
 
 @theme {
-  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-display: 'Fraunces', ui-serif, Georgia, serif;
+  --font-sans: 'Albert Sans Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Libre Caslon Display', 'Libre Caslon Text', Georgia, serif;
+  --font-serif: 'Libre Caslon Text', Georgia, serif;
 
-  --color-canvas: #f7f6f2;
+  /* Catalogue paper and ink */
+  --color-canvas: #f6f7f9;
   --color-surface: #ffffff;
-  --color-sunken: #f1f0eb;
-  --color-line: #e7e5de;
-  --color-line-strong: #d6d3ca;
-  --color-ink: #16181c;
-  --color-ink-2: #3a3e45;
-  --color-muted: #6b6f76;
-  --color-faint: #9a9da3;
+  --color-sunken: #eff1f4;
+  --color-line: #e1e4ea;
+  --color-line-strong: #c6ccd6;
+  --color-ink: #0f1724;
+  --color-ink-2: #2c3647;
+  --color-muted: #4f5a6c;
+  --color-faint: #687284;
 
-  --color-brand-50: #ecfdf5;
-  --color-brand-100: #d1fae5;
-  --color-brand-200: #a7f3d0;
-  --color-brand-300: #6ee7b7;
-  --color-brand-400: #34d399;
-  --color-brand-500: #10b981;
-  --color-brand-600: #059669;
-  --color-brand-700: #047857;
-  --color-brand-800: #065f46;
-  --color-brand-900: #064e3b;
-  --color-brand-950: #022c22;
+  /* Saleroom Prussian blue */
+  --color-brand-50: #eef3f8;
+  --color-brand-100: #dbe5f0;
+  --color-brand-200: #b5c8de;
+  --color-brand-300: #86a4c6;
+  --color-brand-400: #5a80aa;
+  --color-brand-500: #38618f;
+  --color-brand-600: #244d79;
+  --color-brand-700: #1a3b61;
+  --color-brand-800: #132e4c;
+  --color-brand-900: #0d223a;
+  --color-brand-950: #08172a;
 
-  --color-porridge: #c98a2b;
+  /* Gilt */
+  --color-gilt: #d6a73c;
+  --color-gilt-bright: #ecc463;
+  --color-gilt-deep: #8a6414;
+  --color-gilt-wash: #fbf4df;
+  --color-porridge: #a8771b;
 
-  --shadow-card: 0 1px 0 rgba(22, 24, 28, 0.03), 0 1px 3px rgba(22, 24, 28, 0.04);
-  --shadow-pop: 0 12px 32px -8px rgba(22, 24, 28, 0.18), 0 2px 6px rgba(22, 24, 28, 0.06);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+
+--shadow-card: 0 1px 0 rgba(13, 34, 58, 0.03), 0 1px 3px rgba(13, 34, 58, 0.05);
+  --shadow-pop: 0 16px 36px -10px rgba(13, 34, 58, 0.28), 0 2px 6px rgba(13, 34, 58, 0.08);
 
   --animate-shimmer: shimmer 1.6s linear infinite;
   @keyframes shimmer {
@@ -51,17 +67,18 @@
     background: var(--color-canvas);
     color: var(--color-ink);
     font-family: var(--font-sans);
-    font-feature-settings: 'cv11', 'ss01', 'ss03';
+    font-feature-settings: 'kern', 'liga';
   }
   button:not(:disabled),
   [role='button']:not(:disabled) {
     cursor: pointer;
   }
   ::selection {
-    background: var(--color-brand-200);
+    background: var(--color-gilt-bright);
+    color: var(--color-brand-950);
   }
   :focus-visible {
-    outline: 2px solid var(--color-brand-600);
+    outline: 2px solid var(--color-gilt-deep);
     outline-offset: 2px;
     border-radius: 6px;
   }
@@ -72,7 +89,7 @@
 }
 
 @utility skeleton {
-  background: linear-gradient(90deg, #eeede8 0px, #f7f6f2 120px, #eeede8 240px);
+  background: linear-gradient(90deg, #eceff3 0px, #f6f7f9 120px, #eceff3 240px);
   background-size: 800px 100%;
   animation: var(--animate-shimmer);
   border-radius: 6px;
@@ -80,7 +97,7 @@
 
 @utility scrollbar-thin {
   scrollbar-width: thin;
-  scrollbar-color: #d6d3ca transparent;
+  scrollbar-color: #c6ccd6 transparent;
 }
 
 /* Range slider */
@@ -98,14 +115,14 @@ input[type='range'].gl-range::-webkit-slider-runnable-track {
     to right,
     var(--color-brand-600) 0%,
     var(--color-brand-600) var(--fill, 50%),
-    #e2dfd7 var(--fill, 50%),
-    #e2dfd7 100%
+    #dfe3e9 var(--fill, 50%),
+    #dfe3e9 100%
   );
 }
 input[type='range'].gl-range::-moz-range-track {
   height: 4px;
   border-radius: 999px;
-  background: #e2dfd7;
+  background: #dfe3e9;
 }
 input[type='range'].gl-range::-moz-range-progress {
   height: 4px;
@@ -135,7 +152,7 @@ input[type='range'].gl-range::-moz-range-thumb {
   font-variant-numeric: tabular-nums;
 }
 .recharts-tooltip-cursor {
-  stroke: #cfccc2;
+  stroke: #c6ccd6;
 }
 
 /* Memo prose */
@@ -146,6 +163,7 @@ input[type='range'].gl-range::-moz-range-thumb {
   font-weight: 500;
   letter-spacing: -0.01em;
   margin: 0 0 0.75rem;
+  color: var(--color-brand-800);
 }
 .memo-prose h2 {
   font-family: var(--font-display);
@@ -233,4 +251,28 @@ input[type='range'].gl-range::-moz-range-thumb {
     padding: 0 !important;
     margin: 0 !important;
   }
+}
+
+/* ---------- Catalogue world ---------- */
+html { scrollbar-color: #c6ccd6 transparent; }
+body { caret-color: var(--color-gilt-deep); }
+a { text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.font-serif { font-family: var(--font-serif); }
+.font-display { font-family: var(--font-display); font-weight: 400; letter-spacing: -0.005em; }
+.oldstyle { font-variant-numeric: oldstyle-nums proportional-nums; }
+.smallcaps { font-variant-caps: all-small-caps; letter-spacing: 0.06em; }
+.estimate-rule {
+  background-image: linear-gradient(var(--color-gilt), var(--color-gilt));
+  background-size: 100% 2px;
+  background-position: 0 100%;
+  background-repeat: no-repeat;
+  padding-bottom: 2px;
+}
+.press { transition: transform 140ms var(--ease-out), background-color 160ms ease, color 160ms ease, border-color 160ms ease, box-shadow 160ms ease; }
+.press:active:not(:disabled) { transform: scale(0.97); }
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.rise { animation: rise 520ms var(--ease-out) both; }
+@media (prefers-reduced-motion: reduce) {
+  .rise { animation: none; }
+  .press:active:not(:disabled) { transform: none; }
 }

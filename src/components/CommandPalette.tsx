@@ -64,7 +64,7 @@ export function CommandPalette() {
   const commands = useMemo<Cmd[]>(() => {
     const go = (path: string) => () => navigate(path);
     return [
-      { id: 'nav-studies', group: 'Go to', label: 'Studies', icon: FlaskConical, run: go('/') },
+      { id: 'nav-studies', group: 'Go to', label: 'Studies', icon: FlaskConical, run: go('/studies') },
       { id: 'nav-lab', group: 'Go to', label: 'Packaging lab', icon: SlidersHorizontal, run: go('/lab') },
       { id: 'nav-scn', group: 'Go to', label: 'Scenarios', icon: GitCompareArrows, run: go('/scenarios') },
       { id: 'nav-memos', group: 'Go to', label: 'Memos', icon: FileText, run: go('/memos') },
@@ -126,7 +126,7 @@ export function CommandPalette() {
           <motion.div
             role="dialog"
             aria-label="Command palette"
-            className="relative w-full max-w-xl overflow-hidden rounded-2xl border border-line bg-surface shadow-pop"
+            className="relative w-full max-w-xl overflow-hidden rounded-[6px] border border-line bg-surface shadow-pop"
             initial={{ opacity: 0, scale: 0.97, y: -8 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.97 }}
@@ -171,7 +171,7 @@ export function CommandPalette() {
                       onMouseMove={() => setActive(i)}
                       onClick={() => run(c)}
                       className={clsx(
-                        'flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left text-[14px]',
+                        'flex w-full items-center gap-3 rounded-[3px] px-2.5 py-2 text-left text-[14px]',
                         i === active ? 'bg-brand-50 text-ink' : 'text-ink-2',
                       )}
                     >
@@ -184,7 +184,7 @@ export function CommandPalette() {
                 </div>
               ))}
             </div>
-            <div className="flex items-center gap-4 border-t border-line bg-[#fbfaf8] px-4 py-2 text-[12px] text-faint">
+            <div className="flex items-center gap-4 border-t border-line bg-canvas px-4 py-2 text-[12px] text-faint">
               <span className="flex items-center gap-1"><Kbd>↑</Kbd><Kbd>↓</Kbd> navigate</span>
               <span className="flex items-center gap-1"><Kbd>↵</Kbd> open</span>
               <span className="ml-auto flex items-center gap-1"><Kbd>Ctrl</Kbd><Kbd>K</Kbd> toggle</span>

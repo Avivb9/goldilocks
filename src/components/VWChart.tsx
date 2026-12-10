@@ -15,10 +15,10 @@ import type { Currency } from '../logic/types';
 import type { VWResult } from '../logic/vanWestendorp';
 
 export const VW_COLORS = {
-  tooCheap: '#c98a2b',
-  notCheap: '#e3b565',
-  notExpensive: '#7c9fd6',
-  tooExpensive: '#b4432f',
+  tooCheap: '#132e4c',
+  notCheap: '#86a4c6',
+  notExpensive: '#c9a44a',
+  tooExpensive: '#8a6414',
 };
 
 interface Props {
@@ -47,9 +47,9 @@ function PointLabel({
   const by = y + dy - 13;
   return (
     <g>
-      <line x1={x} x2={x} y1={y} y2={dy < 0 ? by + 26 : by} stroke="#064e3b" strokeOpacity={0.35} strokeDasharray="2 2" />
-      <rect x={bx} y={by} width={w} height={26} rx={6} fill="#064e3b" />
-      <text x={bx + w / 2} y={by + 11} textAnchor="middle" fontSize={9.5} fill="#a7f3d0" fontWeight={600} letterSpacing={0.4}>
+      <line x1={x} x2={x} y1={y} y2={dy < 0 ? by + 26 : by} stroke="#132e4c" strokeOpacity={0.35} strokeDasharray="2 2" />
+      <rect x={bx} y={by} width={w} height={26} rx={2} fill="#132e4c" />
+      <text x={bx + w / 2} y={by + 11} textAnchor="middle" fontSize={9.5} fill="#ecc463" fontWeight={600} letterSpacing={0.4}>
         {label}
       </text>
       <text x={bx + w / 2} y={by + 22} textAnchor="middle" fontSize={11} fill="white" fontWeight={600} style={{ fontVariantNumeric: 'tabular-nums' }}>
@@ -85,22 +85,22 @@ export function VWChart({ r, currency, height = 400 }: Props) {
     <div style={{ height }} className="w-full">
       <ResponsiveContainer>
         <LineChart data={data} margin={{ top: 40, right: 24, bottom: 8, left: 0 }}>
-          <CartesianGrid stroke="#eeece6" vertical={false} />
+          <CartesianGrid stroke="#e8ebef" vertical={false} />
           <XAxis
             dataKey="price"
             type="number"
             domain={[Math.floor(r.domain[0]), Math.ceil(r.domain[1])]}
             tickFormatter={(v) => money(v, currency)}
-            tick={{ fontSize: 11.5, fill: '#6b6f76' }}
+            tick={{ fontSize: 11.5, fill: '#5b6575' }}
             tickLine={false}
-            axisLine={{ stroke: '#d6d3ca' }}
+            axisLine={{ stroke: '#c6ccd6' }}
             tickCount={9}
           />
           <YAxis
             domain={[0, 100]}
             ticks={[0, 25, 50, 75, 100]}
             tickFormatter={(v) => `${v}%`}
-            tick={{ fontSize: 11.5, fill: '#6b6f76' }}
+            tick={{ fontSize: 11.5, fill: '#5b6575' }}
             tickLine={false}
             axisLine={false}
             width={44}
@@ -109,20 +109,19 @@ export function VWChart({ r, currency, height = 400 }: Props) {
             <ReferenceArea
               x1={r.pmc}
               x2={r.pme}
-              fill="#10b981"
-              fillOpacity={0.08}
-              stroke="#10b981"
-              strokeOpacity={0.25}
-              strokeDasharray="3 3"
-              label={{ value: 'Range of acceptable prices', position: 'insideTop', fontSize: 11, fill: '#047857', fontWeight: 600, dy: -26 }}
+              fill="#f3dc95"
+              fillOpacity={0.45}
+              stroke="#d6a73c"
+              strokeOpacity={0.9}
+              label={{ value: 'Range of acceptable prices', position: 'insideTop', fontSize: 12, fill: '#8a6414', fontStyle: 'italic', fontFamily: 'Libre Caslon Text, Georgia, serif', dy: -26 }}
             />
           )}
           <Tooltip
-            cursor={{ stroke: '#cfccc2' }}
+            cursor={{ stroke: '#c6ccd6' }}
             content={({ active, payload, label }) => {
               if (!active || !payload?.length) return null;
               return (
-                <div className="rounded-lg border border-line bg-surface px-3 py-2 text-[12px] shadow-pop">
+                <div className="rounded-[3px] border border-line bg-surface px-3 py-2 text-[12px] shadow-pop">
                   <div className="mb-1 font-semibold tabular">{money(Number(label), currency, 0)}</div>
                   {payload.map((p) => (
                     <div key={String(p.dataKey)} className="flex items-center justify-between gap-4 tabular">
@@ -145,7 +144,7 @@ export function VWChart({ r, currency, height = 400 }: Props) {
           <Line dataKey="tooCheap" name="Too cheap" stroke={VW_COLORS.tooCheap} strokeWidth={2.25} dot={false} isAnimationActive={false} />
           <Line dataKey="notCheap" name="Not cheap" stroke={VW_COLORS.notCheap} strokeWidth={2} strokeDasharray="5 4" dot={false} isAnimationActive={false} />
           <Line dataKey="notExpensive" name="Not expensive" stroke={VW_COLORS.notExpensive} strokeWidth={2} strokeDasharray="5 4" dot={false} isAnimationActive={false} />
-          <Line dataKey="tooExpensive" name="Too expensive" stroke={VW_COLORS.tooExpensive} strokeWidth={2.25} dot={false} isAnimationActive={false} />
+          <Line dataKey="tooExpensive" name="Too expensive" stroke={VW_COLORS.tooExpensive} strokeWidth={2.25} strokeDasharray="10 5" dot={false} isAnimationActive={false} />
           {points.map((p) =>
             p.price === null ? null : (
               <ReferenceDot
@@ -153,7 +152,7 @@ export function VWChart({ r, currency, height = 400 }: Props) {
                 x={p.price}
                 y={p.y}
                 r={4.5}
-                fill="#047857"
+                fill="#132e4c"
                 stroke="white"
                 strokeWidth={2}
                 label={

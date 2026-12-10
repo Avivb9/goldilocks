@@ -17,7 +17,7 @@ export function Toaster() {
             initial={{ opacity: 0, y: 16, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, x: 40, transition: { duration: 0.15 } }}
-            className="pointer-events-auto flex items-start gap-3 rounded-xl bg-[#1b1e22] px-4 py-3 text-[13px] text-white shadow-pop"
+            className="pointer-events-auto flex items-start gap-3 rounded-[4px] bg-[#1b1e22] px-4 py-3 text-[13px] text-white shadow-pop"
           >
             <span className="mt-px">
               {t.kind === 'success' && <CheckCircle2 size={16} className="text-brand-300" />}

@@ -1,21 +1,30 @@
 import clsx from 'clsx';
 
-export function LogoMark({ size = 28, className }: { size?: number; className?: string }) {
+/** A bidder's paddle: oval blade with the house initial, short handle. */
+export function LogoMark({ size = 28, className, inverse }: { size?: number; className?: string; inverse?: boolean }) {
+  const blade = inverse ? '#d6a73c' : '#132e4c';
+  const numeral = inverse ? '#08172a' : '#ecc463';
   return (
     <svg width={size} height={size} viewBox="0 0 32 32" className={className} aria-hidden>
-      <rect width="32" height="32" rx="8" fill="#064E3B" />
-      <rect x="7" y="13" width="4.5" height="10" rx="2.25" fill="#6EE7B7" opacity=".5" />
-      <rect x="13.75" y="8" width="4.5" height="15" rx="2.25" fill="#34D399" />
-      <rect x="20.5" y="16" width="4.5" height="7" rx="2.25" fill="#6EE7B7" opacity=".5" />
+      <rect x="14.25" y="20" width="3.5" height="11" rx="1.2" fill={blade} />
+      <ellipse cx="16" cy="12.5" rx="11" ry="11.5" fill={blade} />
+      <ellipse cx="16" cy="12.5" rx="8.6" ry="9.1" fill="none" stroke={numeral} strokeWidth="0.9" opacity="0.55" />
+      <text x="16" y="17.2" textAnchor="middle" fontFamily="'Libre Caslon Display', Georgia, serif" fontSize="13.5" fill={numeral}>
+        G
+      </text>
     </svg>
   );
 }
 
-export function Logo({ className, compact }: { className?: string; compact?: boolean }) {
+export function Logo({ className, compact, inverse }: { className?: string; compact?: boolean; inverse?: boolean }) {
   return (
     <div className={clsx('flex items-center gap-2.5', className)}>
-      <LogoMark />
-      {!compact && <span className="font-display text-[19px] font-medium tracking-[-0.01em] text-ink">Goldilocks</span>}
+      <LogoMark inverse={inverse} />
+      {!compact && (
+        <span className={clsx('font-display text-[22px] leading-none tracking-[-0.01em]', inverse ? 'text-white' : 'text-brand-900')}>
+          Goldilocks
+        </span>
+      )}
     </div>
   );
 }

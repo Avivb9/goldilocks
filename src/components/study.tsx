@@ -132,8 +132,8 @@ export function ImportCsvModal({ study, open, onClose }: { study: Study; open: b
             tabIndex={0}
             onKeyDown={(e) => e.key === 'Enter' && fileRef.current?.click()}
             className={clsx(
-              'flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed px-6 py-9 text-center transition-colors',
-              drag ? 'border-brand-500 bg-brand-50' : 'border-line-strong bg-[#fbfaf8] hover:border-brand-400',
+              'flex cursor-pointer flex-col items-center justify-center rounded-[4px] border-2 border-dashed px-6 py-9 text-center transition-colors',
+              drag ? 'border-brand-500 bg-brand-50' : 'border-line-strong bg-canvas hover:border-brand-400',
             )}
           >
             <Upload size={22} className="text-brand-700" />
@@ -170,7 +170,7 @@ export function ImportCsvModal({ study, open, onClose }: { study: Study; open: b
       ) : (
         <div className="space-y-4">
           {result.headerError ? (
-            <div className="flex items-start gap-2.5 rounded-lg bg-[#fef1f0] p-3 text-[13px] text-[#912018] ring-1 ring-[#f8cdc9]">
+            <div className="flex items-start gap-2.5 rounded-[3px] bg-[#fef1f0] p-3 text-[13px] text-[#912018] ring-1 ring-[#f8cdc9]">
               <AlertTriangle size={16} className="mt-0.5 shrink-0" />
               <div>
                 <div className="font-semibold">{result.headerError}</div>
@@ -192,7 +192,7 @@ export function ImportCsvModal({ study, open, onClose }: { study: Study; open: b
                 <span className="text-muted">of {num(result.totalRows)} rows</span>
               </div>
               {!result.hasSegment && (
-                <div className="flex items-center gap-3 rounded-lg bg-sunken p-3 text-[13px]">
+                <div className="flex items-center gap-3 rounded-[3px] bg-sunken p-3 text-[13px]">
                   <span className="text-ink-2">No segment column. Assign imported rows to</span>
                   <Select
                     className="h-8 w-40"
@@ -212,7 +212,7 @@ export function ImportCsvModal({ study, open, onClose }: { study: Study; open: b
                 </div>
               )}
               {result.errors.length > 0 && (
-                <div className="max-h-32 overflow-y-auto rounded-lg border border-[#f8cdc9] bg-[#fffafa] scrollbar-thin">
+                <div className="max-h-32 overflow-y-auto rounded-[3px] border border-[#f8cdc9] bg-[#fffafa] scrollbar-thin">
                   {result.errors.slice(0, 50).map((e) => (
                     <div key={e.row} className="flex gap-3 border-b border-[#fbe3e0] px-3 py-1.5 text-[12px] last:border-0">
                       <span className="w-14 shrink-0 font-medium text-[#912018] tabular">Row {e.row}</span>
@@ -225,7 +225,7 @@ export function ImportCsvModal({ study, open, onClose }: { study: Study; open: b
               {result.valid.length > 0 && (
                 <div>
                   <div className="mb-1.5 text-[12px] font-medium text-muted">Preview (first {Math.min(6, result.valid.length)} valid rows)</div>
-                  <div className="overflow-hidden rounded-lg border border-line">
+                  <div className="overflow-hidden rounded-[3px] border border-line">
                     <table className="w-full text-[12.5px] tabular">
                       <thead className="bg-sunken text-left text-[11.5px] text-muted">
                         <tr>

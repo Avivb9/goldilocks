@@ -1,10 +1,13 @@
 import { useEffect } from 'react';
-import { Navigate, Route, Routes, useParams } from 'react-router-dom';
-import { IntroOverlay, introDismissed } from './components/IntroOverlay';
+import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
+import { IntroOverlay } from './components/IntroOverlay';
 import { Layout } from './components/Layout';
 import { AnalysisPage } from './pages/AnalysisPage';
 import { FieldingPage } from './pages/FieldingPage';
 import { HelpPage } from './pages/HelpPage';
+import { LandingPage } from './pages/LandingPage';
+import { PricingPage } from './pages/PricingPage';
+import { StartPage } from './pages/StartPage';
 import { MemoPage } from './pages/MemoPage';
 import { MemosPage } from './pages/MemosPage';
 import { NewStudyPage } from './pages/NewStudyPage';
@@ -15,6 +18,7 @@ import { SettingsPage } from './pages/SettingsPage';
 import { SignedOutPage } from './pages/SignedOutPage';
 import { StudiesPage } from './pages/StudiesPage';
 import { SurveyPage } from './pages/SurveyPage';
+import { useOnboarding } from './store/onboarding';
 import { useStore } from './store/useStore';
 
 function StudyRedirect() {
@@ -27,18 +31,23 @@ function StudyRedirect() {
 
 export default function App() {
   const setIntroOpen = useStore((s) => s.setIntroOpen);
+  const welcomed = useOnboarding((s) => s.welcomed);
+  const { pathname } = useLocation();
+  const inApp = !['/', '/pricing', '/start', '/signed-out', '/help'].includes(pathname) && !pathname.startsWith('/s/');
   useEffect(() => {
-    if (!introDismissed() && !window.location.pathname.startsWith('/s/')) setIntroOpen(true);
-  }, [setIntroOpen]);
+    if (inApp && !welcomed) setIntroOpen(true);
+  }, [inApp, welcomed, setIntroOpen]);
 
   return (
     <>
       <Routes>
         <Route path="/s/:slug" element={<SurveyPage />} />
         <Route path="/signed-out" element={<SignedOutPage />} />
+        <Route index element={<LandingPage />} />
+        <Route path="/pricing" element={<PricingPage />} />
+        <Route path="/start" element={<StartPage />} />
         <Route element={<Layout />}>
-          <Route index element={<StudiesPage />} />
-          <Route path="studies" element={<Navigate to="/" replace />} />
+          <Route path="studies" element={<StudiesPage />} />
           <Route path="studies/new" element={<NewStudyPage />} />
           <Route path="studies/:id" element={<StudyRedirect />} />
           <Route path="studies/:id/analysis" element={<AnalysisPage />} />
@@ -53,7 +62,7 @@ export default function App() {
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>
-      <IntroOverlay />
+      {inApp && <IntroOverlay />}
     </>
   );
 }

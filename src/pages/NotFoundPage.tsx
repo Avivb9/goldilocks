@@ -11,7 +11,7 @@ export function NotFoundPage({ what }: { what?: string }) {
         title={what ? `We couldn't find that ${what}` : "This page doesn't exist"}
         body={what ? `It may have been deleted or the link is out of date.` : 'Check the address, or head back to your studies.'}
         action={
-          <Button variant="primary" onClick={() => navigate('/')}>
+          <Button variant="primary" onClick={() => navigate('/studies')}>
             Back to Studies
           </Button>
         }

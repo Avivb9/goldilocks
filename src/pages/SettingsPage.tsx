@@ -1,4 +1,5 @@
 import clsx from 'clsx';
+import { PLANS } from '../data/pricing';
 import { Bell, CreditCard, Download, Mail, MoreHorizontal, SlidersHorizontal, Trash2, User, Users } from 'lucide-react';
 import { useState } from 'react';
 import { NavLink, useNavigate, useParams } from 'react-router-dom';
@@ -33,7 +34,7 @@ export function SettingsPage() {
               to={`/settings/${t.id}`}
               className={({ isActive }) =>
                 clsx(
-                  'flex shrink-0 items-center gap-2.5 rounded-lg px-3 py-2 text-[13.5px] font-medium',
+                  'flex shrink-0 items-center gap-2.5 rounded-[3px] px-3 py-2 text-[13.5px] font-medium',
                   isActive ? 'bg-surface text-ink shadow-sm ring-1 ring-line' : 'text-muted hover:bg-sunken hover:text-ink',
                 )
               }
@@ -225,7 +226,7 @@ function WorkspaceTab() {
                     {m.id !== 'm1' && (
                       <Menu
                         trigger={({ toggle }) => (
-                          <button onClick={toggle} aria-label={`Actions for ${m.name}`} className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted hover:bg-sunken">
+                          <button onClick={toggle} aria-label={`Actions for ${m.name}`} className="inline-flex h-7 w-7 items-center justify-center rounded-[3px] text-muted hover:bg-sunken">
                             <MoreHorizontal size={16} />
                           </button>
                         )}
@@ -459,7 +460,7 @@ function BillingTab() {
         <CardHeader title="Payment method" />
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3 text-[13.5px]">
-            <span className="flex h-8 w-12 items-center justify-center rounded-md bg-[#1a1f71] text-[11px] font-bold text-white italic">VISA</span>
+            <span className="flex h-8 w-12 items-center justify-center rounded-[3px] bg-[#1a1f71] text-[11px] font-bold text-white italic">VISA</span>
             <div>
               <div className="font-medium">Visa ending 4242</div>
               <div className="text-[12px] text-muted">Expires 08/2028 · finance@tidepool.io</div>
@@ -502,12 +503,8 @@ function BillingTab() {
 
       <Modal open={plansOpen} onClose={() => setPlansOpen(false)} title="Change plan" width="max-w-2xl" footer={<Button onClick={() => setPlansOpen(false)}>Close</Button>}>
         <div className="grid gap-3 sm:grid-cols-3">
-          {[
-            { name: 'Starter', price: '$19', note: 'per seat / mo', feats: ['3 seats', '2 active studies', '500 responses / yr'], current: false },
-            { name: 'Team', price: '$49', note: 'per seat / mo', feats: ['Up to 15 seats', '10 active studies', '5,000 responses / yr', 'Packaging lab'], current: true },
-            { name: 'Business', price: 'Custom', note: 'annual contract', feats: ['Unlimited seats', 'Multiple workspaces', 'SSO & audit logs', 'Panel sourcing'], current: false },
-          ].map((p) => (
-            <div key={p.name} className={clsx('rounded-xl border p-4', p.current ? 'border-brand-500 ring-3 ring-brand-500/15' : 'border-line')}>
+          {PLANS.filter((p) => p.id !== 'free').map((p) => ({ name: p.name, price: p.price === null ? 'Custom' : `$${p.price}`, note: p.unit, feats: p.features, current: p.id === 'team' })).map((p) => (
+            <div key={p.name} className={clsx('rounded-[4px] border p-4', p.current ? 'border-brand-500 ring-3 ring-brand-500/15' : 'border-line')}>
               <div className="text-[14px] font-semibold">{p.name}</div>
               <div className="mt-1 text-[22px] font-semibold tabular">{p.price}</div>
               <div className="text-[12px] text-muted">{p.note}</div>

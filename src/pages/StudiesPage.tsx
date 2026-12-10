@@ -149,7 +149,7 @@ export function StudiesPage() {
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: i * 0.04 }}
                     onClick={() => navigate(studyHref(s))}
-                    className="cursor-pointer border-t border-line transition-colors hover:bg-[#fbfaf8]"
+                    className="cursor-pointer border-t border-line transition-colors hover:bg-canvas"
                   >
                     <td className="px-4 py-3.5">
                       <div className="font-medium text-ink">{s.name}</div>
@@ -180,7 +180,7 @@ export function StudiesPage() {
                     <td className="px-4 py-3.5" onClick={(e) => e.stopPropagation()}>
                       <Menu
                         trigger={({ toggle }) => (
-                          <button onClick={toggle} aria-label={`Actions for ${s.name}`} className="flex h-7 w-7 items-center justify-center rounded-md text-muted hover:bg-sunken hover:text-ink">
+                          <button onClick={toggle} aria-label={`Actions for ${s.name}`} className="flex h-7 w-7 items-center justify-center rounded-[3px] text-muted hover:bg-sunken hover:text-ink">
                             <MoreHorizontal size={16} />
                           </button>
                         )}

@@ -1,237 +1,105 @@
-import { AnimatePresence, motion, type Variants } from 'framer-motion';
-import { ArrowRight, FlaskConical } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { ArrowRight, X } from 'lucide-react';
 import { useEffect } from 'react';
-import { intro } from '../data/intro';
+import { useNavigate } from 'react-router-dom';
+import { GUIDE, useOnboarding } from '../store/onboarding';
 import { useStore } from '../store/useStore';
 import { LogoMark } from './Logo';
 
-export const INTRO_KEY = 'goldilocks-intro-dismissed';
-
+/** Kept for callers that ask whether the welcome has been seen. */
 export function introDismissed(): boolean {
-  try {
-    return window.sessionStorage.getItem(INTRO_KEY) === '1';
-  } catch {
-    return false;
-  }
+  return useOnboarding.getState().welcomed;
 }
 
-function rememberDismissed() {
-  try {
-    window.sessionStorage.setItem(INTRO_KEY, '1');
-  } catch {
-    /* private mode: intro simply shows again next load */
-  }
-}
-
-const container: Variants = {
-  hidden: {},
-  show: { transition: { staggerChildren: 0.07, delayChildren: 0.15 } },
-};
-const item: Variants = {
-  hidden: { opacity: 0, y: 14 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.5, ease: [0.22, 1, 0.36, 1] } },
-};
-
-function HeroChart() {
-  // Stylized price-sensitivity curves: "too cheap" falls, "too expensive" rises, the middle is just right.
-  return (
-    <svg viewBox="0 0 420 260" className="h-auto w-full" aria-hidden>
-      <defs>
-        <linearGradient id="band" x1="0" x2="1">
-          <stop offset="0" stopColor="#10b981" stopOpacity="0.05" />
-          <stop offset="0.5" stopColor="#10b981" stopOpacity="0.2" />
-          <stop offset="1" stopColor="#10b981" stopOpacity="0.05" />
-        </linearGradient>
-      </defs>
-      {[50, 100, 150, 200].map((y) => (
-        <line key={y} x1="20" x2="400" y1={y} y2={y} stroke="#e7e5de" strokeDasharray="2 4" />
-      ))}
-      <motion.rect
-        x="150"
-        y="20"
-        width="130"
-        height="200"
-        fill="url(#band)"
-        rx="6"
-        initial={{ opacity: 0, scaleX: 0.3 }}
-        animate={{ opacity: 1, scaleX: 1 }}
-        style={{ transformOrigin: '215px 120px' }}
-        transition={{ delay: 1.3, duration: 0.7 }}
-      />
-      <motion.path
-        d="M20 30 C 110 34, 150 120, 205 170 S 330 218, 400 220"
-        fill="none"
-        stroke="#c98a2b"
-        strokeWidth="3"
-        strokeLinecap="round"
-        initial={{ pathLength: 0 }}
-        animate={{ pathLength: 1 }}
-        transition={{ delay: 0.4, duration: 1.1, ease: 'easeInOut' }}
-      />
-      <motion.path
-        d="M20 220 C 110 218, 170 200, 225 150 S 330 34, 400 30"
-        fill="none"
-        stroke="#b4432f"
-        strokeWidth="3"
-        strokeLinecap="round"
-        initial={{ pathLength: 0 }}
-        animate={{ pathLength: 1 }}
-        transition={{ delay: 0.6, duration: 1.1, ease: 'easeInOut' }}
-      />
-      <motion.g initial={{ opacity: 0, scale: 0.4 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 1.6, type: 'spring' }} style={{ transformOrigin: '214px 160px' }}>
-        <circle cx="214" cy="160" r="7" fill="#047857" stroke="white" strokeWidth="3" />
-      </motion.g>
-      <motion.g initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.8 }}>
-        <rect x="160" y="100" width="108" height="30" rx="15" fill="#064e3b" />
-        <text x="214" y="120" textAnchor="middle" fontSize="13" fontWeight="600" fill="white" fontFamily="Inter">
-          Just right
-        </text>
-      </motion.g>
-      <text x="24" y="22" fontSize="11" fill="#8a5a10" fontFamily="Inter" fontWeight="500">
-        Too cheap
-      </text>
-      <text x="396" y="22" fontSize="11" fill="#a3261b" fontFamily="Inter" textAnchor="end" fontWeight="500">
-        Too expensive
-      </text>
-      <text x="210" y="246" fontSize="11" fill="#9a9da3" fontFamily="Inter" textAnchor="middle">
-        Price →
-      </text>
-    </svg>
-  );
-}
-
+/**
+ * First-run welcome. Opens once inside the app (or from "About Goldilocks"),
+ * names the four-step method and sends the user straight into step one.
+ */
 export function IntroOverlay() {
   const open = useStore((s) => s.introOpen);
   const setOpen = useStore((s) => s.setIntroOpen);
+  const signup = useOnboarding((s) => s.signup);
+  const setWelcomed = useOnboarding((s) => s.setWelcomed);
+  const navigate = useNavigate();
   const close = () => {
-    rememberDismissed();
+    setWelcomed(true);
     setOpen(false);
   };
 
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') close();
-    };
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close();
     window.addEventListener('keydown', onKey);
-    document.body.style.overflow = 'hidden';
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      document.body.style.overflow = '';
-    };
+    return () => window.removeEventListener('keydown', onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
+
+  const first = signup?.name?.split(' ')[0];
 
   return (
     <AnimatePresence>
       {open && (
-        <motion.div
-          className="fixed inset-0 z-[70] overflow-y-auto bg-canvas no-print"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0, pointerEvents: 'none', transition: { duration: 0.25 } }}
-          role="dialog"
-          aria-modal="true"
-          aria-label="About Goldilocks"
-        >
-          <div
-            className="pointer-events-none absolute inset-x-0 top-0 h-[520px]"
-            style={{
-              background:
-                'radial-gradient(60% 60% at 75% 10%, rgba(16,185,129,0.12), transparent 70%), radial-gradient(40% 50% at 10% 0%, rgba(201,138,43,0.10), transparent 70%)',
-            }}
+        <div className="fixed inset-0 z-[70] flex items-end justify-center p-0 sm:items-center sm:p-6 no-print" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
+          <motion.div
+            className="absolute inset-0 bg-brand-950/55"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0, transition: { duration: 0.15 } }}
+            onClick={close}
           />
-          <div className="relative mx-auto max-w-6xl px-6 pb-32 sm:px-10">
-            <div className="flex items-center justify-between py-6">
-              <div className="flex items-center gap-2.5">
-                <LogoMark />
-                <span className="font-display text-[19px] font-medium tracking-[-0.01em] text-ink">{intro.title}</span>
+          <motion.div
+            className="relative w-full max-w-[720px] overflow-hidden rounded-t-[8px] bg-surface shadow-pop sm:rounded-[6px]"
+            initial={{ opacity: 0, transform: 'translateY(16px) scale(0.98)' }}
+            animate={{ opacity: 1, transform: 'translateY(0px) scale(1)' }}
+            exit={{ opacity: 0, transform: 'translateY(8px) scale(0.99)', transition: { duration: 0.15 } }}
+            transition={{ duration: 0.4, ease: [0.23, 1, 0.32, 1] }}
+          >
+            <div className="flex items-center justify-between bg-brand-900 px-6 py-4 text-white sm:px-8">
+              <div className="flex items-center gap-3">
+                <LogoMark inverse size={30} />
+                <span className="font-serif text-[13px] text-brand-200 italic">Sample catalogue · Tidepool</span>
               </div>
-              <button onClick={close} className="rounded-md px-2 py-1 text-[13px] font-medium text-muted hover:bg-sunken hover:text-ink">
-                {intro.skip} <span className="ml-1 text-faint">Esc</span>
+              <button onClick={close} aria-label="Close welcome" className="press rounded-[3px] p-1.5 text-brand-200 hover:bg-white/10 hover:text-white">
+                <X size={18} />
               </button>
             </div>
 
-            <motion.div variants={container} initial="hidden" animate="show">
-              <div className="grid items-center gap-10 pt-4 lg:grid-cols-[1.1fr_1fr]">
-                <div>
-                  <motion.h1 variants={item} className="font-display text-[64px] leading-[0.95] font-medium tracking-[-0.03em] text-ink sm:text-[84px]">
-                    {intro.title}
-                  </motion.h1>
-                  <motion.p variants={item} className="mt-4 font-display text-[26px] text-brand-800 italic">
-                    {intro.tagline}
-                  </motion.p>
-                  <motion.div variants={item} className="mt-8 max-w-xl">
-                    <h2 className="text-[12px] font-semibold tracking-wider text-muted uppercase">{intro.what.heading}</h2>
-                    <p className="mt-3 text-[16px] leading-relaxed text-ink-2">{intro.what.body}</p>
-                  </motion.div>
-                </div>
-                <motion.div variants={item} className="rounded-2xl border border-line bg-surface/80 p-6 shadow-card backdrop-blur">
-                  <HeroChart />
-                </motion.div>
-              </div>
+            <div className="px-6 pt-7 pb-6 sm:px-8">
+              <h2 id="welcome-title" className="font-display text-[34px] leading-[1.05] text-brand-900 [text-wrap:balance]">
+                {first ? `${first}, your sample catalogue is open.` : 'Your sample catalogue is open.'}
+              </h2>
+              <p className="mt-3 max-w-[56ch] text-[15px] leading-relaxed text-muted">
+                Goldilocks takes a pricing question from survey to signed-off memo. We loaded a sample company, Tidepool, with a finished study
+                so you can see every step with real numbers before you run your own. About six minutes.
+              </p>
 
-              <div className="mt-14 grid gap-3 md:grid-cols-2">
-                {[intro.audience, intro.problem].map((s) => (
-                  <motion.section key={s.heading} variants={item} className="rounded-xl border border-line bg-surface p-5">
-                    <h2 className="text-[12px] font-semibold tracking-wider text-muted uppercase">{s.heading}</h2>
-                    <p className="mt-2 text-[15px] leading-relaxed text-ink-2">{s.body}</p>
-                  </motion.section>
+              <ol className="mt-6 grid gap-px overflow-hidden rounded-[4px] border border-line bg-line sm:grid-cols-4">
+                {GUIDE.map((g, i) => (
+                  <li key={g.id} className="bg-surface p-4">
+                    <div className="font-display text-[30px] leading-none text-gilt-deep">{i + 1}</div>
+                    <div className="mt-2 text-[14px] font-semibold text-ink">{g.title}</div>
+                    <p className="mt-1 text-[12.5px] leading-snug text-muted">{g.body}</p>
+                  </li>
                 ))}
-              </div>
+              </ol>
+            </div>
 
-              <motion.section variants={item} className="mt-12">
-                <h2 className="text-[12px] font-semibold tracking-wider text-muted uppercase">{intro.steps.heading}</h2>
-                <ol className="mt-4 grid gap-3 md:grid-cols-3">
-                  {intro.steps.items.map((s, i) => (
-                    <li key={s} className="relative overflow-hidden rounded-xl border border-line bg-surface p-5">
-                      <div className="font-display text-[44px] leading-none text-brand-600/25">{i + 1}</div>
-                      <p className="mt-2 text-[14.5px] leading-relaxed text-ink-2">{s}</p>
-                    </li>
-                  ))}
-                </ol>
-              </motion.section>
-
-              <motion.section variants={item} className="mt-12 flex gap-4 rounded-2xl border border-[#f6dcaa] bg-[#fef6e7] p-5 sm:p-6">
-                <FlaskConical size={20} className="mt-0.5 shrink-0 text-porridge" />
-                <div>
-                  <h2 className="text-[14px] font-semibold text-[#8a5a10]">{intro.demo.heading}</h2>
-                  <p className="mt-1 text-[14.5px] leading-relaxed text-ink-2">{intro.demo.body}</p>
-                </div>
-              </motion.section>
-
-              <motion.p variants={item} className="mt-12 text-center text-[13px] text-muted">
-                {intro.footer.prefix} ·{' '}
-                <a href={intro.footer.url} target="_blank" rel="noreferrer" className="font-medium text-brand-700 underline-offset-2 hover:underline">
-                  {intro.footer.linkLabel}
-                </a>
-              </motion.p>
-            </motion.div>
-          </div>
-
-          <motion.div
-            className="fixed inset-x-0 bottom-0 border-t border-line bg-canvas/90 backdrop-blur"
-            initial={{ y: 80 }}
-            animate={{ y: 0 }}
-            transition={{ delay: 0.6, type: 'spring', damping: 22 }}
-          >
-            <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-6 py-3.5 sm:px-10">
-              <span className="hidden text-[13px] text-muted sm:block">{intro.reopenHint}</span>
-              <div className="flex items-center gap-3">
-                <button onClick={close} className="text-[13px] font-medium text-muted hover:text-ink">
-                  {intro.skip}
-                </button>
-                <button
-                  onClick={close}
-                  autoFocus
-                  className="inline-flex h-11 items-center gap-2 rounded-xl bg-brand-700 px-5 text-[15px] font-semibold text-white shadow-[0_6px_20px_-6px_rgba(4,120,87,0.6)] transition-colors hover:bg-brand-800"
-                >
-                  {intro.cta} <ArrowRight size={17} />
-                </button>
-              </div>
+            <div className="flex flex-col-reverse items-stretch gap-2 border-t border-line bg-canvas px-6 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-8">
+              <button onClick={close} className="press rounded-[3px] px-3 py-2 text-[13.5px] font-medium text-muted hover:text-ink">
+                I'll explore on my own
+              </button>
+              <button
+                onClick={() => {
+                  close();
+                  navigate(GUIDE[0].href);
+                }}
+                className="press inline-flex items-center justify-center gap-2 rounded-[3px] bg-gilt px-5 py-2.5 text-[14.5px] font-semibold text-brand-950 shadow-[0_1px_2px_rgba(138,100,20,0.35)] hover:bg-gilt-bright"
+              >
+                Start with step 1 <ArrowRight size={16} />
+              </button>
             </div>
           </motion.div>
-        </motion.div>
+        </div>
       )}
     </AnimatePresence>
   );

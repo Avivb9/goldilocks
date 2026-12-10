@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { ImportCsvModal, StatusBadge, StudyTabs } from '../components/study';
 import { useStreamingText } from '../components/text';
-import { Badge, Button, Card, CardHeader, EmptyState, IconButton, PageHeader, Segmented, Skeleton, Switch } from '../components/ui';
+import { Badge, Button, Card, CardHeader, EmptyState, Gloss, IconButton, PageHeader, Segmented, Skeleton, Switch } from '../components/ui';
 import { VWChart } from '../components/VWChart';
 import { downloadText, responsesToCsv } from '../logic/csv';
 import { money, num, relativeTime, slugify } from '../logic/format';
@@ -76,7 +76,7 @@ export function AnalysisPage() {
       <PageHeader
         eyebrow={
           <span className="flex items-center gap-2">
-            <button onClick={() => navigate('/')} className="hover:text-ink">
+            <button onClick={() => navigate('/studies')} className="hover:text-ink">
               Studies
             </button>
             <span className="text-faint">/</span> {study.name}
@@ -102,7 +102,7 @@ export function AnalysisPage() {
       <StudyTabs study={study} />
 
       {study.status === 'fielding' && (
-        <div className="mb-5 flex flex-wrap items-center gap-2 rounded-xl bg-[#fef6e7] px-4 py-3 text-[13px] text-[#8a5a10] ring-1 ring-[#f6dcaa]">
+        <div className="mb-5 flex flex-wrap items-center gap-2 rounded-[4px] bg-[#fef6e7] px-4 py-3 text-[13px] text-[#8a5a10] ring-1 ring-[#f6dcaa]">
           <Badge tone="amber" dot pulse>
             Preliminary
           </Badge>
@@ -145,26 +145,40 @@ export function AnalysisPage() {
       ) : (
         <>
           <div className="mb-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Card className="bg-gradient-to-br from-brand-50 to-surface ring-1 ring-brand-100">
-              <div className="text-[12px] font-medium text-brand-800">Range of acceptable prices</div>
-              <div className="mt-1.5 font-display text-[28px] leading-none tabular">
-                {money(r.pmc, c)}–{money(r.pme, c)}
+            <Card className="border-gilt/60 bg-gilt-wash">
+              <div className="text-[12.5px] font-semibold text-gilt-deep">
+                <Gloss def="The prices between the point where buyers start calling it cheap (PMC) and the point where they start calling it too expensive (PME). Price inside this band.">
+                  Range of acceptable prices
+                </Gloss>
+              </div>
+              <div className="mt-2 font-display text-[30px] leading-none text-brand-900 tabular">
+                <span className="estimate-rule">
+                  {money(r.pmc, c)}–{money(r.pme, c)}
+                </span>
               </div>
               <div className="mt-1.5 text-[12px] text-muted">PMC to PME, per {study.billing === 'monthly' ? 'month' : 'year'}</div>
             </Card>
             <Card>
-              <div className="text-[12px] font-medium text-muted">Optimal price point (OPP)</div>
-              <div className="mt-1.5 font-display text-[28px] leading-none tabular">{money(r.opp, c)}</div>
+              <div className="text-[12.5px] font-medium text-muted">
+                <Gloss def="Where as few people as possible say it is too cheap or too expensive. The least-resisted price, not the revenue-maximising one.">
+                  Optimal price point (OPP)
+                </Gloss>
+              </div>
+              <div className="mt-2 font-display text-[30px] leading-none text-ink tabular">{money(r.opp, c)}</div>
               <div className="mt-1.5 text-[12px] text-muted">Too cheap × too expensive</div>
             </Card>
             <Card>
-              <div className="text-[12px] font-medium text-muted">Indifference price (IPP)</div>
-              <div className="mt-1.5 font-display text-[28px] leading-none tabular">{money(r.ipp, c)}</div>
+              <div className="text-[12.5px] font-medium text-muted">
+                <Gloss def="Where as many people call it a bargain as call it expensive. Often close to the price buyers expect from the market today.">
+                  Indifference price (IPP)
+                </Gloss>
+              </div>
+              <div className="mt-2 font-display text-[30px] leading-none text-ink tabular">{money(r.ipp, c)}</div>
               <div className="mt-1.5 text-[12px] text-muted">Cheap × expensive</div>
             </Card>
             <Card>
               <div className="text-[12px] font-medium text-muted">Respondents analyzed</div>
-              <div className="mt-1.5 font-display text-[28px] leading-none tabular">{num(r.n)}</div>
+              <div className="mt-2 font-display text-[30px] leading-none text-ink tabular">{num(r.n)}</div>
               <div className="mt-1.5 text-[12px] text-muted">
                 Medians: {money(r.medians.cheap, c)} cheap · {money(r.medians.expensive, c)} expensive
               </div>
@@ -223,7 +237,7 @@ export function AnalysisPage() {
                         <tr
                           key={s}
                           onClick={() => setSegment(s)}
-                          className={`cursor-pointer border-t border-line hover:bg-[#fbfaf8] ${segment === s ? 'bg-brand-50/60' : ''}`}
+                          className={`cursor-pointer border-t border-line hover:bg-canvas ${segment === s ? 'bg-gilt-wash' : ''}`}
                         >
                           <td className="px-5 py-2">
                             {SEGMENT_LABEL[s]} <span className="text-faint">n={v.n}</span>

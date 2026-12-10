@@ -40,7 +40,7 @@ import { SEGMENT_LABEL, SEGMENTS, type Segment, type SegmentMix, type Tier } fro
 import { computeVW, trimOutliers } from '../logic/vanWestendorp';
 import { useBaseline, useStore } from '../store/useStore';
 
-export const TIER_COLORS = ['#6ee7b7', '#10b981', '#065f46'];
+export const TIER_COLORS = ['#b5c8de', '#d6a73c', '#132e4c'];
 
 function rebalanceMix(mix: SegmentMix, seg: Segment, value: number): SegmentMix {
   const others = SEGMENTS.filter((s) => s !== seg);
@@ -237,7 +237,7 @@ export function PackagingLabPage() {
                 </thead>
                 <tbody>
                   {FEATURES.map((f) => (
-                    <tr key={f.id} className="border-b border-line/70 last:border-0 hover:bg-[#fbfaf8]">
+                    <tr key={f.id} className="border-b border-line/70 last:border-0 hover:bg-canvas">
                       <td className="px-4 py-2.5">
                         <div className="font-medium text-ink-2">{f.name}</div>
                         <div className="text-[11.5px] text-faint">
@@ -254,7 +254,7 @@ export function PackagingLabPage() {
                               aria-pressed={on}
                               onClick={() => toggleFeature(t.id, f.id)}
                               className={clsx(
-                                'relative mx-auto flex h-6 w-6 items-center justify-center rounded-md border transition-colors',
+                                'relative mx-auto flex h-6 w-6 items-center justify-center rounded-[3px] border transition-colors',
                                 on ? 'border-brand-600 bg-brand-600 text-white' : 'border-line-strong bg-surface text-transparent hover:border-brand-400',
                               )}
                             >
@@ -320,8 +320,8 @@ export function PackagingLabPage() {
                   <AreaChart data={sweep.points} margin={{ top: 24, right: 12, left: 0, bottom: 0 }}>
                     <defs>
                       <linearGradient id="sweepFill" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#10b981" stopOpacity={0.28} />
-                        <stop offset="100%" stopColor="#10b981" stopOpacity={0.02} />
+                        <stop offset="0%" stopColor="#d6a73c" stopOpacity={0.28} />
+                        <stop offset="100%" stopColor="#d6a73c" stopOpacity={0.02} />
                       </linearGradient>
                     </defs>
                     <CartesianGrid vertical={false} stroke="#eeece6" />
@@ -332,13 +332,13 @@ export function PackagingLabPage() {
                       labelFormatter={(v) => `${sel.name} at ${money(Number(v))}`}
                       formatter={(v: number, name) => (name === 'mrr' ? [money(v), 'New MRR'] : [num(v), 'Customers'])}
                     />
-                    <Area type="monotone" dataKey="mrr" stroke="#047857" strokeWidth={2} fill="url(#sweepFill)" isAnimationActive={false} />
+                    <Area type="monotone" dataKey="mrr" stroke="#132e4c" strokeWidth={2} fill="url(#sweepFill)" isAnimationActive={false} />
                     <ReferenceLine x={sel.price} stroke="#16181c" strokeDasharray="3 3" label={{ value: `Now ${money(sel.price)}`, position: 'insideTopLeft', fontSize: 11, fill: '#3a3e45' }} />
                     <ReferenceDot
                       x={sweep.optimum.price}
                       y={sweep.optimum.mrr}
                       r={5}
-                      fill="#c98a2b"
+                      fill="#8a6414"
                       stroke="white"
                       strokeWidth={2}
                       label={{ value: `Optimum ${money(sweep.optimum.price)}`, position: 'top', fontSize: 11, fill: '#8a5a10', fontWeight: 600 }}
@@ -521,7 +521,7 @@ function TierCard({
     <div
       onClick={onSelect}
       className={clsx(
-        'relative cursor-pointer rounded-xl border bg-surface p-4 shadow-card transition-all',
+        'relative cursor-pointer rounded-[4px] border bg-surface p-4 shadow-card transition-all',
         selected ? 'border-brand-500 ring-3 ring-brand-500/15' : 'border-line hover:border-line-strong',
       )}
     >
@@ -532,7 +532,7 @@ function TierCard({
           value={tier.name}
           onChange={(e) => onChange({ name: e.target.value.slice(0, 24) || tier.name.slice(0, 1) })}
           onClick={(e) => e.stopPropagation()}
-          className="w-full rounded-md bg-transparent px-1 py-0.5 -ml-1 text-[16px] font-semibold text-ink outline-none hover:bg-sunken focus:bg-sunken"
+          className="w-full rounded-[3px] bg-transparent px-1 py-0.5 -ml-1 text-[16px] font-semibold text-ink outline-none hover:bg-sunken focus:bg-sunken"
         />
         {selected && <Badge tone="green">Charted</Badge>}
       </div>
@@ -605,7 +605,7 @@ function TierCard({
           );
         })}
       </div>
-      <div className="mt-3 flex items-center justify-between rounded-lg bg-sunken px-3 py-2 text-[12px] tabular">
+      <div className="mt-3 flex items-center justify-between rounded-[3px] bg-sunken px-3 py-2 text-[12px] tabular">
         <span className="text-muted">{num(stats.customers)} customers</span>
         <span className="font-semibold text-ink">{money(stats.mrr)} MRR</span>
       </div>
@@ -623,7 +623,7 @@ function InsightRow({ ins }: { ins: Insight }) {
   }[ins.tone];
   return (
     <motion.div layout initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex gap-3 py-3 first:pt-0 last:pb-0">
-      <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-sunken">{icon}</span>
+      <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-[3px] bg-sunken">{icon}</span>
       <div>
         <div className="text-[13.5px] font-medium text-ink">{ins.title}</div>
         <div className="mt-0.5 text-[12.5px] text-muted">{ins.detail}</div>
@@ -765,7 +765,7 @@ function PrefillModal({ open, onClose }: { open: string | null; onClose: () => v
             </Select>
           </div>
           {vw && (
-            <div className="rounded-xl bg-sunken p-4 text-[13px]">
+            <div className="rounded-[4px] bg-sunken p-4 text-[13px]">
               <div className="flex flex-wrap gap-x-5 gap-y-1 text-ink-2 tabular">
                 <span>
                   Range <b>{money(vw.pmc)}–{money(vw.pme)}</b>
@@ -782,7 +782,7 @@ function PrefillModal({ open, onClose }: { open: string | null; onClose: () => v
           {proposal && (
             <div className="grid grid-cols-3 gap-3">
               {tiers.map((t, i) => (
-                <div key={t.id} className="rounded-xl border border-line p-3">
+                <div key={t.id} className="rounded-[4px] border border-line p-3">
                   <div className="text-[12px] text-muted">{t.name}</div>
                   <div className="mt-1 flex items-baseline gap-1.5 tabular">
                     <span className="text-[20px] font-semibold">{money(proposal[i])}</span>

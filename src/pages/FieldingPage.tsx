@@ -57,7 +57,7 @@ export function FieldingPage() {
       <PageHeader
         eyebrow={
           <span className="flex items-center gap-2">
-            <button onClick={() => navigate('/')} className="hover:text-ink">
+            <button onClick={() => navigate('/studies')} className="hover:text-ink">
               Studies
             </button>
             <span className="text-faint">/</span> {study.name}
@@ -127,7 +127,7 @@ export function FieldingPage() {
             </div>
           </div>
           {live && (
-            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-sunken px-4 py-3 text-[13px]">
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-[4px] bg-sunken px-4 py-3 text-[13px]">
               <span className="text-ink-2">{n >= 30 ? 'You have enough responses for a directional read.' : `Close early once you have at least 30 responses (${30 - n} to go).`}</span>
               <Button size="sm" disabled={n < 30} onClick={() => setCloseOpen(true)}>
                 Close fielding
@@ -140,7 +140,7 @@ export function FieldingPage() {
           <Card>
             <CardHeader title="Shareable survey link" subtitle="Anyone with the link can respond once per browser." />
             <div className="flex gap-2">
-              <div className="flex h-9 min-w-0 flex-1 items-center truncate rounded-lg border border-line-strong bg-[#fbfaf8] px-3 font-mono text-[12px] text-ink-2">{link}</div>
+              <div className="flex h-9 min-w-0 flex-1 items-center truncate rounded-[3px] border border-line-strong bg-canvas px-3 font-mono text-[12px] text-ink-2">{link}</div>
               <Button onClick={copy} icon={copied ? <Check size={14} className="text-brand-700" /> : <Copy size={14} />}>
                 {copied ? 'Copied' : 'Copy'}
               </Button>
