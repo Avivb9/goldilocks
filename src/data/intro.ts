@@ -9,12 +9,12 @@ export const intro = {
 
   audience: {
     heading: "Who it's for",
-    body: 'Product marketers, product leaders and founders setting or changing pricing.',
+    body: 'Product marketers at B2B SaaS companies who have to recommend a price and packaging change without a research budget, and need to show how they got the number.',
   },
 
   problem: {
     heading: 'The problem',
-    body: 'Pricing gets decided in a room with a spreadsheet and gut feel, and nobody can show the tradeoffs before it ships.',
+    body: 'Pricing gets decided in a room with a spreadsheet and gut feel. Real willingness-to-pay studies cost real money, so most teams skip them and nobody can show the tradeoff before it ships.',
   },
 
   steps: {
@@ -28,13 +28,13 @@ export const intro = {
 
   demo: {
     heading: 'Demo version',
-    body: "You're exploring a demo version of Goldilocks with a sample workspace (Tidepool), example studies and survey responses. Anything you enter stays in your browser.",
+    body: "You're exploring a demo version of Goldilocks with a sample workspace (Tidepool). The survey responses and the market model are simulated, so treat the numbers as a demonstration of the method, not as market evidence. Anything you enter stays in your browser.",
   },
 
   footer: {
     prefix: 'Designed and built by Aviv Braun',
     linkLabel: 'avivbraun.com',
-    url: 'https://avivbraun.com',
+    url: 'https://avivbraun.com/?utm_source=goldilocks&utm_medium=portfolio_tool&utm_campaign=job_search&utm_content=intro_footer',
   },
 
   cta: 'Explore the demo',
