@@ -535,7 +535,7 @@ function BillingTab() {
                   aria-pressed={billing === b}
                   className={clsx('rounded-[6px] px-3 py-1.5 font-medium', billing === b ? 'bg-brand-900 text-white' : 'text-muted hover:text-ink')}
                 >
-                  {b === 'monthly' ? 'Monthly' : 'Yearly, 2 months free'}
+                  {b === 'monthly' ? 'Monthly' : 'Yearly, 20% off'}
                 </button>
               ))}
             </div>

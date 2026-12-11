@@ -11,7 +11,7 @@ export function BillingToggle({ value, onChange, dark = false }: { value: Billin
       {(
         [
           ['monthly', 'Monthly'],
-          ['annual', 'Yearly, 2 months free'],
+          ['annual', 'Yearly, 20% off'],
         ] as const
       ).map(([id, label]) => (
         <button

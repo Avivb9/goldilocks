@@ -31,8 +31,6 @@ export async function POST(req: Request): Promise<Response> {
     const trialEnd = account.status === 'trialing' && account.trialEndsAt ? Math.floor(new Date(account.trialEndsAt).getTime() / 1000) : 0;
     // Stripe needs a trial end at least 48 hours away; closer than that, billing starts now.
     const keepTrial = trialEnd > Date.now() / 1000 + 49 * 3600;
-    const maxSeats = plan === 'starter' ? 3 : 15;
-    const seats = Math.max(1, Math.min(maxSeats, Math.floor(Number(body.seats ?? 1)) || 1));
     const base = origin(req);
     const meta = { user_id: user.id, product: 'goldilocks', plan };
 
@@ -40,7 +38,7 @@ export async function POST(req: Request): Promise<Response> {
       mode: 'subscription',
       customer,
       client_reference_id: user.id,
-      line_items: [{ price, quantity: seats, adjustable_quantity: { enabled: true, minimum: 1, maximum: maxSeats } }],
+      line_items: [{ price, quantity: 1 }], // flat price; seats are included in the plan
       allow_promotion_codes: true,
       billing_address_collection: 'auto',
       metadata: meta,

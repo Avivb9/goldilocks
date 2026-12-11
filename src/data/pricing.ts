@@ -8,13 +8,13 @@ export const SHOW_PLACEHOLDER_NOTICE = false;
 /** Length of the free trial on paid plans, in days. No card is collected for a trial. */
 export const TRIAL_DAYS = 14;
 
-/** Months charged when billed yearly (12 months for the price of 10). */
-export const ANNUAL_MONTHS_PAID = 10;
+/** Months charged when billed yearly: 20% off, so 12 months cost 9.6. */
+export const ANNUAL_MONTHS_PAID = 9.6;
 
 export interface Plan {
   id: 'free' | 'starter' | 'team' | 'business';
   name: string;
-  /** Monthly price per seat in USD, billed monthly; null = custom / contact. */
+  /** Monthly price in USD, billed monthly; seats are included in the plan. null = custom / contact. */
   price: number | null;
   unit: string;
   blurb: string;
@@ -37,8 +37,8 @@ export const PLANS: Plan[] = [
   {
     id: 'starter',
     name: 'Starter',
-    price: 19,
-    unit: 'per seat / month',
+    price: 10,
+    unit: 'per month',
     blurb: 'For one product marketer pricing one product.',
     features: ['3 seats', '2 active studies', '500 responses a year', 'CSV import and export', 'Recommendation memos'],
     cta: 'Start 14-day trial',
@@ -47,8 +47,8 @@ export const PLANS: Plan[] = [
   {
     id: 'team',
     name: 'Team',
-    price: 49,
-    unit: 'per seat / month',
+    price: 40,
+    unit: 'per month',
     blurb: 'For a pricing group running a packaging refresh.',
     features: ['Up to 15 seats', '10 active studies', '5,000 responses a year', 'Packaging lab and scenarios', 'Shareable memos and survey links'],
     cta: 'Start 14-day trial',
@@ -68,7 +68,7 @@ export const PLANS: Plan[] = [
 
 export type Billing = 'monthly' | 'annual';
 
-/** Per-seat monthly price for the chosen billing period, rounded to whole dollars. */
+/** Monthly price for the chosen billing period, rounded to whole dollars. */
 export function seatPrice(p: Plan, billing: Billing): number | null {
   if (p.price === null) return null;
   if (billing === 'monthly' || p.price === 0) return p.price;

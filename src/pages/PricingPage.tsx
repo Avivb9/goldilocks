@@ -17,7 +17,7 @@ export function PricingPage() {
       <SiteHeader />
       <section className="mx-auto max-w-[1280px] px-5 pt-16 pb-10 md:px-10">
         <h1 className="max-w-[16ch] font-display text-[clamp(42px,5.4vw,76px)] leading-[0.98] text-brand-900 [text-wrap:balance]">
-          Priced per seat, like it should be.
+          Ten dollars to start. Forty for the team.
         </h1>
         <p className="mt-5 max-w-[58ch] text-[17px] leading-relaxed text-ink-2">
           Try Starter or Team free for {TRIAL_DAYS} days, no card needed. Every plan includes the full method: study, lab and memo. Pick the one that
