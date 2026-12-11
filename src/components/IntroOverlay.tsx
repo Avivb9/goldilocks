@@ -70,7 +70,7 @@ export function IntroOverlay() {
               </h2>
               <p className="mt-3 max-w-[56ch] text-[15px] leading-relaxed text-muted">
                 Goldilocks takes a pricing question from survey to signed-off memo. We loaded a sample company, Tidepool, with a finished study
-                so you can see every step with real numbers before you run your own. About six minutes.
+                built on simulated responses, so you can see every step before you run your own. About six minutes.
               </p>
 
               <ol className="mt-6 grid gap-px overflow-hidden rounded-[20px] border-2 border-line-strong bg-line-strong sm:grid-cols-4">

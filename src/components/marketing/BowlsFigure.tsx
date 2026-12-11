@@ -42,7 +42,7 @@ function Bowl({ zone, active }: { zone: Zone; active: boolean }) {
 
 /**
  * The live hero: three bowls over a price-temperature bar built from the sample
- * study's real Van Westendorp curves. Visitors drag the spoon (a native range
+ * study's Van Westendorp curves (simulated responses). Visitors drag the spoon (a native range
  * input) and the bowl that fits the price lifts.
  */
 export function BowlsFigure() {
@@ -148,7 +148,7 @@ export function BowlsFigure() {
           {verdict}
         </p>
       </div>
-      <p className="mt-2 text-center text-[13px] text-ink/75">Drag the spoon. Real curves from the sample study: 211 buyers pricing Tidepool Pro.</p>
+      <p className="mt-2 text-center text-[13px] text-ink/75">Drag the spoon. Curves from the sample study: 211 simulated responses pricing Tidepool Pro.</p>
     </div>
   );
 }
