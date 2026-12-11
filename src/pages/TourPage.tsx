@@ -37,7 +37,7 @@ function TourChart() {
       <motion.g initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.5, duration: 0.3 }}>
         <circle cx="214" cy="160" r="7" fill="var(--color-brand-900)" stroke="white" strokeWidth="3" />
         <rect x="160" y="100" width="108" height="30" rx="2" fill="var(--color-brand-900)" />
-        <text x="214" y="120" textAnchor="middle" fontSize="14" fill="var(--color-gilt-bright)" fontFamily="Libre Caslon Text, serif" fontStyle="italic">
+        <text x="214" y="120" textAnchor="middle" fontSize="14" fill="var(--color-gilt-bright)" fontFamily="Bricolage Grotesque Variable, sans-serif">
           Just right
         </text>
       </motion.g>
@@ -78,7 +78,7 @@ export function TourPage() {
       <div>
       <motion.main variants={container} initial="hidden" animate="show" className="mx-auto max-w-[1280px] px-5 pb-16 md:px-10">
         <div className="flex items-center justify-between border-b border-line py-4 text-[13.5px]">
-          <span className="font-serif text-muted italic">Product tour · two minutes</span>
+          <span className="font-serif text-muted">Product tour · two minutes</span>
           <Link to="/" className="font-medium text-muted hover:text-ink">
             {intro.skip} the tour <span className="ml-1 hidden text-faint sm:inline">Esc</span>
           </Link>
@@ -89,15 +89,15 @@ export function TourPage() {
             <motion.h1 variants={item} className="font-display text-[clamp(56px,7vw,92px)] leading-[0.95] text-brand-900">
               {intro.title}
             </motion.h1>
-            <motion.p variants={item} className="mt-3 font-serif text-[clamp(22px,2.4vw,28px)] text-gilt-deep italic">
+            <motion.p variants={item} className="mt-3 font-serif text-[clamp(22px,2.4vw,28px)] text-gilt-deep">
               {intro.tagline}
             </motion.p>
             <motion.div variants={item} className="mt-8 max-w-xl border-t-2 border-brand-900 pt-4">
-              <h2 className="font-serif text-[14px] text-muted italic">{intro.what.heading}</h2>
+              <h2 className="font-serif text-[14px] text-muted">{intro.what.heading}</h2>
               <p className="mt-2 text-[17px] leading-relaxed text-ink-2">{intro.what.body}</p>
             </motion.div>
           </div>
-          <motion.div variants={item} className="rounded-[4px] border border-line bg-surface p-6 shadow-card">
+          <motion.div variants={item} className="rounded-[18px] border border-line bg-surface p-6 shadow-card">
             <TourChart />
           </motion.div>
         </div>
@@ -105,14 +105,14 @@ export function TourPage() {
         <div className="mt-16 grid gap-10 md:grid-cols-2">
           {[intro.audience, intro.problem].map((s) => (
             <motion.section key={s.heading} variants={item} className="border-t border-line-strong pt-4">
-              <h2 className="font-serif text-[14px] text-muted italic">{s.heading}</h2>
+              <h2 className="font-serif text-[14px] text-muted">{s.heading}</h2>
               <p className="mt-2 font-display text-[24px] leading-snug text-ink">{s.body}</p>
             </motion.section>
           ))}
         </div>
 
         <motion.section variants={item} className="mt-16">
-          <h2 className="font-serif text-[14px] text-muted italic">{intro.steps.heading}</h2>
+          <h2 className="font-serif text-[14px] text-muted">{intro.steps.heading}</h2>
           <ol className="mt-4 grid border-y border-line-strong md:grid-cols-3">
             {intro.steps.items.map((s, i) => (
               <li key={s} className={i > 0 ? 'border-t border-line py-6 md:border-t-0 md:border-l md:pl-6' : 'py-6 md:pr-6'}>
@@ -123,7 +123,7 @@ export function TourPage() {
           </ol>
         </motion.section>
 
-        <motion.section variants={item} className="mt-12 flex gap-4 rounded-[4px] bg-gilt-wash p-5 ring-1 ring-[#ecd9a6] ring-inset sm:p-6">
+        <motion.section variants={item} className="mt-12 flex gap-4 rounded-[18px] bg-gilt-wash p-5 ring-1 ring-[#ecd9a6] ring-inset sm:p-6">
           <FlaskConical size={20} className="mt-0.5 shrink-0 text-gilt-deep" aria-hidden />
           <div>
             <h2 className="text-[14.5px] font-semibold text-gilt-deep">{intro.demo.heading}</h2>
@@ -145,7 +145,7 @@ export function TourPage() {
           <div className="ml-auto flex items-center gap-2 sm:gap-3">
             <Link
               to="/studies"
-              className="press inline-flex h-11 items-center rounded-[3px] border border-brand-800 px-3 text-[14px] font-semibold text-brand-900 hover:bg-brand-50 sm:px-4"
+              className="press inline-flex h-11 items-center rounded-[10px] border border-brand-800 px-3 text-[14px] font-semibold text-brand-900 hover:bg-brand-50 sm:px-4"
             >
               {intro.cta}
             </Link>

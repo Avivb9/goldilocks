@@ -102,7 +102,7 @@ export function AnalysisPage() {
       <StudyTabs study={study} />
 
       {study.status === 'fielding' && (
-        <div className="mb-5 flex flex-wrap items-center gap-2 rounded-[4px] bg-[#fef6e7] px-4 py-3 text-[13px] text-[#8a5a10] ring-1 ring-[#f6dcaa]">
+        <div className="mb-5 flex flex-wrap items-center gap-2 rounded-[18px] bg-[#fef6e7] px-4 py-3 text-[13px] text-[#8a5a10] ring-1 ring-[#f6dcaa]">
           <Badge tone="amber" dot pulse>
             Preliminary
           </Badge>

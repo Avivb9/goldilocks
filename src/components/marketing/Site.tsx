@@ -12,15 +12,28 @@ const LINKS = [
   { to: '/help', label: 'Methodology' },
 ];
 
+/** The primary call to action: tomato red with a hard ink shadow, like a bowl on the table. */
 export function GiltLink({ to, children, size = 'md', className }: { to: string; children: ReactNode; size?: 'md' | 'lg'; className?: string }) {
   return (
     <Link
       to={to}
       className={clsx(
-        'press inline-flex items-center justify-center gap-2 rounded-[3px] bg-gilt font-semibold text-brand-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_1px_2px_rgba(138,100,20,0.35)] hover:bg-gilt-bright',
-        size === 'lg' ? 'h-12 px-6 text-[15.5px]' : 'h-10 px-4 text-[14px]',
+        'press inline-flex items-center justify-center gap-2 rounded-full bg-hot font-semibold text-white shadow-[0_4px_0_#1b1a33] hover:bg-hot-deep',
+        size === 'lg' ? 'h-[54px] px-7 text-[16.5px]' : 'h-10 px-5 text-[14px]',
         className,
       )}
+    >
+      {children}
+    </Link>
+  );
+}
+
+/** Secondary call to action: an outlined pill on any light ground. */
+export function OutlineLink({ to, children, className }: { to: string; children: ReactNode; className?: string }) {
+  return (
+    <Link
+      to={to}
+      className={clsx('press inline-flex h-[54px] items-center justify-center gap-2 rounded-full border-2 border-ink bg-canvas px-7 text-[16.5px] font-semibold text-ink hover:bg-white', className)}
     >
       {children}
     </Link>
@@ -32,34 +45,34 @@ export function SiteHeader() {
   const signedIn = useCloud((s) => !!s.session);
   const account = { to: signedIn ? '/studies' : '/signin', label: signedIn ? 'Open your studies' : 'Sign in' };
   return (
-    <header className="relative z-20 bg-brand-900 text-white">
+    <header className="relative z-20 bg-gilt-bright text-ink">
       <div className="mx-auto flex h-[72px] max-w-[1280px] items-center gap-8 px-5 md:px-10">
         <Link to="/" aria-label="Goldilocks home">
-          <Logo inverse />
+          <Logo />
         </Link>
         <nav className="hidden items-center gap-7 md:flex" aria-label="Site">
           {LINKS.map((l) => (
-            <NavLink key={l.to} to={l.to} className="text-[14.5px] text-brand-200 transition-colors hover:text-white">
+            <NavLink key={l.to} to={l.to} className="text-[15px] font-medium text-ink transition-colors hover:text-hot-deep">
               {l.label}
             </NavLink>
           ))}
         </nav>
         <div className="ml-auto hidden items-center gap-5 md:flex">
-          <Link to={account.to} className="text-[14.5px] text-brand-200 hover:text-white">
+          <Link to={account.to} className="text-[15px] font-semibold text-ink hover:text-hot-deep">
             {account.label}
           </Link>
-          <GiltLink to="/start?plan=team">
-            Start free trial <ArrowRight size={15} />
-          </GiltLink>
+          <Link to="/start?plan=team" className="press inline-flex h-10 items-center gap-2 rounded-full bg-ink px-5 text-[14px] font-semibold text-canvas hover:bg-brand-700">
+            Start free <ArrowRight size={15} />
+          </Link>
         </div>
-        <button className="ml-auto rounded-[3px] p-2 text-brand-200 hover:bg-white/10 md:hidden" aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        <button className="ml-auto rounded-[10px] p-2 text-ink hover:bg-white/40 md:hidden" aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
           {open ? <X size={20} /> : <MenuIcon size={20} />}
         </button>
       </div>
       {open && (
-        <div className="border-t border-white/10 px-5 pt-2 pb-5 md:hidden">
+        <div className="border-t border-ink/15 px-5 pt-2 pb-5 md:hidden">
           {[...LINKS, account].map((l) => (
-            <Link key={l.to} to={l.to} onClick={() => setOpen(false)} className="block border-b border-white/10 py-3 text-[16px] text-brand-100">
+            <Link key={l.to} to={l.to} onClick={() => setOpen(false)} className="block border-b border-ink/15 py-3 text-[16px] font-medium text-ink">
               {l.label}
             </Link>
           ))}
@@ -74,12 +87,12 @@ export function SiteHeader() {
 
 export function SiteFooter() {
   return (
-    <footer className="bg-brand-950 text-brand-200">
+    <footer className="bg-ink text-brand-200">
       <div className="mx-auto grid max-w-[1280px] gap-10 px-5 py-14 md:grid-cols-[1.4fr_1fr_1fr] md:px-10">
         <div>
           <Logo inverse />
-          <p className="mt-4 max-w-[36ch] font-serif text-[15px] leading-relaxed text-brand-200 italic">
-            Price research, packaging models and a memo you can defend, in one workspace.
+          <p className="mt-4 max-w-[36ch] font-serif text-[15px] leading-relaxed text-brand-200">
+            Not too cheap. Not too steep. Price research, packaging models and a memo you can defend.
           </p>
         </div>
         <div>

@@ -30,7 +30,7 @@ export const PLANS: Plan[] = [
     name: 'Free',
     price: 0,
     unit: 'forever',
-    blurb: 'Learn the method on the sample catalogue, then run one small study of your own.',
+    blurb: 'Learn the method on the sample study, then run one small study of your own.',
     features: ['Sample workspace with finished study', '1 active study', 'Up to 50 responses', 'Packaging lab (read-only scenarios)'],
     cta: 'Start free',
   },

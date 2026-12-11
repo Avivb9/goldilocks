@@ -82,28 +82,28 @@ export function StartPage() {
 
   return (
     <div className="grid min-h-screen bg-surface lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-      <aside className="flex flex-col bg-brand-900 px-6 py-8 text-white md:px-12 md:py-10">
+      <aside className="flex flex-col bg-gilt-bright px-6 py-8 text-ink md:px-12 md:py-10">
         <Link to="/" aria-label="Goldilocks home">
-          <Logo inverse />
+          <Logo />
         </Link>
         <div className="my-auto py-12">
-          <h1 className="max-w-[14ch] font-display text-[clamp(38px,4.4vw,60px)] leading-[1.0]">Open your catalogue.</h1>
-          <p className="mt-5 max-w-[40ch] text-[16px] leading-relaxed text-brand-100">
+          <h1 className="max-w-[14ch] font-display text-[clamp(40px,4.6vw,64px)] font-extrabold leading-[0.98] tracking-[-0.03em]">Pull up a chair.</h1>
+          <p className="mt-5 max-w-[40ch] text-[16px] leading-relaxed text-ink-2">
             {isTrial ? `${TRIAL_DAYS} days of ${plan.name}, free. No card.` : 'Free, no card.'} You’ll land in a sample workspace with a finished
             study, so you can learn the method on real numbers before you run your own.
           </p>
-          <div className="mt-6 max-w-[40ch] border-y border-white/15 py-4">
+          <div className="mt-6 max-w-[40ch] border-y border-ink/20 py-4">
             <div className="flex items-baseline justify-between gap-4">
-              <span className="font-serif text-[13px] text-brand-200 italic">Your plan</span>
-              <Link to="/pricing" className="text-[13px] text-brand-200 underline underline-offset-2 hover:text-white">
+              <span className="text-[13px] font-semibold text-ink-2">Your plan</span>
+              <Link to="/pricing" className="text-[13px] text-ink-2 underline underline-offset-2 hover:text-ink">
                 Change plan
               </Link>
             </div>
-            <div className="mt-1 font-display text-[26px] leading-tight text-gilt-bright">
+            <div className="mt-1 font-display text-[26px] leading-tight text-hot-deep">
               {plan.name}
               {isTrial ? ' trial' : ''}
             </div>
-            <div className="mt-1 text-[13.5px] text-brand-100">
+            <div className="mt-1 text-[13.5px] text-ink-2">
               {isTrial
                 ? `Then $${plan.price} ${plan.unit}, only if you add a card. Nothing is charged automatically.`
                 : 'Free for as long as you like. Upgrade when you field your own study.'}
@@ -114,25 +114,25 @@ export function StartPage() {
               <li key={s} className="flex items-center gap-3">
                 <span
                   className={clsx(
-                    'flex h-6 w-6 items-center justify-center rounded-full font-serif text-[13px]',
-                    i === 0 ? 'bg-gilt text-brand-950' : 'ring-1 ring-white/30 text-brand-200',
+                    'flex h-6 w-6 items-center justify-center rounded-full text-[13px] font-semibold',
+                    i === 0 ? 'bg-ink text-gilt-bright' : 'ring-1 ring-ink/40 text-ink-2',
                   )}
                 >
                   {i + 1}
                 </span>
-                <span className={i === 0 ? 'text-white' : 'text-brand-200'}>{s}</span>
+                <span className={i === 0 ? 'font-semibold text-ink' : 'text-ink-2'}>{s}</span>
               </li>
             ))}
           </ol>
         </div>
-        <p className="text-[12.5px] text-brand-300">Your workspace is saved to your account, so it follows you to any browser.</p>
+        <p className="text-[12.5px] text-ink-2">Your workspace is saved to your account, so it follows you to any browser.</p>
       </aside>
 
       <main className="flex items-center px-6 py-12 md:px-16">
         {sentTo ? (
           <div className="w-full max-w-[480px]" role="status">
             <MailCheck className="text-gilt-deep" size={30} aria-hidden />
-            <h2 className="mt-3 font-display text-[32px] leading-tight text-brand-900">Check your inbox</h2>
+            <h2 className="mt-3 font-display text-[32px] font-extrabold leading-tight text-ink">Check your inbox</h2>
             <p className="mt-2 text-[15px] leading-relaxed text-ink-2">
               We sent a confirmation link to <strong className="text-ink">{sentTo}</strong>. Open it in this browser and your {isTrial ? `${plan.name} trial` : 'workspace'} opens straight away.
             </p>
@@ -146,7 +146,7 @@ export function StartPage() {
           </div>
         ) : (
         <form onSubmit={submit} className="w-full max-w-[480px]" noValidate>
-          <h2 className="font-display text-[30px] leading-tight text-brand-900">A few details</h2>
+          <h2 className="font-display text-[30px] font-extrabold leading-tight text-ink">A few details</h2>
           <p className="mt-2 text-[14.5px] text-muted">We use these to sign your memos and suggest where to start.</p>
 
           <div className="mt-8 space-y-5">
@@ -163,7 +163,7 @@ export function StartPage() {
                 aria-invalid={!!nameError}
                 aria-describedby={nameError ? 'name-err' : undefined}
                 className={clsx(
-                  'mt-1.5 h-11 w-full rounded-[3px] border bg-surface px-3 text-[15px] outline-none focus:border-brand-600 focus:ring-3 focus:ring-brand-100',
+                  'mt-1.5 h-11 w-full rounded-[10px] border bg-surface px-3 text-[15px] outline-none focus:border-ink focus:ring-3 focus:ring-gilt-bright/60',
                   nameError ? 'border-[#c0392b]' : 'border-line-strong',
                 )}
                 placeholder="Maya Chen"
@@ -189,7 +189,7 @@ export function StartPage() {
                     aria-invalid={!!emailError}
                     aria-describedby={emailError ? 'email-err' : undefined}
                     className={clsx(
-                      'mt-1.5 h-11 w-full rounded-[3px] border bg-surface px-3 text-[15px] outline-none focus:border-brand-600 focus:ring-3 focus:ring-brand-100',
+                      'mt-1.5 h-11 w-full rounded-[10px] border bg-surface px-3 text-[15px] outline-none focus:border-ink focus:ring-3 focus:ring-gilt-bright/60',
                       emailError ? 'border-[#c0392b]' : 'border-line-strong',
                     )}
                     placeholder="maya@company.com"
@@ -213,7 +213,7 @@ export function StartPage() {
                     aria-invalid={!!pwError}
                     aria-describedby="pw-hint"
                     className={clsx(
-                      'mt-1.5 h-11 w-full rounded-[3px] border bg-surface px-3 text-[15px] outline-none focus:border-brand-600 focus:ring-3 focus:ring-brand-100',
+                      'mt-1.5 h-11 w-full rounded-[10px] border bg-surface px-3 text-[15px] outline-none focus:border-ink focus:ring-3 focus:ring-gilt-bright/60',
                       pwError ? 'border-[#c0392b]' : 'border-line-strong',
                     )}
                   />
@@ -232,7 +232,7 @@ export function StartPage() {
                 value={company}
                 onChange={(e) => setCompany(e.target.value)}
                 autoComplete="organization"
-                className="mt-1.5 h-11 w-full rounded-[3px] border border-line-strong bg-surface px-3 text-[15px] outline-none focus:border-brand-600 focus:ring-3 focus:ring-brand-100"
+                className="mt-1.5 h-11 w-full rounded-[10px] border border-line-strong bg-surface px-3 text-[15px] outline-none focus:border-ink focus:ring-3 focus:ring-gilt-bright/60"
               />
             </div>
             <div>
@@ -243,7 +243,7 @@ export function StartPage() {
                 id="role"
                 value={role}
                 onChange={(e) => setRole(e.target.value)}
-                className="mt-1.5 h-11 w-full rounded-[3px] border border-line-strong bg-surface px-3 text-[15px] outline-none focus:border-brand-600 focus:ring-3 focus:ring-brand-100"
+                className="mt-1.5 h-11 w-full rounded-[10px] border border-line-strong bg-surface px-3 text-[15px] outline-none focus:border-ink focus:ring-3 focus:ring-gilt-bright/60"
               >
                 {ROLES.map((r) => (
                   <option key={r}>{r}</option>
@@ -257,7 +257,7 @@ export function StartPage() {
                   <label
                     key={g.id}
                     className={clsx(
-                      'press relative cursor-pointer rounded-[3px] border p-3 transition-colors',
+                      'press relative cursor-pointer rounded-[10px] border p-3 transition-colors',
                       goal === g.id ? 'border-brand-800 bg-brand-50' : 'border-line-strong hover:border-brand-300',
                     )}
                   >
@@ -272,7 +272,7 @@ export function StartPage() {
           </div>
 
           {err && (
-            <p role="alert" className="mt-6 rounded-[3px] bg-[#fbeceb] px-3 py-2.5 text-[13.5px] text-[#8f2318]">
+            <p role="alert" className="mt-6 rounded-[10px] bg-[#fbeceb] px-3 py-2.5 text-[13.5px] text-[#8f2318]">
               {err}{' '}
               {/already has an account/.test(err) && (
                 <Link to="/signin" className="font-semibold underline">
@@ -284,7 +284,7 @@ export function StartPage() {
           <button
             type="submit"
             disabled={busy}
-            className="press mt-8 inline-flex h-12 w-full items-center justify-center gap-2 rounded-[3px] bg-gilt text-[15.5px] font-semibold text-brand-950 shadow-[0_1px_2px_rgba(138,100,20,0.35)] hover:bg-gilt-bright disabled:opacity-70"
+            className="press mt-8 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-hot text-[15.5px] font-semibold text-white shadow-[0_4px_0_#1b1a33] hover:bg-hot-deep disabled:opacity-70"
           >
             {busy && <Loader2 size={16} className="animate-spin" />}
             {isTrial ? `Start my ${plan.name} trial` : 'Open my workspace'} <ArrowRight size={16} />

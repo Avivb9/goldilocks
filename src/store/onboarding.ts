@@ -7,8 +7,8 @@ export type GuideStep = 'estimate' | 'lab' | 'scenario' | 'memo';
 export const GUIDE: { id: GuideStep; title: string; body: string; href: string; cta: string }[] = [
   {
     id: 'estimate',
-    title: 'Read the estimate',
-    body: 'Open the Pro plan study. The gilt band is the range of prices your market accepts.',
+    title: 'Find the just-right band',
+    body: 'Open the Pro plan study. The honey band is the range of prices your market accepts.',
     href: '/studies/pro-q3/analysis',
     cta: 'Open the study',
   },

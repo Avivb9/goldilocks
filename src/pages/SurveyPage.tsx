@@ -21,7 +21,7 @@ function Shell({ children, brand = 'Pricing survey' }: { children: React.ReactNo
     <div className="min-h-screen bg-canvas px-4 py-10">
       <div className="mx-auto max-w-xl">
         <div className="mb-6 flex items-center gap-2.5">
-          <span className="flex h-8 w-8 items-center justify-center rounded-[3px] bg-brand-800 text-[13px] font-bold text-white">{brand.charAt(0).toUpperCase()}</span>
+          <span className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-brand-800 text-[13px] font-bold text-white">{brand.charAt(0).toUpperCase()}</span>
           <span className="text-[14px] font-semibold text-ink">{brand}</span>
         </div>
         {children}
@@ -71,7 +71,7 @@ export function SurveyPage() {
   if (!study) {
     return (
       <Shell brand={brand}>
-        <div className="rounded-[6px] border border-line bg-surface p-8 text-center shadow-card">
+        <div className="rounded-[12px] border border-line bg-surface p-8 text-center shadow-card">
           <h1 className="text-[18px] font-semibold">This survey link isn't valid</h1>
           <p className="mt-1 text-[14px] text-muted">Check the link you were sent, or ask the sender for a new one.</p>
         </div>
@@ -84,7 +84,7 @@ export function SurveyPage() {
   if (study.status !== 'fielding' && !done) {
     return (
       <Shell brand={brand}>
-        <div className="rounded-[6px] border border-line bg-surface p-8 text-center shadow-card">
+        <div className="rounded-[12px] border border-line bg-surface p-8 text-center shadow-card">
           <Lock className="mx-auto text-muted" size={22} />
           <h1 className="mt-3 text-[18px] font-semibold">This survey is {study.status === 'draft' ? 'not open yet' : 'closed'}</h1>
           <p className="mt-1 text-[14px] text-muted">Thanks for your interest. {study.status === 'draft' ? 'It will open soon.' : "We've collected all the responses we need."}</p>
@@ -135,7 +135,7 @@ export function SurveyPage() {
   if (done) {
     return (
       <Shell brand={brand}>
-        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="rounded-[6px] border border-line bg-surface p-8 text-center shadow-card">
+        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="rounded-[12px] border border-line bg-surface p-8 text-center shadow-card">
           <CheckCircle2 className="mx-auto text-brand-600" size={30} />
           <h1 className="mt-3 font-display text-[24px]">Thank you</h1>
           <p className="mt-1 text-[14px] text-muted">Your answers were recorded. They help us price {product} fairly.</p>
@@ -151,7 +151,7 @@ export function SurveyPage() {
 
   return (
     <Shell brand={brand}>
-      <div className="rounded-[6px] border border-line bg-surface p-7 shadow-card">
+      <div className="rounded-[12px] border border-line bg-surface p-7 shadow-card">
         <div className="text-[11px] font-semibold tracking-wide text-brand-700 uppercase">Pricing survey · about 1 minute</div>
         <h1 className="mt-2 font-display text-[26px] leading-tight">What would you pay for {product}?</h1>
         <p className="mt-2 text-[14px] leading-relaxed text-muted">
@@ -165,7 +165,7 @@ export function SurveyPage() {
               <button
                 key={s.seg}
                 onClick={() => setSize(s.seg)}
-                className={`rounded-[3px] border px-3 py-2.5 text-[13px] transition-colors ${size === s.seg ? 'border-brand-600 bg-brand-50 font-medium text-brand-900' : 'border-line-strong hover:border-brand-400'}`}
+                className={`rounded-[10px] border px-3 py-2.5 text-[13px] transition-colors ${size === s.seg ? 'border-brand-600 bg-brand-50 font-medium text-brand-900' : 'border-line-strong hover:border-brand-400'}`}
               >
                 {s.label}
               </button>
@@ -196,7 +196,7 @@ export function SurveyPage() {
           ))}
         </div>
         {sendErr && (
-          <p role="alert" className="mt-6 rounded-[3px] bg-[#fef1f0] px-3 py-2.5 text-[13px] text-[#912018]">
+          <p role="alert" className="mt-6 rounded-[10px] bg-[#fef1f0] px-3 py-2.5 text-[13px] text-[#912018]">
             {sendErr}
           </p>
         )}

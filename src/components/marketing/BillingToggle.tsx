@@ -6,7 +6,7 @@ export function BillingToggle({ value, onChange, dark = false }: { value: Billin
     <div
       role="radiogroup"
       aria-label="Billing period"
-      className={clsx('inline-flex rounded-[3px] p-1 ring-1 ring-inset', dark ? 'bg-white/5 ring-white/20' : 'bg-canvas ring-line-strong')}
+      className={clsx('inline-flex rounded-full p-1 ring-2 ring-inset', dark ? 'bg-white/5 ring-white/20' : 'bg-surface ring-ink')}
     >
       {(
         [
@@ -20,11 +20,11 @@ export function BillingToggle({ value, onChange, dark = false }: { value: Billin
           aria-checked={value === id}
           onClick={() => onChange(id)}
           className={clsx(
-            'press h-9 rounded-[2px] px-3.5 text-[13.5px] font-semibold whitespace-nowrap',
+            'press h-9 rounded-full px-4 text-[13.5px] font-semibold whitespace-nowrap',
             value === id
               ? dark
-                ? 'bg-gilt text-brand-950'
-                : 'bg-brand-900 text-white'
+                ? 'bg-gilt-bright text-ink'
+                : 'bg-ink text-gilt-bright'
               : dark
                 ? 'text-brand-200 hover:text-white'
                 : 'text-muted hover:text-ink',

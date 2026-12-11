@@ -126,7 +126,7 @@ export function CommandPalette() {
           <motion.div
             role="dialog"
             aria-label="Command palette"
-            className="relative w-full max-w-xl overflow-hidden rounded-[6px] border border-line bg-surface shadow-pop"
+            className="relative w-full max-w-xl overflow-hidden rounded-[12px] border border-line bg-surface shadow-pop"
             initial={{ opacity: 0, scale: 0.97, y: -8 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.97 }}
@@ -171,7 +171,7 @@ export function CommandPalette() {
                       onMouseMove={() => setActive(i)}
                       onClick={() => run(c)}
                       className={clsx(
-                        'flex w-full items-center gap-3 rounded-[3px] px-2.5 py-2 text-left text-[14px]',
+                        'flex w-full items-center gap-3 rounded-[10px] px-2.5 py-2 text-left text-[14px]',
                         i === active ? 'bg-brand-50 text-ink' : 'text-ink-2',
                       )}
                     >

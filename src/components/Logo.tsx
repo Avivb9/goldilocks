@@ -1,27 +1,24 @@
 import clsx from 'clsx';
 
-/** A bidder's paddle: oval blade with the house initial, short handle. */
-export function LogoMark({ size = 28, className, inverse }: { size?: number; className?: string; inverse?: boolean }) {
-  const blade = inverse ? '#d6a73c' : '#132e4c';
-  const numeral = inverse ? '#08172a' : '#ecc463';
+/** A bowl of porridge, steaming: the one that's just right. */
+export function LogoMark({ size = 30, className, inverse }: { size?: number; className?: string; inverse?: boolean }) {
+  const bowl = inverse ? '#ffd447' : '#1b1a33';
+  const rim = inverse ? '#fff3c4' : '#f2a900';
   return (
     <svg width={size} height={size} viewBox="0 0 32 32" className={className} aria-hidden>
-      <rect x="14.25" y="20" width="3.5" height="11" rx="1.2" fill={blade} />
-      <ellipse cx="16" cy="12.5" rx="11" ry="11.5" fill={blade} />
-      <ellipse cx="16" cy="12.5" rx="8.6" ry="9.1" fill="none" stroke={numeral} strokeWidth="0.9" opacity="0.55" />
-      <text x="16" y="17.2" textAnchor="middle" fontFamily="'Libre Caslon Display', Georgia, serif" fontSize="13.5" fill={numeral}>
-        G
-      </text>
+      <path d="M10 9.5c1.4-1.5 1.4-2.7 0-4M16 9.5c1.4-1.5 1.4-2.7 0-4M22 9.5c1.4-1.5 1.4-2.7 0-4" stroke={bowl} strokeWidth="1.8" fill="none" strokeLinecap="round" />
+      <ellipse cx="16" cy="14.5" rx="13.5" ry="3" fill={rim} />
+      <path d="M2.5 14.5h27c0 7.2-6 13-13.5 13S2.5 21.7 2.5 14.5z" fill={bowl} />
     </svg>
   );
 }
 
 export function Logo({ className, compact, inverse }: { className?: string; compact?: boolean; inverse?: boolean }) {
   return (
-    <div className={clsx('flex items-center gap-2.5', className)}>
+    <div className={clsx('flex items-center gap-2', className)}>
       <LogoMark inverse={inverse} />
       {!compact && (
-        <span className={clsx('font-display text-[22px] leading-none tracking-[-0.01em]', inverse ? 'text-white' : 'text-brand-900')}>
+        <span className={clsx('font-display text-[23px] leading-none font-extrabold tracking-[-0.03em]', inverse ? 'text-canvas' : 'text-ink')}>
           Goldilocks
         </span>
       )}

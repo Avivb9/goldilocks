@@ -20,13 +20,13 @@ function LegalDoc({ title, intro, sections }: { title: string; intro: string; se
     <div className="min-h-screen bg-canvas">
       <SiteHeader />
       <main className="mx-auto max-w-[760px] px-5 py-16 md:px-10">
-        <p className="font-serif text-[14px] text-muted italic">Last updated {new Date(LEGAL.updated).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
+        <p className="font-serif text-[14px] text-muted">Last updated {new Date(LEGAL.updated).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
         <h1 className="mt-2 font-display text-[clamp(40px,5vw,56px)] leading-[1.02] text-brand-900">{title}</h1>
         <p className="mt-5 text-[17px] leading-relaxed text-ink-2">{intro}</p>
         <ol className="mt-12 space-y-10">
           {sections.map((s, i) => (
             <li key={s.heading} className="grid gap-3 border-t border-line pt-6 md:grid-cols-[56px_1fr]">
-              <span className="font-serif text-[15px] text-gilt-deep italic">§{i + 1}</span>
+              <span className="font-serif text-[15px] text-gilt-deep">§{i + 1}</span>
               <div>
                 <h2 className="font-display text-[24px] leading-tight text-brand-900">{s.heading}</h2>
                 <div className="mt-3 space-y-3 text-[15.5px] leading-relaxed text-ink-2">

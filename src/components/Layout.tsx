@@ -59,7 +59,7 @@ function GuideCard() {
   if (hidden) return null;
   const count = GUIDE.filter((g) => done.includes(g.id)).length;
   return (
-    <div className="rounded-[4px] border border-white/10 bg-white/[0.04] p-3">
+    <div className="rounded-[18px] border border-white/10 bg-white/[0.04] p-3">
       <div className="flex items-baseline justify-between">
         <span className="font-serif text-[14px] text-white">{next ? 'Getting started' : 'You know the method'}</span>
         <span className="text-[11.5px] text-brand-200 tabular">
@@ -75,8 +75,8 @@ function GuideCard() {
               <NavLink
                 to={g.href}
                 className={clsx(
-                  'flex items-center gap-2 rounded-[3px] px-1.5 py-1 text-[12.5px] transition-colors',
-                  isNext ? 'bg-gilt/15 text-white' : 'text-brand-200 hover:text-white',
+                  'flex items-center gap-2 rounded-[10px] px-1.5 py-1 text-[12.5px] transition-colors',
+                  isNext ? 'bg-gilt-bright/15 text-white' : 'text-brand-200 hover:text-white',
                 )}
               >
                 <span
@@ -130,26 +130,25 @@ function Sidebar() {
               key={n.to}
               to={n.to}
               className={clsx(
-                'group relative flex items-center gap-3 rounded-[3px] px-2.5 py-2 text-[14px] transition-colors',
-                active ? 'bg-white/[0.08] text-white' : 'text-brand-200 hover:bg-white/[0.04] hover:text-white',
+                'group relative flex items-center gap-3 rounded-full px-3 py-2 text-[14px] transition-colors',
+                active ? 'bg-gilt-bright text-ink' : 'text-brand-200 hover:bg-white/[0.06] hover:text-white',
               )}
             >
-              {active && <span className="absolute top-2 bottom-2 left-0 w-px bg-gilt" aria-hidden />}
-              <n.icon size={16} strokeWidth={1.75} className={active ? 'text-gilt-bright' : 'text-brand-300 group-hover:text-white'} />
+              <n.icon size={16} strokeWidth={1.75} className={active ? 'text-ink' : 'text-brand-300 group-hover:text-white'} />
               <span className="flex-1 font-medium">{n.label}</span>
-              {counts[n.label] !== undefined && <span className="font-serif text-[12px] text-brand-300 tabular">{counts[n.label]}</span>}
+              {counts[n.label] !== undefined && <span className={clsx('text-[12px] font-semibold tabular', active ? 'text-ink/70' : 'text-brand-300')}>{counts[n.label]}</span>}
             </NavLink>
           );
         })}
       </nav>
 
-      <div className="mt-7 px-5 font-serif text-[12px] text-brand-300 italic">Recent lots</div>
+      <div className="mt-7 px-5 font-serif text-[12px] text-brand-300">Recent studies</div>
       <div className="mt-1.5 flex flex-col px-3">
         {studies.slice(0, 4).map((s, i) => (
           <NavLink
             key={s.id}
             to={s.status === 'draft' ? `/studies/new?draft=${s.id}` : s.status === 'fielding' ? `/studies/${s.id}/fielding` : `/studies/${s.id}/analysis`}
-            className="flex items-center gap-2.5 truncate rounded-[3px] px-2.5 py-1.5 text-[13px] text-brand-200 hover:bg-white/[0.04] hover:text-white"
+            className="flex items-center gap-2.5 truncate rounded-[10px] px-2.5 py-1.5 text-[13px] text-brand-200 hover:bg-white/[0.04] hover:text-white"
           >
             <span className="w-4 shrink-0 text-right font-serif text-[12px] text-brand-300 tabular">{i + 1}</span>
             <span className="truncate">{s.name}</span>
@@ -167,7 +166,7 @@ function Sidebar() {
       <div className="mt-auto space-y-3 p-3">
         <GuideCard />
         {fielding[0] ? (
-          <NavLink to={`/studies/${fielding[0].id}/fielding`} className="block rounded-[4px] border border-white/10 p-3 transition-colors hover:bg-white/[0.04]">
+          <NavLink to={`/studies/${fielding[0].id}/fielding`} className="block rounded-[18px] border border-white/10 p-3 transition-colors hover:bg-white/[0.04]">
             <div className="flex items-center gap-1.5 text-[12px] font-semibold text-[#9cc6e6]">
               <span className="relative flex h-1.5 w-1.5">
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#9cc6e6] opacity-60" />
@@ -198,7 +197,7 @@ function MobileNav() {
           key={n.to}
           to={n.to}
           className={clsx(
-            'flex shrink-0 items-center gap-1.5 rounded-[3px] px-2.5 py-1.5 text-[13px] font-medium',
+            'flex shrink-0 items-center gap-1.5 rounded-[10px] px-2.5 py-1.5 text-[13px] font-medium',
             n.match(pathname) ? 'bg-white/10 text-white' : 'text-brand-200',
           )}
         >
@@ -225,7 +224,7 @@ function WorkspaceSwitcher() {
           <button
             onClick={toggle}
             aria-expanded={open}
-            className="flex items-center gap-2 rounded-[3px] px-2 py-1.5 text-[13.5px] font-semibold text-ink hover:bg-sunken"
+            className="flex items-center gap-2 rounded-[10px] px-2 py-1.5 text-[13.5px] font-semibold text-ink hover:bg-sunken"
           >
             <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand-100 font-serif text-[12px] text-brand-800">{wsName.charAt(0).toUpperCase()}</span>
             <span className="max-w-[16ch] truncate">{wsName}</span>
@@ -292,7 +291,7 @@ function Notifications() {
       <button
         aria-label={`Notifications${unread ? `, ${unread} unread` : ''}`}
         onClick={() => setOpen((o) => !o)}
-        className="relative flex h-9 w-9 items-center justify-center rounded-[3px] text-muted hover:bg-sunken hover:text-ink"
+        className="relative flex h-9 w-9 items-center justify-center rounded-[10px] text-muted hover:bg-sunken hover:text-ink"
       >
         <Bell size={17} />
         {unread > 0 && (
@@ -302,7 +301,7 @@ function Notifications() {
         )}
       </button>
       {open && (
-        <div className="absolute right-0 z-40 mt-1.5 w-[360px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-[5px] border border-line bg-surface shadow-pop">
+        <div className="absolute right-0 z-40 mt-1.5 w-[360px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-[12px] border border-line bg-surface shadow-pop">
           <div className="flex items-center justify-between border-b border-line px-4 py-3">
             <span className="text-[14px] font-semibold">Notifications</span>
             <button className="text-[12px] font-medium text-brand-700 hover:text-brand-800 disabled:text-faint" disabled={!unread} onClick={markAllRead}>
@@ -359,7 +358,7 @@ function UserMenu() {
       <Menu
         width="w-64"
         trigger={({ toggle, open }) => (
-          <button onClick={toggle} aria-expanded={open} aria-label="User menu" className="flex items-center gap-2 rounded-[3px] py-1 pr-1.5 pl-1 hover:bg-sunken">
+          <button onClick={toggle} aria-expanded={open} aria-label="User menu" className="flex items-center gap-2 rounded-[10px] py-1 pr-1.5 pl-1 hover:bg-sunken">
             <Avatar name={name} size={28} />
             <span className="hidden text-left leading-tight whitespace-nowrap xl:block">
               <span className="block text-[13px] font-semibold text-ink">{name}</span>
@@ -518,7 +517,7 @@ export function Layout() {
           <button
             onClick={() => setPaletteOpen(true)}
             aria-label="Search"
-            className="mx-auto flex h-9 w-9 min-w-0 shrink-0 items-center justify-center sm:w-full sm:max-w-md sm:shrink sm:justify-start gap-2 rounded-[3px] border border-line bg-canvas px-0 sm:px-3 text-[13px] text-faint transition-colors hover:border-line-strong"
+            className="mx-auto flex h-9 w-9 min-w-0 shrink-0 items-center justify-center sm:w-full sm:max-w-md sm:shrink sm:justify-start gap-2 rounded-[10px] border border-line bg-canvas px-0 sm:px-3 text-[13px] text-faint transition-colors hover:border-line-strong"
           >
             <Search size={15} />
             <span className="hidden flex-1 truncate text-left sm:block">Search studies, scenarios, memos…</span>

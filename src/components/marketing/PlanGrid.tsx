@@ -32,8 +32,8 @@ function BuyButton({ plan, billing, featured, label }: { plan: string; billing: 
         onClick={go}
         disabled={busy}
         className={clsx(
-          'press flex h-11 w-full items-center justify-center gap-2 rounded-[3px] text-[14.5px] font-semibold disabled:opacity-70',
-          featured ? 'bg-gilt text-brand-950 hover:bg-gilt-bright' : 'border border-brand-800 text-brand-900 hover:bg-brand-50',
+          'press flex h-11 w-full items-center justify-center gap-2 rounded-full text-[14.5px] font-semibold disabled:opacity-70',
+          featured ? 'bg-hot text-white shadow-[0_4px_0_#f2a900] hover:bg-hot-deep' : 'border-2 border-ink text-ink hover:bg-gilt-wash',
         )}
       >
         {busy && <Loader2 size={15} className="animate-spin" />}
@@ -51,7 +51,7 @@ function BuyButton({ plan, billing, featured, label }: { plan: string; billing: 
 export function PlanGrid({ billing }: { billing: Billing }) {
   const hasAccount = useCloud((s) => !!s.account);
   return (
-    <div className="grid border-t-2 border-brand-900 md:grid-cols-2 xl:grid-cols-4">
+    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
       {PLANS.map((p, i) => {
         const price = seatPrice(p, billing);
         const to = `/start?plan=${p.id}`;
@@ -59,19 +59,19 @@ export function PlanGrid({ billing }: { billing: Billing }) {
           <div
             key={p.id}
             className={clsx(
-              'flex flex-col border-b border-line px-1 py-8 md:px-6 xl:border-b-0',
-              i > 0 && 'xl:border-l',
-              i % 2 === 1 && 'md:border-l',
-              p.featured && 'bg-brand-900 px-5 text-white md:-mt-[2px] md:border-transparent',
+              'flex flex-col rounded-[24px] border-2 px-6 py-7',
+              p.featured
+                ? 'border-ink bg-ink text-white shadow-[0_8px_0_#f2a900] xl:-translate-y-2'
+                : 'border-line-strong bg-surface',
             )}
           >
             <div className="flex items-baseline justify-between">
-              <span className={clsx('font-serif text-[13px] italic', p.featured ? 'text-brand-200' : 'text-muted')}>Lot {i + 1}</span>
-              {p.featured && <span className="rounded-[2px] bg-gilt px-1.5 py-0.5 text-[11.5px] font-semibold text-brand-950">Best fit for most teams</span>}
+              <span className={clsx('font-serif text-[13px]', p.featured ? 'text-brand-200' : 'text-muted')}>{['Small bowl', 'Medium bowl', 'Just right', 'Big pot'][i] ?? p.name}</span>
+              {p.featured && <span className="rounded-full bg-gilt-bright px-2.5 py-0.5 text-[11.5px] font-semibold text-brand-950">Best fit for most teams</span>}
             </div>
             <h3 className={clsx('mt-2 font-display text-[32px] leading-none', p.featured ? 'text-white' : 'text-brand-900')}>{p.name}</h3>
             <div className="mt-5 flex items-baseline gap-2">
-              <span className={clsx('font-serif text-[44px] leading-none tabular', p.featured ? 'text-gilt-bright' : 'text-ink')}>
+              <span className={clsx('font-display text-[46px] font-extrabold leading-none tabular', p.featured ? 'text-gilt-bright' : 'text-ink')}>
                 {price === null ? 'Custom' : `$${price}`}
               </span>
               {billing === 'annual' && p.price !== null && p.price > 0 && (
@@ -95,7 +95,7 @@ export function PlanGrid({ billing }: { billing: Billing }) {
               {p.id === 'business' ? (
                 <a
                   href={SALES_MAIL}
-                  className="press flex h-11 items-center justify-center rounded-[3px] border border-brand-800 text-[14.5px] font-semibold text-brand-900 hover:bg-brand-50"
+                  className="press flex h-11 items-center justify-center rounded-full border-2 border-ink text-[14.5px] font-semibold text-ink hover:bg-gilt-wash"
                 >
                   {p.cta}
                 </a>
@@ -104,7 +104,7 @@ export function PlanGrid({ billing }: { billing: Billing }) {
               ) : hasAccount && p.id === 'free' ? (
                 <Link
                   to="/studies"
-                  className="press flex h-11 items-center justify-center rounded-[3px] border border-brand-800 text-[14.5px] font-semibold text-brand-900 hover:bg-brand-50"
+                  className="press flex h-11 items-center justify-center rounded-full border-2 border-ink text-[14.5px] font-semibold text-ink hover:bg-gilt-wash"
                 >
                   Open your studies
                 </Link>
@@ -115,7 +115,7 @@ export function PlanGrid({ billing }: { billing: Billing }) {
               ) : (
                 <Link
                   to={to}
-                  className="press flex h-11 items-center justify-center rounded-[3px] border border-brand-800 text-[14.5px] font-semibold text-brand-900 hover:bg-brand-50"
+                  className="press flex h-11 items-center justify-center rounded-full border-2 border-ink text-[14.5px] font-semibold text-ink hover:bg-gilt-wash"
                 >
                   {p.cta}
                 </Link>

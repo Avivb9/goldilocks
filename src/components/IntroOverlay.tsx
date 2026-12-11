@@ -48,35 +48,35 @@ export function IntroOverlay() {
             onClick={close}
           />
           <motion.div
-            className="relative w-full max-w-[720px] overflow-hidden rounded-t-[8px] bg-surface shadow-pop sm:rounded-[6px]"
+            className="relative w-full max-w-[720px] overflow-hidden rounded-t-[24px] border-2 border-ink bg-surface shadow-[0_10px_0_#1b1a33] sm:rounded-[28px]"
             initial={{ opacity: 0, transform: 'translateY(16px) scale(0.98)' }}
             animate={{ opacity: 1, transform: 'translateY(0px) scale(1)' }}
             exit={{ opacity: 0, transform: 'translateY(8px) scale(0.99)', transition: { duration: 0.15 } }}
             transition={{ duration: 0.4, ease: [0.23, 1, 0.32, 1] }}
           >
-            <div className="flex items-center justify-between bg-brand-900 px-6 py-4 text-white sm:px-8">
+            <div className="flex items-center justify-between bg-gilt-bright px-6 py-4 text-ink sm:px-8">
               <div className="flex items-center gap-3">
-                <LogoMark inverse size={30} />
-                <span className="font-serif text-[13px] text-brand-200 italic">Sample catalogue · Tidepool</span>
+                <LogoMark size={30} />
+                <span className="text-[13px] font-semibold text-ink">Sample kitchen · Tidepool</span>
               </div>
-              <button onClick={close} aria-label="Close welcome" className="press rounded-[3px] p-1.5 text-brand-200 hover:bg-white/10 hover:text-white">
+              <button onClick={close} aria-label="Close welcome" className="press rounded-[10px] p-1.5 text-ink hover:bg-ink/10">
                 <X size={18} />
               </button>
             </div>
 
             <div className="px-6 pt-7 pb-6 sm:px-8">
-              <h2 id="welcome-title" className="font-display text-[34px] leading-[1.05] text-brand-900 [text-wrap:balance]">
-                {first ? `${first}, your sample catalogue is open.` : 'Your sample catalogue is open.'}
+              <h2 id="welcome-title" className="font-display text-[36px] font-extrabold leading-[1.05] tracking-[-0.02em] text-ink [text-wrap:balance]">
+                {first ? `${first}, the porridge is warm.` : 'The porridge is warm.'}
               </h2>
               <p className="mt-3 max-w-[56ch] text-[15px] leading-relaxed text-muted">
                 Goldilocks takes a pricing question from survey to signed-off memo. We loaded a sample company, Tidepool, with a finished study
                 so you can see every step with real numbers before you run your own. About six minutes.
               </p>
 
-              <ol className="mt-6 grid gap-px overflow-hidden rounded-[4px] border border-line bg-line sm:grid-cols-4">
+              <ol className="mt-6 grid gap-px overflow-hidden rounded-[20px] border-2 border-line-strong bg-line-strong sm:grid-cols-4">
                 {GUIDE.map((g, i) => (
                   <li key={g.id} className="bg-surface p-4">
-                    <div className="font-display text-[30px] leading-none text-gilt-deep">{i + 1}</div>
+                    <div className="flex h-9 w-9 items-center justify-center rounded-full bg-gilt-bright font-display text-[18px] font-extrabold leading-none text-ink">{i + 1}</div>
                     <div className="mt-2 text-[14px] font-semibold text-ink">{g.title}</div>
                     <p className="mt-1 text-[12.5px] leading-snug text-muted">{g.body}</p>
                   </li>
@@ -84,8 +84,8 @@ export function IntroOverlay() {
               </ol>
             </div>
 
-            <div className="flex flex-col-reverse items-stretch gap-2 border-t border-line bg-canvas px-6 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-8">
-              <button onClick={close} className="press rounded-[3px] px-3 py-2 text-[13.5px] font-medium text-muted hover:text-ink">
+            <div className="flex flex-col-reverse items-stretch gap-2 border-t-2 border-line bg-canvas px-6 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-8">
+              <button onClick={close} className="press rounded-[10px] px-3 py-2 text-[13.5px] font-medium text-muted hover:text-ink">
                 I'll explore on my own
               </button>
               <button
@@ -93,7 +93,7 @@ export function IntroOverlay() {
                   close();
                   navigate(GUIDE[0].href);
                 }}
-                className="press inline-flex items-center justify-center gap-2 rounded-[3px] bg-gilt px-5 py-2.5 text-[14.5px] font-semibold text-brand-950 shadow-[0_1px_2px_rgba(138,100,20,0.35)] hover:bg-gilt-bright"
+                className="press inline-flex items-center justify-center gap-2 rounded-full bg-hot px-6 py-3 text-[14.5px] font-semibold text-white shadow-[0_4px_0_#1b1a33] hover:bg-hot-deep"
               >
                 Start with step 1 <ArrowRight size={16} />
               </button>

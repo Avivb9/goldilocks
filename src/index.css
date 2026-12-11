@@ -1,51 +1,58 @@
 @import 'tailwindcss';
-@import '@fontsource/libre-caslon-display/400.css';
-@import '@fontsource/libre-caslon-text/400.css';
-@import '@fontsource/libre-caslon-text/400-italic.css';
-@import '@fontsource/libre-caslon-text/700.css';
+@import '@fontsource-variable/bricolage-grotesque';
 @import '@fontsource-variable/albert-sans';
 
 @theme {
   --font-sans: 'Albert Sans Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-display: 'Libre Caslon Display', 'Libre Caslon Text', Georgia, serif;
-  --font-serif: 'Libre Caslon Text', Georgia, serif;
+  --font-display: 'Bricolage Grotesque Variable', 'Albert Sans Variable', ui-sans-serif, sans-serif;
+  --font-serif: 'Bricolage Grotesque Variable', 'Albert Sans Variable', ui-sans-serif, sans-serif;
 
-  /* Catalogue paper and ink */
-  --color-canvas: #f6f7f9;
+  /* Porridge kitchen: warm milk, night ink */
+  --color-canvas: #fff9ec;
   --color-surface: #ffffff;
-  --color-sunken: #eff1f4;
-  --color-line: #e1e4ea;
-  --color-line-strong: #c6ccd6;
-  --color-ink: #0f1724;
-  --color-ink-2: #2c3647;
-  --color-muted: #4f5a6c;
-  --color-faint: #687284;
+  --color-sunken: #fbf1da;
+  --color-line: #efe3c8;
+  --color-line-strong: #d9c9a6;
+  --color-ink: #1b1a33;
+  --color-ink-2: #34324f;
+  --color-muted: #55536e;
+  --color-faint: #6b6984;
 
-  /* Saleroom Prussian blue */
-  --color-brand-50: #eef3f8;
-  --color-brand-100: #dbe5f0;
-  --color-brand-200: #b5c8de;
-  --color-brand-300: #86a4c6;
-  --color-brand-400: #5a80aa;
-  --color-brand-500: #38618f;
-  --color-brand-600: #244d79;
-  --color-brand-700: #1a3b61;
-  --color-brand-800: #132e4c;
-  --color-brand-900: #0d223a;
-  --color-brand-950: #08172a;
+  /* Night ink (brand) */
+  --color-brand-50: #f3f2f8;
+  --color-brand-100: #e4e2ef;
+  --color-brand-200: #c7c3dc;
+  --color-brand-300: #a29cc0;
+  --color-brand-400: #7a73a0;
+  --color-brand-500: #5a5382;
+  --color-brand-600: #433d68;
+  --color-brand-700: #322d52;
+  --color-brand-800: #252240;
+  --color-brand-900: #1b1a33;
+  --color-brand-950: #121124;
 
-  /* Gilt */
-  --color-gilt: #d6a73c;
-  --color-gilt-bright: #ecc463;
-  --color-gilt-deep: #8a6414;
-  --color-gilt-wash: #fbf4df;
-  --color-porridge: #a8771b;
+  /* Honey: just right */
+  --color-gilt: #f2a900;
+  --color-gilt-bright: #ffd447;
+  --color-gilt-deep: #8a5a00;
+  --color-gilt-wash: #fff3c4;
+  --color-porridge: #b07a00;
+
+  /* Too hot, too cold */
+  --color-hot: #e2401c;
+  --color-hot-deep: #b3341a;
+  --color-hot-wash: #ffe4da;
+  --color-cold: #3b6fe0;
+  --color-cold-deep: #2a54b5;
+  --color-cold-wash: #e3ecff;
 
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 
---shadow-card: 0 1px 0 rgba(13, 34, 58, 0.03), 0 1px 3px rgba(13, 34, 58, 0.05);
-  --shadow-pop: 0 16px 36px -10px rgba(13, 34, 58, 0.28), 0 2px 6px rgba(13, 34, 58, 0.08);
+--shadow-card: 0 1px 0 rgba(27, 26, 51, 0.04), 0 1px 3px rgba(27, 26, 51, 0.06);
+  --shadow-pop: 0 16px 36px -10px rgba(27, 26, 51, 0.28), 0 2px 6px rgba(27, 26, 51, 0.08);
+  --shadow-chunky: 0 6px 0 #1b1a33;
+  --shadow-chunky-sm: 0 3px 0 #1b1a33;
 
   --animate-shimmer: shimmer 1.6s linear infinite;
   @keyframes shimmer {
@@ -89,7 +96,7 @@
 }
 
 @utility skeleton {
-  background: linear-gradient(90deg, #eceff3 0px, #f6f7f9 120px, #eceff3 240px);
+  background: linear-gradient(90deg, #f6ecd4 0px, #fff9ec 120px, #f6ecd4 240px);
   background-size: 800px 100%;
   animation: var(--animate-shimmer);
   border-radius: 6px;
@@ -97,7 +104,7 @@
 
 @utility scrollbar-thin {
   scrollbar-width: thin;
-  scrollbar-color: #c6ccd6 transparent;
+  scrollbar-color: #d9c9a6 transparent;
 }
 
 /* Range slider */
@@ -115,14 +122,14 @@ input[type='range'].gl-range::-webkit-slider-runnable-track {
     to right,
     var(--color-brand-600) 0%,
     var(--color-brand-600) var(--fill, 50%),
-    #dfe3e9 var(--fill, 50%),
-    #dfe3e9 100%
+    #efe3c8 var(--fill, 50%),
+    #efe3c8 100%
   );
 }
 input[type='range'].gl-range::-moz-range-track {
   height: 4px;
   border-radius: 999px;
-  background: #dfe3e9;
+  background: #efe3c8;
 }
 input[type='range'].gl-range::-moz-range-progress {
   height: 4px;
@@ -253,13 +260,12 @@ input[type='range'].gl-range::-moz-range-thumb {
   }
 }
 
-/* ---------- Catalogue world ---------- */
-html { scrollbar-color: #c6ccd6 transparent; }
+/* ---------- Three Bowls world ---------- */
+html { scrollbar-color: #d9c9a6 transparent; }
 body { caret-color: var(--color-gilt-deep); }
 a { text-underline-offset: 3px; text-decoration-thickness: 1px; }
 .font-serif { font-family: var(--font-serif); }
-.font-display { font-family: var(--font-display); font-weight: 400; letter-spacing: -0.005em; }
-.oldstyle { font-variant-numeric: oldstyle-nums proportional-nums; }
+.oldstyle { font-variant-numeric: proportional-nums; }
 .smallcaps { font-variant-caps: all-small-caps; letter-spacing: 0.06em; }
 .estimate-rule {
   background-image: linear-gradient(var(--color-gilt), var(--color-gilt));
@@ -275,4 +281,32 @@ a { text-underline-offset: 3px; text-decoration-thickness: 1px; }
 @media (prefers-reduced-motion: reduce) {
   .rise { animation: none; }
   .press:active:not(:disabled) { transform: none; }
+}
+
+/* The spoon: a range input laid over the price-temperature bar */
+input[type='range'].gl-spoon { -webkit-appearance: none; appearance: none; background: transparent; cursor: grab; }
+input[type='range'].gl-spoon:active { cursor: grabbing; }
+input[type='range'].gl-spoon::-webkit-slider-runnable-track { height: 40px; background: transparent; }
+input[type='range'].gl-spoon::-moz-range-track { height: 40px; background: transparent; }
+input[type='range'].gl-spoon::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 34px; height: 34px; margin-top: 3px; border-radius: 999px;
+  background: #fff; border: 4px solid var(--color-ink); box-shadow: 0 3px 0 var(--color-ink);
+  transition: transform 140ms var(--ease-out);
+}
+input[type='range'].gl-spoon::-moz-range-thumb { width: 26px; height: 26px; border-radius: 999px; background: #fff; border: 4px solid var(--color-ink); box-shadow: 0 3px 0 var(--color-ink); }
+input[type='range'].gl-spoon:active::-webkit-slider-thumb { transform: scale(1.08); }
+input[type='range'].gl-spoon:focus-visible { outline: none; }
+input[type='range'].gl-spoon:focus-visible::-webkit-slider-thumb { outline: 3px solid var(--color-hot); outline-offset: 2px; }
+input[type='range'].gl-spoon:focus-visible::-moz-range-thumb { outline: 3px solid var(--color-hot); outline-offset: 2px; }
+
+@keyframes steam { 0%, 100% { transform: translateY(0); opacity: 1; } 50% { transform: translateY(-3px); opacity: 0.6; } }
+.steam { animation: steam 2.4s ease-in-out infinite; transform-box: fill-box; }
+@media (prefers-reduced-motion: reduce) { .steam { animation: none; } }
+
+/* Bricolage reads best heavy and tight at display sizes. Utilities still override. */
+@layer base {
+  .font-display {
+    font-weight: 700;
+    letter-spacing: -0.025em;
+  }
 }

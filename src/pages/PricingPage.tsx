@@ -24,7 +24,7 @@ export function PricingPage() {
           matches how many people own the price.
         </p>
         {SHOW_PLACEHOLDER_NOTICE && (
-          <p className="mt-5 inline-flex items-center gap-2 rounded-[3px] bg-gilt-wash px-3 py-1.5 text-[13px] text-gilt-deep ring-1 ring-[#ecd9a6] ring-inset">
+          <p className="mt-5 inline-flex items-center gap-2 rounded-[10px] bg-gilt-wash px-3 py-1.5 text-[13px] text-gilt-deep ring-1 ring-[#ecd9a6] ring-inset">
             Prices shown are placeholders while plans are finalized.
           </p>
         )}

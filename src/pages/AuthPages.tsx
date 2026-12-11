@@ -12,15 +12,15 @@ export function AuthShell({ title, children, aside }: { title: string; children:
   }, [title]);
   return (
     <div className="grid min-h-screen bg-surface lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-      <aside className="hidden flex-col bg-brand-900 px-12 py-10 text-white lg:flex">
+      <aside className="hidden flex-col bg-gilt-bright px-12 py-10 text-ink lg:flex">
         <Link to="/" aria-label="Goldilocks home">
-          <Logo inverse />
+          <Logo />
         </Link>
         <div className="my-auto max-w-[40ch]">
           {aside ?? (
             <>
-              <p className="font-display text-[44px] leading-[1.02]">Every number has a provenance.</p>
-              <p className="mt-4 text-[16px] leading-relaxed text-brand-100">Your studies, scenarios and memos follow your account to any browser.</p>
+              <p className="font-display text-[44px] font-extrabold leading-[1.02] tracking-[-0.02em]">Your porridge stays warm.</p>
+              <p className="mt-4 text-[16px] leading-relaxed text-ink-2">Your studies, scenarios and memos follow your account to any browser.</p>
             </>
           )}
         </div>
@@ -39,7 +39,7 @@ export function AuthShell({ title, children, aside }: { title: string; children:
 
 export const inputCls = (bad = false) =>
   clsx(
-    'mt-1.5 h-11 w-full rounded-[3px] border bg-surface px-3 text-[15px] outline-none focus:border-brand-600 focus:ring-3 focus:ring-brand-100',
+    'mt-1.5 h-11 w-full rounded-[10px] border bg-surface px-3 text-[15px] outline-none focus:border-ink focus:ring-3 focus:ring-gilt-bright/60',
     bad ? 'border-[#c0392b]' : 'border-line-strong',
   );
 
@@ -48,7 +48,7 @@ export function SubmitButton({ busy, children }: { busy: boolean; children: Reac
     <button
       type="submit"
       disabled={busy}
-      className="press mt-7 inline-flex h-12 w-full items-center justify-center gap-2 rounded-[3px] bg-gilt text-[15.5px] font-semibold text-brand-950 shadow-[0_1px_2px_rgba(138,100,20,0.35)] hover:bg-gilt-bright disabled:opacity-70"
+      className="press mt-7 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-hot text-[15.5px] font-semibold text-white shadow-[0_4px_0_#1b1a33] hover:bg-hot-deep disabled:opacity-70"
     >
       {busy ? <Loader2 size={16} className="animate-spin" /> : null}
       {children}
@@ -59,7 +59,7 @@ export function SubmitButton({ busy, children }: { busy: boolean; children: Reac
 export function FormError({ msg }: { msg: string | null }) {
   if (!msg) return null;
   return (
-    <p role="alert" className="mt-4 rounded-[3px] bg-[#fbeceb] px-3 py-2.5 text-[13.5px] text-[#8f2318]">
+    <p role="alert" className="mt-4 rounded-[10px] bg-[#fbeceb] px-3 py-2.5 text-[13.5px] text-[#8f2318]">
       {msg}
     </p>
   );
@@ -104,7 +104,7 @@ export function SignInPage() {
     return (
       <AuthShell title="Check your email">
         <MailCheck className="text-gilt-deep" size={28} aria-hidden />
-        <h1 className="mt-3 font-display text-[32px] leading-tight text-brand-900">Check your email</h1>
+        <h1 className="mt-3 font-display text-[32px] font-extrabold leading-tight text-ink">Check your email</h1>
         <p className="mt-2 text-[15px] leading-relaxed text-ink-2">If {email} has an account, a link to set a new password is on its way.</p>
         <button onClick={() => setMode('signin')} className="mt-6 text-[14px] font-semibold text-brand-800 underline underline-offset-2">
           Back to sign in
@@ -115,7 +115,7 @@ export function SignInPage() {
 
   return (
     <AuthShell title={mode === 'reset' ? 'Reset your password' : 'Sign in'}>
-      <h1 className="font-display text-[32px] leading-tight text-brand-900">{mode === 'reset' ? 'Reset your password' : 'Welcome back'}</h1>
+      <h1 className="font-display text-[32px] font-extrabold leading-tight text-ink">{mode === 'reset' ? 'Reset your password' : 'Welcome back'}</h1>
       <p className="mt-2 text-[14.5px] text-muted">{mode === 'reset' ? 'We’ll email you a link to choose a new one.' : 'Sign in to your studies.'}</p>
       <form onSubmit={submit} noValidate className="mt-8 space-y-5">
         <div>
@@ -193,7 +193,7 @@ export function AuthCallbackPage() {
     };
     return (
       <AuthShell title="Choose a new password">
-        <h1 className="font-display text-[32px] leading-tight text-brand-900">Choose a new password</h1>
+        <h1 className="font-display text-[32px] font-extrabold leading-tight text-ink">Choose a new password</h1>
         <form onSubmit={submit} noValidate className="mt-8">
           <label htmlFor="np" className="text-[13.5px] font-semibold text-ink">New password</label>
           <input id="np" type="password" autoComplete="new-password" autoFocus value={pw} onChange={(e) => setPw(e.target.value)} className={inputCls()} />
@@ -208,7 +208,7 @@ export function AuthCallbackPage() {
     <AuthShell title="Signing you in">
       {err || (waited && !session) ? (
         <>
-          <h1 className="font-display text-[30px] leading-tight text-brand-900">That link didn’t work</h1>
+          <h1 className="font-display text-[30px] font-extrabold leading-tight text-ink">That link didn’t work</h1>
           <p className="mt-2 text-[15px] text-ink-2">{err ?? 'It may have expired or been opened in a different browser.'}</p>
           <Link to="/signin" className="mt-6 inline-block font-semibold text-brand-800 underline underline-offset-2">Go to sign in</Link>
         </>
@@ -240,19 +240,19 @@ export function BillingDonePage() {
       {settled ? (
         <>
           <CheckCircle2 className="text-brand-700" size={30} aria-hidden />
-          <h1 className="mt-3 font-display text-[32px] leading-tight text-brand-900">You’re on {plan?.name ?? 'your new plan'}</h1>
+          <h1 className="mt-3 font-display text-[32px] font-extrabold leading-tight text-ink">You’re on {plan?.name ?? 'your new plan'}</h1>
           <p className="mt-2 text-[15px] leading-relaxed text-ink-2">
             {account!.status === 'trialing'
               ? `Your trial carries on until ${new Date(account!.trialEndsAt!).toLocaleDateString()}. The first charge comes after that.`
               : 'Thanks. A receipt is on its way to your inbox.'}
           </p>
-          <Link to="/studies" className="press mt-7 inline-flex h-12 items-center gap-2 rounded-[3px] bg-gilt px-5 text-[15px] font-semibold text-brand-950 hover:bg-gilt-bright">
+          <Link to="/studies" className="press mt-7 inline-flex h-12 items-center gap-2 rounded-[10px] bg-gilt px-5 text-[15px] font-semibold text-brand-950 hover:bg-gilt-bright">
             Back to your studies <ArrowRight size={16} />
           </Link>
         </>
       ) : tries > 10 ? (
         <>
-          <h1 className="font-display text-[30px] leading-tight text-brand-900">Payment received, plan still updating</h1>
+          <h1 className="font-display text-[30px] font-extrabold leading-tight text-ink">Payment received, plan still updating</h1>
           <p className="mt-2 text-[15px] text-ink-2">It can take a minute. Refresh this page, or open billing settings.</p>
           <Link to="/settings/billing" className="mt-6 inline-block font-semibold text-brand-800 underline underline-offset-2">Open billing</Link>
         </>

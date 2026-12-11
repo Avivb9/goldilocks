@@ -55,9 +55,9 @@ export function MemosPage() {
             const tldr = m.content.split('## TL;DR')[1]?.trim().split('\n')[0] ?? '';
             return (
               <motion.div key={m.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}>
-                <Link to={`/memos/${m.id}`} className="group block h-full rounded-[4px] border border-line bg-surface p-5 shadow-card transition-all hover:-translate-y-0.5 hover:border-line-strong hover:shadow-pop">
+                <Link to={`/memos/${m.id}`} className="group block h-full rounded-[18px] border border-line bg-surface p-5 shadow-card transition-all hover:-translate-y-0.5 hover:border-line-strong hover:shadow-pop">
                   <div className="flex items-center justify-between">
-                    <span className="flex h-9 w-9 items-center justify-center rounded-[3px] bg-brand-50 text-brand-700 ring-1 ring-brand-100">
+                    <span className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-brand-50 text-brand-700 ring-1 ring-brand-100">
                       <FileText size={17} />
                     </span>
                     {m.status === 'shared' ? <Badge tone="green">Shared</Badge> : <Badge tone="gray">Draft</Badge>}

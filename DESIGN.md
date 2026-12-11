@@ -1,143 +1,64 @@
 ---
 name: Goldilocks
-description: Pricing research that ends in a price you can defend, set as an auction catalogue.
+description: Pricing research that ends in a price you can defend. Visual world - Three Bowls.
 colors:
-  prussian-950: "#08172a"
-  prussian-900: "#0d223a"
-  prussian-800: "#132e4c"
-  prussian-700: "#1a3b61"
-  prussian-50: "#eef3f8"
-  gilt: "#d6a73c"
-  gilt-bright: "#ecc463"
-  gilt-deep: "#8a6414"
-  gilt-wash: "#fbf4df"
-  porridge: "#a8771b"
-  canvas: "#f6f7f9"
+  honey: "#ffd447"        # gilt-bright: hero, header, onboarding panels, active nav
+  gilt: "#f2a900"         # the just-right band, chart range, featured-card shadow
+  gilt-deep: "#8a5a00"
+  gilt-wash: "#fff3c4"
+  hot: "#e2401c"          # primary CTA, too-expensive curve
+  hot-deep: "#b3341a"     # "Just right." accent text (large display only on honey)
+  hot-wash: "#ffe4da"
+  cold: "#3b6fe0"         # too-cheap curve
+  cold-deep: "#2a54b5"
+  cold-wash: "#e3ecff"
+  ink: "#1b1a33"          # night ink: text, sidebar, featured plan, borders
+  ink-2: "#34324f"
+  muted: "#55536e"
+  faint: "#6b6984"
+  canvas: "#fff9ec"
   surface: "#ffffff"
-  sunken: "#eff1f4"
-  line: "#e1e4ea"
-  line-strong: "#c6ccd6"
-  ink: "#0f1724"
-  ink-2: "#2c3647"
-  muted: "#4f5a6c"
-  faint: "#687284"
+  sunken: "#fbf1da"
+  line: "#efe3c8"
+  line-strong: "#d9c9a6"
 typography:
-  display:
-    fontFamily: "Libre Caslon Display, Georgia, serif"
-    fontSize: "clamp(2.75rem, 6vw, 4.5rem)"
-    fontWeight: 400
-    lineHeight: 1.02
-  headline:
-    fontFamily: "Libre Caslon Text, Georgia, serif"
-    fontSize: "34px"
-    fontWeight: 400
-    lineHeight: 1.15
-  body:
-    fontFamily: "Albert Sans Variable, system-ui, sans-serif"
-    fontSize: "15px"
-    fontWeight: 400
-    lineHeight: 1.55
-  label:
-    fontFamily: "Albert Sans Variable, system-ui, sans-serif"
-    fontSize: "12px"
-    fontWeight: 600
-rounded:
-  sm: "3px"
-  md: "4px"
-  lg: "6px"
-components:
-  button-primary:
-    backgroundColor: "{colors.prussian-800}"
-    textColor: "{colors.surface}"
-    rounded: "{rounded.sm}"
-  button-gilt:
-    backgroundColor: "{colors.gilt}"
-    textColor: "{colors.prussian-950}"
-    rounded: "{rounded.sm}"
-  card:
-    backgroundColor: "{colors.surface}"
-    rounded: "{rounded.md}"
+  display: "Bricolage Grotesque Variable, 700-800, tracking -0.025em to -0.045em"
+  body: "Albert Sans Variable, 400-600"
 ---
 
-# Design System: Goldilocks
+# Goldilocks: Three Bowls
 
-## Overview
+The product finds the price that is not too cheap and not too steep. The design says that literally: three bowls,
+cold blue on the left, honey in the middle, hot red on the right. The same three colours run through the Van Westendorp
+chart (too cheap blue, too expensive red, the acceptable band in honey), so the landing-page metaphor and the app's
+main chart read as one idea.
 
-**Creative North Star: "The Auction Catalogue"**
+## Principles
 
-Goldilocks treats a price like a lot at a serious auction house. Every study is a lot with a condition report; the acceptable price range is printed as the catalogue's estimate ("Estimate $51–105"), underlined in gilt. Marketing pages read like catalogue plates on a deep Prussian field; the app is a quiet, precise reading room on cool paper where the same gilt marks only the answer.
+- **Chunky, warm, confident.** 2px ink borders and a hard, offset shadow (`0 4px 0 ink` on buttons, `0 8px 0` on
+  featured cards) instead of soft blur shadows. Pills for every button.
+- **Honey is the stage, ink is the voice.** Yellow fills the marketing hero, header, onboarding and sign-in panels.
+  Night ink carries text, the app sidebar and the featured plan.
+- **Hot red is for action.** The primary CTA on marketing and onboarding is a red pill. Inside the app the default
+  primary button is ink, so red stays rare.
+- **The app stays calm.** Operate surfaces keep white cards on a cream canvas; the brand shows in the honey active-nav
+  pill, the chart colours and the welcome modal.
 
-Density is editorial on Persuade surfaces and calm-operational in the app. Serif voice for anything that is a verdict (titles, estimates, memo headings); a clean grotesque for everything you operate.
+## Signature pieces
 
-**Key Characteristics:**
-- Prussian blue as the structural field (marketing header, sidebar, provenance sections, footer).
-- Gilt used sparingly as the estimate: range bands on charts, the estimate rule under the headline number, active navigation rule.
-- Caslon numerals for prices; tabular grotesque for tables.
-- Square-shouldered geometry: 3–6px radii, thin rules, no pills on structural elements.
+- `BowlsFigure` (landing hero): three bowls plus a temperature bar built from the sample study's real curves. The spoon
+  is a native range input (`.gl-spoon`), keyboard accessible, with an aria-live verdict. It glides to the optimal price
+  once on load unless the visitor touched it or prefers reduced motion.
+- `LogoMark`: a steaming bowl. The inverse version is a honey bowl for dark backgrounds.
+- Plan cards are named bowls: Small bowl, Medium bowl, Just right (featured, ink with a honey shadow), Big pot.
 
-## Colors
+## Copy voice
 
-A two-voice palette: Prussian structure and gilt verdict on cool white paper.
+Plain and a little playful: "Taste-test your price", "The porridge is warm", "Pull up a chair". Never invent customers
+or numbers; sample figures are labelled as the sample study.
 
-### Primary
-- **Prussian** (#132e4c, scale #08172a–#eef3f8): primary buttons, the app sidebar, marketing bands, chart lines.
+## Accessibility
 
-### Secondary
-- **Gilt** (#d6a73c; bright #ecc463; deep #8a6414 for text on light): the estimate, the acceptable range band, the active-nav rule, guide progress. Gilt text on white always uses gilt-deep for contrast.
-
-### Neutral
-- **Canvas** (#f6f7f9) page ground; **Surface** (#ffffff) cards; **Sunken** (#eff1f4) wells; **Line** (#e1e4ea / #c6ccd6) rules; **Ink** (#0f1724) text, **Muted** (#4f5a6c) secondary text.
-
-### Named Rules
-**The Estimate Rule.** Gilt marks the answer and almost nothing else. If gilt appears on more than one element per view besides navigation, one of them is wrong.
-
-## Typography
-
-**Display Font:** Libre Caslon Display (Georgia fallback)
-**Title/Number Font:** Libre Caslon Text
-**Body Font:** Albert Sans Variable
-
-**Character:** Catalogue serif for verdicts and numbers, a plain modern grotesque for controls; the pairing says "considered, not academic".
-
-### Hierarchy
-- **Display** (400, up to 72px, 1.02): landing headline and lot titles.
-- **Headline** (400, 34px): app page titles (PageHeader), in Prussian 900.
-- **Title** (serif 400, 18–22px): card headers.
-- **Body** (400, 15px, 1.55): all UI text; marketing body 17–18px.
-- **Label** (600, 12px): form labels, table heads; small caps via `.smallcaps` where the catalogue voice is wanted.
-
-## Layout
-
-Marketing: 1200px container, plates in a two-column grid that collapses to one column under 1024px. App: fixed Prussian sidebar (collapses to a top tab bar on mobile), 16px header, content max ~1240px. Rhythm on an 8px base.
-
-## Elevation & Depth
-
-Mostly flat with tonal layering (canvas → surface → sunken). Shadows are small and cool, used for menus, dialogs and the welcome sheet only.
-
-## Shapes
-
-Small, consistent radii: 3px controls, 4px cards, 6px large panels. Thin 1px rules carry structure; the gilt estimate rule (`.estimate-rule`) is the one decorative line.
-
-## Components
-
-### Buttons
-- **Primary:** Prussian 800 fill, white text, 3px radius, `scale(0.97)` on press.
-- **Gilt:** gilt fill with Prussian 950 text; reserved for "start" moments in onboarding.
-- **Secondary / Ghost:** white with line border; text-only ghost.
-
-### Cards
-White surface, 1px line border, 4px radius, serif header.
-
-### Gloss
-Dotted gilt underline on a term; hover or focus opens a Prussian tooltip with the plain-language definition. Used for VW terms (range, OPP, IPP) in place.
-
-### Onboarding
-`/start` sign-up → welcome sheet (Prussian header, four numbered steps) → persistent "Getting started" card in the sidebar, completed by visiting each step's route.
-
-## Do's and Don'ts
-
-- Do print prices in Caslon with the gilt estimate rule under the main answer.
-- Do label sample data as sample.
-- Don't use gilt for decoration, gradients, or body text on white (use gilt-deep).
-- Don't round structural elements into pills or add hard offset shadows.
-- Don't invent customers, testimonials or prices; pricing tiers are placeholders flagged in `src/data/pricing.ts`.
+- Ink on honey and on white is above 12:1. `hot-deep` on honey is used for large display text only.
+- The range input has a visible 34px thumb, a focus ring and an `aria-valuetext` with the verdict.
+- All motion has a reduced-motion fallback (`.steam`, the spoon glide, `rise`).

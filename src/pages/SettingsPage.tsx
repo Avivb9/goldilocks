@@ -34,7 +34,7 @@ export function SettingsPage() {
               to={`/settings/${t.id}`}
               className={({ isActive }) =>
                 clsx(
-                  'flex shrink-0 items-center gap-2.5 rounded-[3px] px-3 py-2 text-[13.5px] font-medium',
+                  'flex shrink-0 items-center gap-2.5 rounded-[10px] px-3 py-2 text-[13.5px] font-medium',
                   isActive ? 'bg-surface text-ink shadow-sm ring-1 ring-line' : 'text-muted hover:bg-sunken hover:text-ink',
                 )
               }
@@ -226,7 +226,7 @@ function WorkspaceTab() {
                     {m.id !== 'm1' && (
                       <Menu
                         trigger={({ toggle }) => (
-                          <button onClick={toggle} aria-label={`Actions for ${m.name}`} className="inline-flex h-7 w-7 items-center justify-center rounded-[3px] text-muted hover:bg-sunken">
+                          <button onClick={toggle} aria-label={`Actions for ${m.name}`} className="inline-flex h-7 w-7 items-center justify-center rounded-[10px] text-muted hover:bg-sunken">
                             <MoreHorizontal size={16} />
                           </button>
                         )}
@@ -527,13 +527,13 @@ function BillingTab() {
         <Card className="p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <CardHeader title="Choose a plan" subtitle={account.status === 'trialing' && !account.trialExpired ? 'Pick now and your trial still runs to the end. The first charge comes after.' : 'Secure checkout by Stripe. Cancel anytime.'} />
-            <div className="inline-flex rounded-[3px] border border-line p-0.5 text-[13px]" role="group" aria-label="Billing period">
+            <div className="inline-flex rounded-[10px] border border-line p-0.5 text-[13px]" role="group" aria-label="Billing period">
               {(['monthly', 'annual'] as const).map((b) => (
                 <button
                   key={b}
                   onClick={() => setBilling(b)}
                   aria-pressed={billing === b}
-                  className={clsx('rounded-[2px] px-3 py-1.5 font-medium', billing === b ? 'bg-brand-900 text-white' : 'text-muted hover:text-ink')}
+                  className={clsx('rounded-[6px] px-3 py-1.5 font-medium', billing === b ? 'bg-brand-900 text-white' : 'text-muted hover:text-ink')}
                 >
                   {b === 'monthly' ? 'Monthly' : 'Yearly, 2 months free'}
                 </button>
@@ -542,7 +542,7 @@ function BillingTab() {
           </div>
           <div className="mt-2 grid gap-3 sm:grid-cols-2">
             {PLANS.filter((p) => p.trial).map((p) => (
-              <div key={p.id} className={clsx('flex flex-col rounded-[4px] border p-4', p.featured ? 'border-brand-500 ring-3 ring-brand-500/15' : 'border-line')}>
+              <div key={p.id} className={clsx('flex flex-col rounded-[18px] border p-4', p.featured ? 'border-brand-500 ring-3 ring-brand-500/15' : 'border-line')}>
                 <div className="flex items-baseline justify-between">
                   <span className="text-[15px] font-semibold">{p.name}</span>
                   <span className="text-[20px] font-semibold tabular">
@@ -571,7 +571,7 @@ function BillingTab() {
         </Card>
       )}
       {err && (
-        <p role="alert" className="rounded-[3px] bg-[#fbeceb] px-3 py-2.5 text-[13.5px] text-[#8f2318]">
+        <p role="alert" className="rounded-[10px] bg-[#fbeceb] px-3 py-2.5 text-[13.5px] text-[#8f2318]">
           {err}
         </p>
       )}

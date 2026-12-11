@@ -254,7 +254,7 @@ export function PackagingLabPage() {
                               aria-pressed={on}
                               onClick={() => toggleFeature(t.id, f.id)}
                               className={clsx(
-                                'relative mx-auto flex h-6 w-6 items-center justify-center rounded-[3px] border transition-colors',
+                                'relative mx-auto flex h-6 w-6 items-center justify-center rounded-[10px] border transition-colors',
                                 on ? 'border-brand-600 bg-brand-600 text-white' : 'border-line-strong bg-surface text-transparent hover:border-brand-400',
                               )}
                             >
@@ -521,7 +521,7 @@ function TierCard({
     <div
       onClick={onSelect}
       className={clsx(
-        'relative cursor-pointer rounded-[4px] border bg-surface p-4 shadow-card transition-all',
+        'relative cursor-pointer rounded-[18px] border bg-surface p-4 shadow-card transition-all',
         selected ? 'border-brand-500 ring-3 ring-brand-500/15' : 'border-line hover:border-line-strong',
       )}
     >
@@ -532,7 +532,7 @@ function TierCard({
           value={tier.name}
           onChange={(e) => onChange({ name: e.target.value.slice(0, 24) || tier.name.slice(0, 1) })}
           onClick={(e) => e.stopPropagation()}
-          className="w-full rounded-[3px] bg-transparent px-1 py-0.5 -ml-1 text-[16px] font-semibold text-ink outline-none hover:bg-sunken focus:bg-sunken"
+          className="w-full rounded-[10px] bg-transparent px-1 py-0.5 -ml-1 text-[16px] font-semibold text-ink outline-none hover:bg-sunken focus:bg-sunken"
         />
         {selected && <Badge tone="green">Charted</Badge>}
       </div>
@@ -605,7 +605,7 @@ function TierCard({
           );
         })}
       </div>
-      <div className="mt-3 flex items-center justify-between rounded-[3px] bg-sunken px-3 py-2 text-[12px] tabular">
+      <div className="mt-3 flex items-center justify-between rounded-[10px] bg-sunken px-3 py-2 text-[12px] tabular">
         <span className="text-muted">{num(stats.customers)} customers</span>
         <span className="font-semibold text-ink">{money(stats.mrr)} MRR</span>
       </div>
@@ -623,7 +623,7 @@ function InsightRow({ ins }: { ins: Insight }) {
   }[ins.tone];
   return (
     <motion.div layout initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex gap-3 py-3 first:pt-0 last:pb-0">
-      <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-[3px] bg-sunken">{icon}</span>
+      <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-[10px] bg-sunken">{icon}</span>
       <div>
         <div className="text-[13.5px] font-medium text-ink">{ins.title}</div>
         <div className="mt-0.5 text-[12.5px] text-muted">{ins.detail}</div>
@@ -765,7 +765,7 @@ function PrefillModal({ open, onClose }: { open: string | null; onClose: () => v
             </Select>
           </div>
           {vw && (
-            <div className="rounded-[4px] bg-sunken p-4 text-[13px]">
+            <div className="rounded-[18px] bg-sunken p-4 text-[13px]">
               <div className="flex flex-wrap gap-x-5 gap-y-1 text-ink-2 tabular">
                 <span>
                   Range <b>{money(vw.pmc)}–{money(vw.pme)}</b>
@@ -782,7 +782,7 @@ function PrefillModal({ open, onClose }: { open: string | null; onClose: () => v
           {proposal && (
             <div className="grid grid-cols-3 gap-3">
               {tiers.map((t, i) => (
-                <div key={t.id} className="rounded-[4px] border border-line p-3">
+                <div key={t.id} className="rounded-[18px] border border-line p-3">
                   <div className="text-[12px] text-muted">{t.name}</div>
                   <div className="mt-1 flex items-baseline gap-1.5 tabular">
                     <span className="text-[20px] font-semibold">{money(proposal[i])}</span>

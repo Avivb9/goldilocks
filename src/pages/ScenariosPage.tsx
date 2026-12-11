@@ -109,7 +109,7 @@ export function ScenariosPage() {
                   </button>
                   <Menu
                     trigger={({ toggle }) => (
-                      <button onClick={toggle} aria-label={`Actions for ${s.name}`} className="flex h-7 w-7 items-center justify-center rounded-[3px] text-muted hover:bg-sunken hover:text-ink">
+                      <button onClick={toggle} aria-label={`Actions for ${s.name}`} className="flex h-7 w-7 items-center justify-center rounded-[10px] text-muted hover:bg-sunken hover:text-ink">
                         <MoreHorizontal size={16} />
                       </button>
                     )}
@@ -228,7 +228,7 @@ export function ScenariosPage() {
                         <Tooltip cursor={{ fill: '#f1f0eb' }} formatter={(v: number) => [money(v), 'New MRR']} contentStyle={{ borderRadius: 8, border: '1px solid #e7e5de', fontSize: 12 }} />
                         <Bar dataKey="mrr" radius={[6, 6, 0, 0]} maxBarSize={72} isAnimationActive={false}>
                           {chartData.map((d) => (
-                            <Cell key={d.name} fill={d.base ? '#c6ccd6' : '#d6a73c'} />
+                            <Cell key={d.name} fill={d.base ? '#d9c9a6' : '#f2a900'} />
                           ))}
                           <LabelList dataKey="mrr" position="top" formatter={(v: number) => moneyCompact(v)} style={{ fontSize: 11, fill: '#3a3e45', fontWeight: 600 }} />
                         </Bar>

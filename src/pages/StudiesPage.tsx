@@ -180,7 +180,7 @@ export function StudiesPage() {
                     <td className="px-4 py-3.5" onClick={(e) => e.stopPropagation()}>
                       <Menu
                         trigger={({ toggle }) => (
-                          <button onClick={toggle} aria-label={`Actions for ${s.name}`} className="flex h-7 w-7 items-center justify-center rounded-[3px] text-muted hover:bg-sunken hover:text-ink">
+                          <button onClick={toggle} aria-label={`Actions for ${s.name}`} className="flex h-7 w-7 items-center justify-center rounded-[10px] text-muted hover:bg-sunken hover:text-ink">
                             <MoreHorizontal size={16} />
                           </button>
                         )}
