@@ -6,7 +6,7 @@
 
 Goldilocks is a pricing-research workspace for B2B product marketers. You run Van Westendorp price-sensitivity studies, model packaging and pricing scenarios against a synthetic market, and turn the result into a recommendation memo with an A/B test plan.
 
-Designed and built by [Aviv Braun](https://avivbraun.com). This is the demo version: it runs entirely in the browser with a sample workspace (Tidepool), example studies and survey responses. Every number is computed client-side, and every sentence the product writes is filled in from those computed numbers.
+Designed and built by [Aviv Braun](https://avivbraun.com/?utm_source=github&utm_medium=readme&utm_campaign=goldilocks&utm_content=byline). This is the demo version: it runs entirely in the browser with a sample workspace (Tidepool), example studies and survey responses. Every number is computed client-side, and every sentence the product writes is filled in from those computed numbers.
 
 ---
 
