@@ -5,15 +5,10 @@ import type { Assumptions, Memo, Scenario, Study, SurveyQuestions, Tier } from '
 const HOUR = 3600_000;
 const DAY = 24 * HOUR;
 
-export const CURRENT_USER = {
-  name: 'Aviv Braun',
-  firstName: 'Aviv',
-  title: 'Product Marketing',
-  email: 'aviv@tidepool.io',
-  initials: 'AB',
-};
+/** The made-up company behind the sample data. */
+export const SAMPLE_COMPANY = 'Tidepool';
 
-export const WORKSPACE = { name: 'Tidepool', plan: 'Team plan', domain: 'tidepool.io' };
+export const SAMPLE_OWNER = 'Sample';
 
 export function defaultQuestions(): SurveyQuestions {
   return {
@@ -70,7 +65,8 @@ export function seedStudies(now = Date.now()): Study[] {
     currency: 'USD',
     billing: 'monthly',
     status: 'completed',
-    owner: 'Aviv Braun',
+    owner: SAMPLE_OWNER,
+    sample: true,
     createdAt: new Date(now - 26 * DAY).toISOString(),
     launchedAt: new Date(now - 21 * DAY).toISOString(),
     completedAt: new Date(now - 9 * DAY).toISOString(),
@@ -92,7 +88,8 @@ export function seedStudies(now = Date.now()): Study[] {
     currency: 'USD',
     billing: 'monthly',
     status: 'fielding',
-    owner: 'Aviv Braun',
+    owner: SAMPLE_OWNER,
+    sample: true,
     createdAt: new Date(now - 6 * DAY).toISOString(),
     launchedAt: new Date(now - 3 * DAY).toISOString(),
     updatedAt: new Date(now - 2 * HOUR).toISOString(),
@@ -113,7 +110,8 @@ export function seedStudies(now = Date.now()): Study[] {
     currency: 'USD',
     billing: 'monthly',
     status: 'draft',
-    owner: 'Priya Raman',
+    owner: SAMPLE_OWNER,
+    sample: true,
     createdAt: new Date(now - 1 * DAY).toISOString(),
     updatedAt: new Date(now - 5 * HOUR).toISOString(),
     segmentMix: { smb: 0.7, mid: 0.25, ent: 0.05 },
@@ -130,7 +128,7 @@ export function seedScenarios(now = Date.now()): Scenario[] {
   const baseline: Scenario = {
     id: 'scn-baseline',
     name: 'Current pricing',
-    note: 'Live pricing page as of September 2026.',
+    note: 'The sample company’s prices today.',
     tiers: clone(DEFAULT_TIERS),
     assumptions: { ...DEFAULT_ASSUMPTIONS, mix: { ...DEFAULT_ASSUMPTIONS.mix } },
     createdAt: new Date(now - 20 * DAY).toISOString(),
@@ -178,8 +176,8 @@ export function seedMemos(studies: Study[], scenarios: Scenario[], now = Date.no
       content: generateMemo({ scenario, baseline: scenarios[0], study, date }),
       createdAt: date.toISOString(),
       updatedAt: date.toISOString(),
-      author: 'Aviv Braun',
-      status: 'shared',
+      author: SAMPLE_OWNER,
+      status: 'draft',
     },
   ];
 }
@@ -191,42 +189,24 @@ export interface AppNotification {
   at: string;
   read: boolean;
   href: string;
-  kind: 'study' | 'memo' | 'digest' | 'member';
+  kind: 'study' | 'memo';
 }
 
 export function seedNotifications(now = Date.now()): AppNotification[] {
   return [
     {
       id: 'n1',
-      title: 'Enterprise add-ons reached 100 responses',
-      body: 'Preliminary analysis is available. 142 responses to go.',
+      title: 'Sample: Enterprise add-ons reached 100 answers',
+      body: 'Simulated answers. An early result is ready to look at.',
       at: new Date(now - 2 * HOUR).toISOString(),
       read: false,
       href: '/studies/ent-addons/fielding',
       kind: 'study',
     },
     {
-      id: 'n2',
-      title: 'Maya Chen opened your memo',
-      body: '"Pro at $99 with SSO: pricing recommendation"',
-      at: new Date(now - 26 * HOUR).toISOString(),
-      read: false,
-      href: '/memos/memo-pro99',
-      kind: 'memo',
-    },
-    {
-      id: 'n3',
-      title: 'Priya Raman created a draft study',
-      body: 'Starter tier: 150 target responses, SMB-weighted.',
-      at: new Date(now - 5 * HOUR).toISOString(),
-      read: true,
-      href: '/studies/new?draft=starter-tier',
-      kind: 'member',
-    },
-    {
       id: 'n4',
-      title: 'Pro plan pricing, Q3: analysis ready',
-      body: '212 responses collected. Acceptable range computed.',
+      title: 'Sample: Pro plan pricing, Q3 is ready',
+      body: '212 simulated answers. See what a finished result looks like.',
       at: new Date(now - 9 * DAY).toISOString(),
       read: true,
       href: '/studies/pro-q3/analysis',
@@ -234,31 +214,3 @@ export function seedNotifications(now = Date.now()): AppNotification[] {
     },
   ];
 }
-
-export interface Member {
-  id: string;
-  name: string;
-  email: string;
-  title: string;
-  role: 'Admin' | 'Editor' | 'Viewer';
-  status: 'Active' | 'Invited';
-  lastActive: string;
-}
-
-export function seedMembers(now = Date.now()): Member[] {
-  return [
-    { id: 'm1', name: 'Aviv Braun', email: 'aviv@tidepool.io', title: 'Product Marketing', role: 'Admin', status: 'Active', lastActive: new Date(now).toISOString() },
-    { id: 'm2', name: 'Maya Chen', email: 'maya@tidepool.io', title: 'Head of Product', role: 'Editor', status: 'Active', lastActive: new Date(now - 26 * HOUR).toISOString() },
-    { id: 'm3', name: 'Priya Raman', email: 'priya@tidepool.io', title: 'Growth PM', role: 'Editor', status: 'Active', lastActive: new Date(now - 5 * HOUR).toISOString() },
-    { id: 'm4', name: 'Daniel Okafor', email: 'daniel@tidepool.io', title: 'Co-founder & CEO', role: 'Viewer', status: 'Active', lastActive: new Date(now - 3 * DAY).toISOString() },
-    { id: 'm5', name: 'Tom Weller', email: 'tom@tidepool.io', title: 'Revenue Operations', role: 'Editor', status: 'Active', lastActive: new Date(now - 6 * DAY).toISOString() },
-    { id: 'm6', name: 'Sofia Alvarez', email: 'sofia@tidepool.io', title: 'Sales Lead, EMEA', role: 'Viewer', status: 'Invited', lastActive: new Date(now - 1 * DAY).toISOString() },
-  ];
-}
-
-export const INVOICES = [
-  { id: 'INV-2026-0901', date: '2026-09-01', amount: 392, status: 'Paid' },
-  { id: 'INV-2026-0801', date: '2026-08-01', amount: 392, status: 'Paid' },
-  { id: 'INV-2026-0701', date: '2026-07-01', amount: 343, status: 'Paid' },
-  { id: 'INV-2026-0601', date: '2026-06-01', amount: 343, status: 'Paid' },
-];

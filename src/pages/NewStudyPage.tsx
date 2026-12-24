@@ -17,6 +17,7 @@ import {
   type SurveyQuestions,
 } from '../logic/types';
 import { useStore } from '../store/useStore';
+import { useAuthor } from '../lib/author';
 import { useCloud } from '../lib/cloud';
 import { ACTIVE_STUDY_LIMIT, publishStudy } from '../lib/surveys';
 
@@ -99,6 +100,7 @@ export function NewStudyPage() {
           questions: defaultQuestions(),
         },
   );
+  const author = useAuthor();
   const isLive = existing && existing.status !== 'draft';
 
   useEffect(() => {
@@ -126,31 +128,33 @@ export function NewStudyPage() {
     setStep((s) => Math.min(3, s + 1));
   };
 
-  const toStudy = (status: Study['status']): Study => {
+  /** `source` is the study being edited. Leave it out to build a study with an id and link of its own. */
+  const toStudy = (status: Study['status'], source: Study | null | undefined = existing): Study => {
     const now = new Date().toISOString();
-    const id = existing?.id ?? uid('study');
+    const id = source?.id ?? uid('study');
     const mix = { smb: d.mix.smb / 100, mid: d.mix.mid / 100, ent: d.mix.ent / 100 };
-    // Reference prices for the incoming panel scale with enterprise weight
+    // Reference prices scale with enterprise weight
     const base = 40 + 60 * mix.ent + 25 * mix.mid;
     return {
       id,
-      slug: existing?.slug ?? `${slugify(d.name)}-${id.slice(-4)}`,
+      slug: source?.slug ?? `${slugify(d.name)}-${id.slice(-4)}`,
       name: d.name.trim(),
       product: d.product.trim(),
-      description: d.description.trim() || `Acceptable ${d.billing} price range for ${d.product.trim()}.`,
+      description: d.description.trim() || `Accepted ${d.billing} price range for ${d.product.trim()}.`,
       currency: d.currency,
       billing: d.billing,
       status,
-      owner: existing?.owner ?? 'Aviv Braun',
-      createdAt: existing?.createdAt ?? now,
+      sample: source?.sample ?? false,
+      owner: source?.owner ?? author,
+      createdAt: source?.createdAt ?? now,
       updatedAt: now,
-      launchedAt: status === 'fielding' ? now : existing?.launchedAt,
-      completedAt: existing?.completedAt,
+      launchedAt: status === 'fielding' ? now : source?.launchedAt,
+      completedAt: source?.completedAt,
       segmentMix: mix,
       targetResponses: d.target,
       questions: d.questions,
-      responses: existing?.responses ?? [],
-      anchors: existing?.anchors ?? { smb: Math.round(base * 0.75), mid: Math.round(base), ent: Math.round(base * 1.45) },
+      responses: source?.responses ?? [],
+      anchors: source?.anchors ?? { smb: Math.round(base * 0.75), mid: Math.round(base), ent: Math.round(base * 1.45) },
     };
   };
 
@@ -182,10 +186,12 @@ export function NewStudyPage() {
       if (existing?.live) void publishStudy(toStudy(existing.status), 'fielding').catch((e) => toast(e.message, 'error'));
       return;
     }
-    const s = toStudy('fielding');
+    // A sample never goes live. Launching one starts a project of your own from its questions.
+    const own = existing && !existing.sample ? existing : undefined;
+    const s = toStudy('fielding', own ?? null);
     if (!account) {
       // Without an account there is nowhere to collect real answers: keep the draft, offer the trial.
-      if (existing) updateStudy(existing.id, { ...s, status: 'draft', launchedAt: undefined });
+      if (own) updateStudy(own.id, { ...s, status: 'draft', launchedAt: undefined });
       else addStudy({ ...s, status: 'draft', launchedAt: undefined });
       toast('Draft saved. Start a free trial to get a live survey link.', 'info', { label: 'Start trial', href: '/start?plan=team' });
       navigate('/studies');
@@ -200,8 +206,8 @@ export function NewStudyPage() {
     setLaunching(true);
     try {
       const max = await publishStudy(s, 'fielding');
-      const live = { ...s, live: true, responses: [] as typeof s.responses };
-      if (existing) updateStudy(existing.id, live);
+      const live = { ...s, live: true, sample: false, responses: [] as typeof s.responses };
+      if (own) updateStudy(own.id, live);
       else addStudy(live);
       toast(
         max < s.targetResponses
@@ -226,7 +232,7 @@ export function NewStudyPage() {
       </button>
       <PageHeader
         title={existing ? (isLive ? `Edit survey · ${existing.name}` : `Continue setup · ${existing.name}`) : 'New study'}
-        description="Van Westendorp asks four price questions. You'll get the range of acceptable prices, the optimal price point and how both vary by segment."
+        description="Van Westendorp asks four price questions. You'll see which prices buyers accept, a price to start with, and how both change by company size."
         actions={
           <Button icon={<Save size={15} />} onClick={saveDraft}>
             {isLive ? 'Save changes' : 'Save draft'}
@@ -274,7 +280,7 @@ export function NewStudyPage() {
                 <Label htmlFor="product" hint="Shown to respondents in every question">
                   Product or plan being priced
                 </Label>
-                <Input id="product" placeholder="e.g. Tidepool Pro" value={d.product} invalid={!!err('product')} onChange={(e) => setD({ ...d, product: e.target.value })} />
+                <Input id="product" placeholder="e.g. your Pro plan" value={d.product} invalid={!!err('product')} onChange={(e) => setD({ ...d, product: e.target.value })} />
                 <FieldError>{err('product')}</FieldError>
               </div>
               <div className="md:col-span-2">
@@ -316,7 +322,7 @@ export function NewStudyPage() {
             <Card className="grid gap-8 p-6 md:grid-cols-[1.3fr_1fr]">
               <div>
                 <div className="mb-1 text-[15px] font-semibold">Segment mix</div>
-                <p className="mb-5 text-[13px] text-muted">Quotas for the panel. Adjusting one segment rebalances the others to 100%.</p>
+                <p className="mb-5 text-[13px] text-muted">Who you hope to hear from. Change one and the others adjust to keep the total at 100%.</p>
                 <div className="space-y-5">
                   {SEGMENTS.map((seg) => (
                     <div key={seg}>
@@ -358,7 +364,7 @@ export function NewStudyPage() {
                     <Users size={15} className="text-brand-700" /> Precision at {num(d.target)} responses
                   </div>
                   <p className="mt-1.5 leading-relaxed text-muted">
-                    Price points are stable to about ±{(98 / Math.sqrt(Math.max(1, d.target))).toFixed(1)}% overall. The smallest segment ({SEGMENT_LABEL[SEGMENTS.reduce((a, b) => (d.mix[a] < d.mix[b] ? a : b))]}) gets{' '}
+                    Each percentage on the chart is accurate to about ±{(98 / Math.sqrt(Math.max(1, d.target))).toFixed(0)} points. The smallest segment ({SEGMENT_LABEL[SEGMENTS.reduce((a, b) => (d.mix[a] < d.mix[b] ? a : b))]}) gets{' '}
                     {num(Math.round((d.target * Math.min(d.mix.smb, d.mix.mid, d.mix.ent)) / 100))} responses
                     {Math.round((d.target * Math.min(d.mix.smb, d.mix.mid, d.mix.ent)) / 100) < 30 ? ', which is thin for a segment-level read.' : ', enough for a segment-level read.'}
                   </p>
@@ -430,7 +436,7 @@ export function NewStudyPage() {
                       {window.location.origin}/s/{existing?.slug ?? `${slugify(d.name || 'study')}-xxxx`}
                     </div>
                     <p className="mt-3 text-[12.5px] leading-relaxed text-muted">
-                      Share it with your panel, or import responses you've already collected as CSV from the fielding page.
+                      Send it to your buyers. If you already have answers, save the draft and import them as a CSV.
                     </p>
                   </div>
                   <Button variant="primary" size="lg" className="mt-5" icon={isLive ? <Save size={17} /> : <Rocket size={17} />} disabled={launching} onClick={launch}>

@@ -19,7 +19,7 @@ export function makeRespondent(
   anchors: Record<Segment, number>,
   id: string,
   submittedAt: string,
-  source: VWResponse['source'] = 'link',
+  source: VWResponse['source'] = 'panel',
 ): VWResponse {
   const ref = lognormal(rng, anchors[segment], 0.28);
   const raw = [

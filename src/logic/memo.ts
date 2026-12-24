@@ -17,6 +17,8 @@ export interface MemoInputs {
   baseline: Scenario;
   study: Study;
   date?: Date;
+  /** Who is writing the memo. Left out of the text when unknown. */
+  author?: string;
 }
 
 export interface MemoFacts {
@@ -83,7 +85,6 @@ export function generateMemo(inputs: MemoInputs): string {
   const sweep = priceSweep(scenario.tiers, focusIdx, scenario.assumptions);
   const inRange = vw.pmc !== null && vw.pme !== null && focusTier.price >= vw.pmc && focusTier.price <= vw.pme;
   const vsIpp = vw.ipp ? relChange(focusTier.price, vw.ipp) : 0;
-  const hitTarget = dMrr >= 0.1;
   const recommend = dMrr > 0.005;
   const an = /^(8|11|18)$/.test(String(f.weeks)) || String(f.weeks).startsWith('8') ? 'an' : 'a';
   const verdict =
@@ -121,11 +122,11 @@ export function generateMemo(inputs: MemoInputs): string {
 
   return `# ${scenario.name}: pricing recommendation
 
-_Prepared by Aviv Braun, Product Marketing · ${shortDate(date.toISOString())} · Sources: "${study.name}" (n=${num(vw.n)} after outlier trim) and Packaging lab scenario "${scenario.name}" vs "${baseline.name}"_
+_${inputs.author ? `Prepared by ${inputs.author} · ` : ''}${shortDate(date.toISOString())} · Sources: "${study.name}" (n=${num(vw.n)} after outlier trim) and Packaging lab scenario "${scenario.name}" vs "${baseline.name}"_
 
 ## TL;DR
 
-${recommend ? 'We recommend moving to the packaging below.' : 'We do not recommend shipping this packaging as modeled.'} It ${verdict}, with trial-to-paid conversion ${signedPct(dConv, 1)} and ARPA ${signedPct(dArpa, 1)} (${money(b.arpa)} → ${money(r.arpa)}). ${recommend ? (hitTarget ? 'That clears our +10% MRR target.' : 'That is below our +10% MRR target, so we should treat it as a first step rather than the end state.') : 'The ARPA gain does not make up for the customers we lose, so it misses our +10% MRR target.'} ${recommend ? `We should confirm it with ${an} ${f.weeks}-week A/B price test before a full rollout.` : `If we want to pursue it for strategic reasons, ${an} ${f.weeks}-week A/B test would show whether the model is too pessimistic.`}
+${recommend ? 'We recommend moving to the packaging below.' : 'We do not recommend shipping this packaging as modeled.'} It ${verdict}, with trial-to-paid conversion ${signedPct(dConv, 1)} and ARPA ${signedPct(dArpa, 1)} (${money(b.arpa)} → ${money(r.arpa)}). ${recommend ? `We should confirm it with ${an} ${f.weeks}-week A/B price test before a full rollout.` : `If we want to pursue it for strategic reasons, ${an} ${f.weeks}-week A/B test would show whether the model is too pessimistic.`}
 
 ## ${recommend ? 'Recommended packaging' : 'Packaging evaluated'}
 

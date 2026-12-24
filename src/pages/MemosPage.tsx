@@ -3,6 +3,7 @@ import { Check, FileText, Loader2, Plus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Avatar, Badge, Button, Card, EmptyState, Label, Modal, PageHeader, Select } from '../components/ui';
+import { useAuthor } from '../lib/author';
 import { uid, num, relativeTime } from '../logic/format';
 import { generateMemo } from '../logic/memo';
 import { useBaseline, useStore } from '../store/useStore';
@@ -69,7 +70,7 @@ export function MemosPage() {
                     {st && <Badge tone="gray">Study · {st.name}</Badge>}
                   </div>
                   <div className="mt-4 flex items-center gap-2 border-t border-line pt-3 text-[12px] text-muted">
-                    <Avatar name={m.author} size={20} /> {m.author} · updated {relativeTime(m.updatedAt)}
+                    <Avatar name={m.author || 'You'} size={20} /> {m.author || 'You'} · updated {relativeTime(m.updatedAt)}
                   </div>
                 </Link>
               </motion.div>
@@ -88,6 +89,7 @@ export function GenerateMemoModal({ open, onClose, preScenario }: { open: boolea
   const scenarios = useStore((s) => s.scenarios);
   const studies = useStore((s) => s.studies);
   const addMemo = useStore((s) => s.addMemo);
+  const author = useAuthor();
   const baseline = useBaseline();
   const navigate = useNavigate();
   const candidates = scenarios.filter((s) => s.id !== baseline.id);
@@ -120,10 +122,10 @@ export function GenerateMemoModal({ open, onClose, preScenario }: { open: boolea
           title: `${scenario.name}: pricing recommendation`,
           scenarioId: scenario.id,
           studyId: study.id,
-          content: generateMemo({ scenario, baseline, study, date: now }),
+          content: generateMemo({ scenario, baseline, study, date: now, author }),
           createdAt: now.toISOString(),
           updatedAt: now.toISOString(),
-          author: 'Aviv Braun',
+          author,
           status: 'draft',
         },
         true,

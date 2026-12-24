@@ -1,9 +1,10 @@
 import clsx from 'clsx';
 import { AlertTriangle, CheckCircle2, Download, FileUp, Upload } from 'lucide-react';
 import { useRef, useState } from 'react';
-import { NavLink } from 'react-router-dom';
+import { NavLink, useNavigate } from 'react-router-dom';
 import { CSV_TEMPLATE, downloadText, parseResponsesCsv, type CsvParseResult } from '../logic/csv';
 import { money, num, relativeTime } from '../logic/format';
+import { SAMPLE_IMPORT_BLOCKED } from '../logic/sample';
 import { SEGMENT_LABEL, type Segment, type Study, type StudyStatus } from '../logic/types';
 import { useStore } from '../store/useStore';
 import { Badge, Button, Label, Modal, Select, Textarea } from './ui';
@@ -49,6 +50,7 @@ export function ImportCsvModal({ study, open, onClose }: { study: Study; open: b
   const addResponses = useStore((s) => s.addResponses);
   const updateStudy = useStore((s) => s.updateStudy);
   const toast = useStore((s) => s.toast);
+  const navigate = useNavigate();
   const [text, setText] = useState('');
   const [fileName, setFileName] = useState<string | null>(null);
   const [defaultSegment, setDefaultSegment] = useState<Segment>('mid');
@@ -80,11 +82,45 @@ export function ImportCsvModal({ study, open, onClose }: { study: Study; open: b
 
   const confirm = () => {
     if (!result || result.valid.length === 0) return;
-    addResponses(study.id, result.valid);
+    if (!addResponses(study.id, result.valid)) {
+      toast(SAMPLE_IMPORT_BLOCKED, 'error');
+      return;
+    }
     if (study.status === 'draft') updateStudy(study.id, { status: 'fielding', launchedAt: new Date().toISOString() });
     toast(`Imported ${num(result.valid.length)} responses into ${study.name}`);
     close();
   };
+
+  if (study.sample) {
+    return (
+      <Modal
+        open={open}
+        onClose={close}
+        title="Use your own project for this"
+        description={SAMPLE_IMPORT_BLOCKED}
+        footer={
+          <>
+            <Button variant="ghost" onClick={close}>
+              Cancel
+            </Button>
+            <Button
+              variant="primary"
+              onClick={() => {
+                close();
+                navigate('/studies/new');
+              }}
+            >
+              Create your own project
+            </Button>
+          </>
+        }
+      >
+        <p className="text-[13.5px] leading-relaxed text-ink-2">
+          Name the plan you are pricing and save the draft. Then open Import answers in that project. Your answers and the simulated ones never mix.
+        </p>
+      </Modal>
+    );
+  }
 
   return (
     <Modal

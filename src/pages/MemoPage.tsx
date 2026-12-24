@@ -8,6 +8,7 @@ import { Avatar, Badge, Button, Card, ConfirmModal, Menu, Modal, Select, Textare
 import { aiMemoToMarkdown, buildAiMemoInputs, checkGrounding, type Grounding } from '../logic/aiMemo';
 import { simulate } from '../logic/choiceModel';
 import { money, num, pct, relChange, relativeTime, shortDate, signedPct } from '../logic/format';
+import { useAuthor } from '../lib/author';
 import { generateMemo } from '../logic/memo';
 import { computeVW, trimOutliers } from '../logic/vanWestendorp';
 import { useBaseline, useStore } from '../store/useStore';
@@ -24,6 +25,7 @@ export function MemoPage() {
   const studies = useStore((s) => s.studies);
   const toast = useStore((s) => s.toast);
   const baseline = useBaseline();
+  const author = useAuthor();
   const navigate = useNavigate();
   const [mode, setMode] = useState<'view' | 'edit'>('view');
   const [shareOpen, setShareOpen] = useState(false);
@@ -107,7 +109,7 @@ export function MemoPage() {
       toast("The memo's scenario or study was deleted, so it can't be regenerated.", 'error');
       return;
     }
-    updateMemo(memo.id, { content: generateMemo({ scenario, baseline, study }), title: `${scenario.name}: pricing recommendation` });
+    updateMemo(memo.id, { content: generateMemo({ scenario, baseline, study, author }), title: `${scenario.name}: pricing recommendation` });
     setGrounding(null);
     setAiError(null);
     setMode('view');
@@ -240,7 +242,7 @@ export function MemoPage() {
               {streaming && <span className="text-[12px] text-brand-700">Writing…</span>}
             </div>
             <div className="mt-3 flex items-center gap-2 text-[12.5px] text-muted">
-              <Avatar name={memo.author} size={22} /> {memo.author}
+              <Avatar name={memo.author || 'You'} size={22} /> {memo.author || 'You'}
             </div>
             <div className="mt-2 text-[12px] text-faint">
               Created {shortDate(memo.createdAt)} · edited {relativeTime(memo.updatedAt)}

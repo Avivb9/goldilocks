@@ -3,15 +3,15 @@ import { createJSONStorage, persist, type StateStorage } from 'zustand/middlewar
 import {
   DEFAULT_ASSUMPTIONS,
   DEFAULT_TIERS,
-  seedMembers,
   seedMemos,
   seedNotifications,
   seedScenarios,
   seedStudies,
   type AppNotification,
-  type Member,
 } from '../data/seed';
+import { acceptsResponses } from '../logic/sample';
 import { uid } from '../logic/format';
+import { repairWorkspace } from './repair';
 import type {
   Assumptions,
   BillingPeriod,
@@ -37,10 +37,6 @@ export interface Settings {
   notifications: {
     milestones: boolean;
     completed: boolean;
-    memoViews: boolean;
-    digest: boolean;
-    email: boolean;
-    inApp: boolean;
   };
 }
 
@@ -56,7 +52,6 @@ interface State {
   scenarios: Scenario[];
   memos: Memo[];
   notifications: AppNotification[];
-  members: Member[];
   settings: Settings;
   lab: LabState;
   compareIds: string[];
@@ -73,7 +68,8 @@ interface State {
   updateStudy: (id: string, patch: Partial<Study>) => void;
   deleteStudy: (id: string) => void;
   duplicateStudy: (id: string) => string | null;
-  addResponses: (id: string, responses: VWResponse[]) => void;
+  /** Returns false, and changes nothing, when simulated and real answers would mix. */
+  addResponses: (id: string, responses: VWResponse[]) => boolean;
   completeStudy: (id: string) => void;
 
   // lab
@@ -107,9 +103,6 @@ interface State {
   dismissToast: (id: string) => void;
 
   // workspace
-  inviteMember: (m: Pick<Member, 'name' | 'email' | 'role'>) => void;
-  updateMember: (id: string, patch: Partial<Member>) => void;
-  removeMember: (id: string) => void;
   updateSettings: <K extends keyof Settings>(key: K, patch: Partial<Settings[K]>) => void;
   resetSampleData: () => void;
 
@@ -153,7 +146,6 @@ function initialData() {
     scenarios,
     memos: seedMemos(studies, scenarios, now),
     notifications: seedNotifications(now),
-    members: seedMembers(now),
     lab: {
       tiers: cloneTiers(DEFAULT_TIERS),
       assumptions: { ...DEFAULT_ASSUMPTIONS, mix: { ...DEFAULT_ASSUMPTIONS.mix } },
@@ -165,9 +157,9 @@ function initialData() {
 }
 
 const defaultSettings: Settings = {
-  profile: { name: 'Aviv Braun', title: 'Product Marketing', email: 'aviv@tidepool.io', timezone: 'Asia/Jerusalem' },
+  profile: { name: '', title: '', email: '', timezone: '' },
   defaults: { currency: 'USD', billing: 'monthly', targetResponses: 200, trimOutliers: true },
-  notifications: { milestones: true, completed: true, memoViews: true, digest: false, email: true, inApp: true },
+  notifications: { milestones: true, completed: true },
 };
 
 export const useStore = create<State>()(
@@ -203,19 +195,25 @@ export const useStore = create<State>()(
           updatedAt: now,
           launchedAt: undefined,
           completedAt: undefined,
-          owner: 'Aviv Braun',
+          owner: get().settings.profile.name,
+          sample: false,
+          live: false,
         };
         set((st) => ({ studies: [copy, ...st.studies] }));
         return nid;
       },
-      addResponses: (id, responses) =>
+      addResponses: (id, responses) => {
+        const study = get().studies.find((s) => s.id === id);
+        if (!study || !acceptsResponses(study, responses)) return false;
         set((st) => ({
           studies: st.studies.map((s) =>
             s.id === id
               ? { ...s, responses: [...s.responses, ...responses], updatedAt: new Date().toISOString() }
               : s,
           ),
-        })),
+        }));
+        return true;
+      },
       completeStudy: (id) =>
         set((st) => ({
           studies: st.studies.map((s) =>
@@ -349,19 +347,22 @@ export const useStore = create<State>()(
       },
       dismissToast: (id) => set((st) => ({ toasts: st.toasts.filter((t) => t.id !== id) })),
 
-      inviteMember: (m) =>
-        set((st) => ({
-          members: [
-            ...st.members,
-            { ...m, id: uid('m'), title: '—', status: 'Invited', lastActive: new Date().toISOString() },
-          ],
-        })),
-      updateMember: (id, patch) =>
-        set((st) => ({ members: st.members.map((m) => (m.id === id ? { ...m, ...patch } : m)) })),
-      removeMember: (id) => set((st) => ({ members: st.members.filter((m) => m.id !== id) })),
       updateSettings: (key, patch) =>
         set((st) => ({ settings: { ...st.settings, [key]: { ...st.settings[key], ...patch } } })),
-      resetSampleData: () => set({ ...initialData(), settings: defaultSettings }),
+      resetSampleData: () =>
+        set((st) => {
+          const fresh = initialData();
+          const own = <T extends { id: string }>(mine: T[], samples: T[]) => mine.filter((x) => !samples.some((y) => y.id === x.id));
+          const ownStudies = st.studies.filter((s) => !s.sample);
+          const ownScenarios = own(st.scenarios, fresh.scenarios);
+          const ownBaseline = ownScenarios.some((s) => s.isBaseline);
+          return {
+            studies: [...ownStudies, ...own(fresh.studies, ownStudies)],
+            scenarios: [...fresh.scenarios.map((s) => (ownBaseline ? { ...s, isBaseline: false } : s)), ...ownScenarios],
+            memos: [...own(st.memos, fresh.memos), ...fresh.memos],
+            notifications: [...own(st.notifications, fresh.notifications), ...fresh.notifications],
+          };
+        }),
 
       setPaletteOpen: (v) => set({ paletteOpen: v }),
       setIntroOpen: (v) => set({ introOpen: v }),
@@ -376,11 +377,13 @@ export const useStore = create<State>()(
         scenarios: s.scenarios,
         memos: s.memos,
         notifications: s.notifications,
-        members: s.members,
         settings: s.settings,
         lab: s.lab,
         compareIds: s.compareIds,
       }),
+      // Runs on every load, including when a cloud copy arrives. The version stays at 1 on purpose:
+      // a bump would make any older open tab discard the saved workspace and overwrite it.
+      merge: (saved, current) => ({ ...current, ...repairWorkspace(saved as Partial<State> | undefined) }),
     },
   ),
 );

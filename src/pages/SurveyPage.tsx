@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { LogoMark } from '../components/Logo';
 import { Button, FieldError, Input } from '../components/ui';
+import { SAMPLE_COMPANY } from '../data/seed';
 import { currencySymbol, uid } from '../logic/format';
 import type { Segment, SurveyQuestions } from '../logic/types';
 import { useStore } from '../store/useStore';
@@ -56,7 +57,7 @@ export function SurveyPage() {
   const study = remote
     ? { id: '', product: remote.product, currency: remote.currency, billing: remote.billing, questions: remote.questions, status: remote.status }
     : local;
-  const brand = remote ? remote.brand : local ? 'Tidepool' : undefined;
+  const brand = remote ? remote.brand : local ? (local.sample ? SAMPLE_COMPANY : 'Pricing survey') : undefined;
 
   if (remote === undefined && !local) {
     return (
@@ -128,7 +129,8 @@ export function SurveyPage() {
       }
       return;
     }
-    addResponses(local!.id, [{ id: `${local!.id}-${uid('w')}`, ...answer, submittedAt: new Date().toISOString(), source: 'link' }]);
+    // A sample survey is only for looking: its study holds simulated answers.
+    if (!local!.sample) addResponses(local!.id, [{ id: `${local!.id}-${uid('w')}`, ...answer, submittedAt: new Date().toISOString(), source: 'link' }]);
     setDone(true);
   };
 
@@ -138,10 +140,10 @@ export function SurveyPage() {
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="rounded-[12px] border border-line bg-surface p-8 text-center shadow-card">
           <CheckCircle2 className="mx-auto text-brand-600" size={30} />
           <h1 className="mt-3 font-display text-[24px]">Thank you</h1>
-          <p className="mt-1 text-[14px] text-muted">Your answers were recorded. They help us price {product} fairly.</p>
+          <p className="mt-1 text-[14px] text-muted">{!remote && local?.sample ? "This is a sample survey, so your answers weren't saved." : `Your answers were recorded. They help us price ${product} fairly.`}</p>
           {!remote && (
             <Link to={`/studies/${local!.id}/fielding`} className="mt-5 inline-block text-[13px] font-medium text-brand-700">
-              Study owner? See it arrive in Goldilocks →
+              {local!.sample ? 'Back to the sample study →' : 'Study owner? See it arrive in Goldilocks →'}
             </Link>
           )}
         </motion.div>
@@ -153,6 +155,7 @@ export function SurveyPage() {
     <Shell brand={brand}>
       <div className="rounded-[12px] border border-line bg-surface p-7 shadow-card">
         <div className="text-[11px] font-semibold tracking-wide text-brand-700 uppercase">Pricing survey · about 1 minute</div>
+        {!remote && local?.sample && <p className="mt-2 text-[13px] text-muted">This is a sample survey. Your answers won't be saved.</p>}
         <h1 className="mt-2 font-display text-[26px] leading-tight">What would you pay for {product}?</h1>
         <p className="mt-2 text-[14px] leading-relaxed text-muted">
           Four quick questions. There are no right answers; we want your honest sense of value. Prices are {study.billing === 'monthly' ? 'per month' : 'per year'} in {study.currency}.

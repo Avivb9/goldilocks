@@ -10,7 +10,6 @@ import {
   GitCompareArrows,
   Keyboard,
   LogOut,
-  Plus,
   Search,
   Settings,
   SlidersHorizontal,
@@ -18,7 +17,6 @@ import {
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { WORKSPACE } from '../data/seed';
 import { planById } from '../data/pricing';
 import { planSummary, signOut as cloudSignOut, useCloud } from '../lib/cloud';
 import { num, relativeTime } from '../logic/format';
@@ -27,7 +25,7 @@ import { useStore } from '../store/useStore';
 import { CommandPalette } from './CommandPalette';
 import { Logo, LogoMark } from './Logo';
 import { Toaster } from './Toaster';
-import { Avatar, Button, ConfirmModal, Kbd, Menu, Modal } from './ui';
+import { Avatar, ConfirmModal, Kbd, Menu, Modal } from './ui';
 import { useFieldingEngine } from './useFieldingEngine';
 import { useLiveResponses } from '../lib/surveys';
 
@@ -211,9 +209,8 @@ function MobileNav() {
 function WorkspaceSwitcher() {
   const navigate = useNavigate();
   const toast = useStore((s) => s.toast);
-  const [createOpen, setCreateOpen] = useState(false);
   const account = useCloud((s) => s.account);
-  const wsName = account ? account.company || `${account.name.split(' ')[0]}’s workspace` : WORKSPACE.name;
+  const wsName = account ? account.company || `${account.name.split(' ')[0]}’s workspace` : 'Sample workspace';
   const wsPlan = account ? (planById(account.effective)?.name ?? 'Free') : 'Sample';
   return (
     <>
@@ -237,30 +234,7 @@ function WorkspaceSwitcher() {
           { label: wsName, icon: <Check size={14} className="text-brand-700" />, hint: 'Current', onSelect: () => toast(`You are already in ${wsName}`, 'info') },
           'divider',
           { label: 'Workspace settings', icon: <Settings size={14} />, onSelect: () => navigate('/settings/workspace') },
-          { label: 'Create workspace', icon: <Plus size={14} />, onSelect: () => setCreateOpen(true) },
         ]}
-      />
-      <Modal
-        open={createOpen}
-        onClose={() => setCreateOpen(false)}
-        title="Create a workspace"
-        description="Additional workspaces come with the Business plan. Every other plan covers one workspace."
-        footer={
-          <>
-            <Button variant="ghost" onClick={() => setCreateOpen(false)}>
-              Not now
-            </Button>
-            <Button
-              variant="primary"
-              onClick={() => {
-                setCreateOpen(false);
-                navigate('/settings/billing');
-              }}
-            >
-              Compare plans
-            </Button>
-          </>
-        }
       />
     </>
   );
@@ -351,7 +325,7 @@ function UserMenu() {
   const session = useCloud((s) => s.session);
   const account = useCloud((s) => s.account);
   const [signOut, setSignOut] = useState(false);
-  const name = account?.name || profile.name;
+  const name = account?.name || profile.name || 'Guest';
   const email = session?.user.email ?? 'Sample workspace, not signed in';
   return (
     <>

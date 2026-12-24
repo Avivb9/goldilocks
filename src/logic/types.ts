@@ -48,10 +48,12 @@ export interface Study {
   targetResponses: number;
   questions: SurveyQuestions;
   responses: VWResponse[];
-  /** Reference price (median perceived value) per segment, drives the incoming panel. */
+  /** Reference price (median perceived value) per segment. Only used to simulate answers for sample studies. */
   anchors: Record<Segment, number>;
-  /** Published to a real survey link; responses come from people, not the sample panel. */
+  /** Published to a real survey link; responses come from people. */
   live?: boolean;
+  /** Ships with the app. Its answers are simulated and never mix with real ones. */
+  sample?: boolean;
 }
 
 export type FeatureId =
