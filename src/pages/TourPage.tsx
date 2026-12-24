@@ -16,7 +16,7 @@ function TourChart() {
   const reduce = useReducedMotion();
   const draw = (delay: number) => (reduce ? { initial: false as const } : { initial: { pathLength: 0 }, animate: { pathLength: 1 }, transition: { delay, duration: 1.1, ease: EASE } });
   return (
-    <svg viewBox="0 0 420 260" className="h-auto w-full" role="img" aria-label="Two price curves cross. Too cheap falls as price rises, too expensive climbs, and the band between them is just right.">
+    <svg viewBox="0 0 420 260" className="h-auto w-full" role="img" aria-label="Two price curves cross. Too cheap falls as price rises, too expensive climbs, and the band between them is the accepted range.">
       {[50, 100, 150, 200].map((y) => (
         <line key={y} x1="20" x2="400" y1={y} y2={y} stroke="var(--color-line)" />
       ))}
@@ -38,7 +38,7 @@ function TourChart() {
         <circle cx="214" cy="160" r="7" fill="var(--color-brand-900)" stroke="white" strokeWidth="3" />
         <rect x="160" y="100" width="108" height="30" rx="2" fill="var(--color-brand-900)" />
         <text x="214" y="120" textAnchor="middle" fontSize="14" fill="var(--color-gilt-bright)" fontFamily="Bricolage Grotesque Variable, sans-serif">
-          Just right
+          Accepted
         </text>
       </motion.g>
       <text x="24" y="22" fontSize="12" fill="var(--color-gilt-deep)" fontFamily="Albert Sans Variable, system-ui, sans-serif" fontWeight="600">
@@ -131,12 +131,6 @@ export function TourPage() {
           </div>
         </motion.section>
 
-        <motion.p variants={item} className="mt-12 text-center text-[13.5px] text-muted">
-          {intro.footer.prefix} ·{' '}
-          <a href={`${intro.footer.url}/?utm_source=goldilocks&utm_medium=product&utm_content=tour`} target="_blank" rel="noreferrer" className="font-medium text-brand-800 underline-offset-2 hover:underline">
-            {intro.footer.linkLabel}
-          </a>
-        </motion.p>
       </motion.main>
 
       <div className="sticky bottom-0 z-30 border-t border-line bg-surface/95 backdrop-blur">

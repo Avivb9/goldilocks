@@ -1,5 +1,8 @@
 import type { Segment, VWResponse } from './types';
 
+/** Below this many answers Goldilocks shows the curves but recommends nothing. */
+export const MIN_ANSWERS = 50;
+
 export interface VWPoint {
   price: number;
   tooCheap: number;

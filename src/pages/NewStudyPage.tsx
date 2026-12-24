@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowLeft, ArrowRight, Check, Eye, Link2, RotateCcw, Rocket, Save, Users } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Eye, Link2, RotateCcw, Rocket, Save, Users, FileUp } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Button, Card, FieldError, Input, Label, PageHeader, Select, Slider, Textarea } from '../components/ui';
@@ -17,6 +17,8 @@ import {
   type SurveyQuestions,
 } from '../logic/types';
 import { useStore } from '../store/useStore';
+import { ImportCsvModal } from '../components/study';
+import { MIN_ANSWERS } from '../logic/vanWestendorp';
 import { useAuthor } from '../lib/author';
 import { useCloud } from '../lib/cloud';
 import { ACTIVE_STUDY_LIMIT, publishStudy } from '../lib/surveys';
@@ -112,7 +114,7 @@ export function NewStudyPage() {
     if (!d.name.trim()) e.name = 'Give the study a name.';
     else if (d.name.trim().length < 3) e.name = 'Use at least 3 characters.';
     if (!d.product.trim()) e.product = 'Name the product or plan respondents will price.';
-    if (d.target < 50 || d.target > 500) e.target = 'Target between 50 and 500 responses.';
+    if (d.target < MIN_ANSWERS || d.target > MAX_TARGET) e.target = `Set a target between ${MIN_ANSWERS} and ${num(MAX_TARGET)} answers.`;
     QKEYS.forEach((k) => {
       if (d.questions[k].trim().length < 12) e[k] = 'Write a complete question.';
     });
@@ -220,6 +222,26 @@ export function NewStudyPage() {
     } finally {
       setLaunching(false);
     }
+  };
+
+  const [importId, setImportId] = useState<string | null>(null);
+  const importInto = useStore((s) => s.studies.find((x) => x.id === importId));
+  const startImport = () => {
+    const firstBad = stepValid.findIndex((v) => !v);
+    if (firstBad >= 0) {
+      setTouched(true);
+      setStep(firstBad);
+      return;
+    }
+    // Like launching, importing into a sample starts a project of your own from its questions.
+    const own = existing && !existing.sample ? existing : undefined;
+    const s = toStudy('draft', own ?? null);
+    if (own) updateStudy(own.id, s);
+    else {
+      addStudy(s);
+      navigate(`/studies/new?draft=${s.id}&step=3`, { replace: true });
+    }
+    setImportId(s.id);
   };
 
   const sym = currencySymbol(d.currency);
@@ -343,7 +365,7 @@ export function NewStudyPage() {
                 </div>
               </div>
               <div>
-                <Label htmlFor="target" hint="50–500">
+                <Label htmlFor="target" hint={`${MIN_ANSWERS} to ${num(MAX_TARGET)}`}>
                   Target responses
                 </Label>
                 <Input
@@ -352,12 +374,12 @@ export function NewStudyPage() {
                   min={50}
                   max={500}
                   value={d.target}
-                  invalid={!!err('target') || d.target < 50 || d.target > 500}
+                  invalid={!!errors.target}
                   onChange={(e) => setD({ ...d, target: Number(e.target.value) })}
                 />
-                <FieldError>{err('target') ?? (d.target < 50 || d.target > 500 ? errors.target : undefined)}</FieldError>
+                <FieldError>{errors.target}</FieldError>
                 <div className="mt-2">
-                  <Slider label="Target responses" min={50} max={500} step={10} value={Math.max(50, Math.min(500, d.target))} onChange={(v) => setD({ ...d, target: v })} />
+                  <Slider label="Target answers" min={MIN_ANSWERS} max={500} step={10} value={Math.max(50, Math.min(500, d.target))} onChange={(v) => setD({ ...d, target: v })} />
                 </div>
                 <div className="mt-5 rounded-[18px] bg-sunken p-4 text-[13px] text-ink-2">
                   <div className="flex items-center gap-2 font-medium">
@@ -366,7 +388,7 @@ export function NewStudyPage() {
                   <p className="mt-1.5 leading-relaxed text-muted">
                     Each percentage on the chart is accurate to about ±{(98 / Math.sqrt(Math.max(1, d.target))).toFixed(0)} points. The smallest segment ({SEGMENT_LABEL[SEGMENTS.reduce((a, b) => (d.mix[a] < d.mix[b] ? a : b))]}) gets{' '}
                     {num(Math.round((d.target * Math.min(d.mix.smb, d.mix.mid, d.mix.ent)) / 100))} responses
-                    {Math.round((d.target * Math.min(d.mix.smb, d.mix.mid, d.mix.ent)) / 100) < 30 ? ', which is thin for a segment-level read.' : ', enough for a segment-level read.'}
+                    {Math.round((d.target * Math.min(d.mix.smb, d.mix.mid, d.mix.ent)) / 100) < MIN_ANSWERS ? `, below the ${MIN_ANSWERS} we need to recommend a price for it.` : ', enough for a recommendation of its own.'}
                   </p>
                 </div>
               </div>
@@ -408,8 +430,8 @@ export function NewStudyPage() {
                   <div className="text-[15px] font-semibold">Ready to {isLive ? 'save' : 'launch'}</div>
                   <p className="mt-1 text-[13px] text-muted">
                     {isLive
-                      ? 'Changes apply to new respondents. Responses already collected are kept.'
-                      : "Launching creates a shareable survey link and opens the fielding view. You'll get a notification when the study reaches its target."}
+                      ? 'Changes apply to new answers. Answers you already have are kept.'
+                      : "You get a survey link to send to your buyers. The survey closes by itself when it reaches your target."}
                   </p>
                   <dl className="mt-5 divide-y divide-line rounded-[18px] border border-line text-[13px]">
                     {[
@@ -436,12 +458,17 @@ export function NewStudyPage() {
                       {window.location.origin}/s/{existing?.slug ?? `${slugify(d.name || 'study')}-xxxx`}
                     </div>
                     <p className="mt-3 text-[12.5px] leading-relaxed text-muted">
-                      Send it to your buyers. If you already have answers, save the draft and import them as a CSV.
+                      {isLive ? 'Anyone with the link can answer.' : 'Send it to your buyers. Already have their answers? Import a CSV and skip the link.'}
                     </p>
                   </div>
                   <Button variant="primary" size="lg" className="mt-5" icon={isLive ? <Save size={17} /> : <Rocket size={17} />} disabled={launching} onClick={launch}>
                     {isLive ? 'Save changes' : launching ? 'Publishing…' : account ? 'Launch study' : 'Save and get a live link'}
                   </Button>
+                  {!isLive && (
+                    <Button className="mt-2" icon={<FileUp size={15} />} disabled={launching} onClick={startImport}>
+                      Import a CSV instead
+                    </Button>
+                  )}
                 </div>
               </div>
             </Card>
@@ -458,9 +485,13 @@ export function NewStudyPage() {
           </Button>
         )}
       </div>
+      {importInto && <ImportCsvModal study={importInto} open onClose={() => setImportId(null)} />}
     </div>
   );
 }
+
+/** The largest answer limit of any plan. The plan's own limit still applies when the survey is published. */
+const MAX_TARGET = 5000;
 
 function RespondentPreview({ d, sym }: { d: Draft; sym: string }) {
   const empty = { tooCheap: '', cheap: '', expensive: '', tooExpensive: '' };

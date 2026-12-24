@@ -7,6 +7,7 @@ export function NotFoundPage({ what }: { what?: string }) {
   return (
     <Card className="mx-auto mt-10 max-w-xl">
       <EmptyState
+        as="h1"
         icon={<Compass size={20} />}
         title={what ? `We couldn't find that ${what}` : "This page doesn't exist"}
         body={what ? `It may have been deleted or the link is out of date.` : 'Check the address, or head back to your studies.'}

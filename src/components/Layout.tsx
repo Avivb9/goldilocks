@@ -41,6 +41,11 @@ const NAV = [
 function useGuideProgress() {
   const { pathname } = useLocation();
   const complete = useOnboarding((s) => s.complete);
+  const studyName = useStore((s) => s.studies.find((x) => x.id === pathname.split('/')[2])?.name);
+  useEffect(() => {
+    const section = NAV.find((n) => n.match(pathname))?.label ?? (pathname.startsWith('/help') ? 'Help' : 'Page not found');
+    document.title = `${pathname === '/studies/new' ? 'New study' : (studyName ?? section)} | Goldilocks`;
+  }, [pathname, studyName]);
   useEffect(() => {
     if (/^\/studies\/[^/]+\/analysis/.test(pathname)) complete('estimate');
     if (pathname.startsWith('/lab')) complete('lab');
@@ -170,14 +175,14 @@ function Sidebar() {
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#9cc6e6] opacity-60" />
                 <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[#9cc6e6]" />
               </span>
-              Fielding now
+              {fielding[0].sample ? 'Sample survey' : 'Collecting answers'}
             </div>
             <div className="mt-1 truncate text-[13px] font-medium text-white">{fielding[0].name}</div>
             <div className="mt-2 h-1 overflow-hidden rounded-[1px] bg-white/10">
               <div className="h-full bg-gilt" style={{ width: `${Math.min(100, (fielding[0].responses.length / fielding[0].targetResponses) * 100)}%` }} />
             </div>
             <div className="mt-1.5 text-[11.5px] text-brand-200 tabular">
-              {num(fielding[0].responses.length)} of {num(fielding[0].targetResponses)} responses
+              {num(fielding[0].responses.length)} of {num(fielding[0].targetResponses)} {fielding[0].sample ? 'simulated answers' : 'answers'}
             </div>
           </NavLink>
         ) : null}
@@ -283,6 +288,7 @@ function Notifications() {
             </button>
           </div>
           <div className="max-h-[380px] overflow-y-auto scrollbar-thin">
+            {notifications.length === 0 && <p className="px-4 py-6 text-center text-[13px] text-muted">Nothing yet. You will see a note here when a study gets answers or reaches its target.</p>}
             {notifications.map((n) => (
               <button
                 key={n.id}
@@ -351,7 +357,7 @@ function UserMenu() {
           { label: 'Plan and billing', icon: <Settings size={14} />, onSelect: () => navigate('/settings/billing') },
           { label: 'Keyboard shortcuts', icon: <Keyboard size={14} />, hint: '?', onSelect: () => setShortcutsOpen(true) },
           'divider',
-          { label: 'About Goldilocks', icon: <BookOpen size={14} />, onSelect: () => setIntroOpen(true) },
+          { label: 'Show the welcome', icon: <BookOpen size={14} />, onSelect: () => setIntroOpen(true) },
           { label: 'Help & methodology', icon: <CircleHelp size={14} />, onSelect: () => navigate('/help') },
           'divider',
           session

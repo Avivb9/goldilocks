@@ -9,7 +9,7 @@ const RATE_LIMIT = 10; // requests per IP per hour
 const WINDOW_MS = 60 * 60 * 1000;
 
 // Per-instance only; a serverless deployment may run several. Enough to keep a
-// public demo from being hammered, not a substitute for a real rate limiter.
+// public endpoint from being hammered, not a substitute for a real rate limiter.
 const hits = new Map();
 
 function rateLimit(ip) {
@@ -99,6 +99,8 @@ async function planCheck(req) {
 }
 
 export default async function handler(req, res) {
+  // Lets the app show the AI option only where it works.
+  if (req.method === 'GET') return res.status(200).json({ available: !!process.env.ANTHROPIC_API_KEY });
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST');
     return res.status(405).json({ error: 'Use POST.' });

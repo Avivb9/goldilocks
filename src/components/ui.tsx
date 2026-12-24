@@ -580,19 +580,22 @@ export function EmptyState({
   body,
   action,
   className,
+  as: Heading = 'h3',
 }: {
   icon: ReactNode;
   title: string;
   body: ReactNode;
   action?: ReactNode;
   className?: string;
+  /** Use h1 when this is the whole page. */
+  as?: 'h1' | 'h3';
 }) {
   return (
     <div className={clsx('flex flex-col items-center justify-center px-6 py-14 text-center', className)}>
       <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-full bg-gilt-wash text-gilt-deep ring-1 ring-[#ecd9a6]">
         {icon}
       </div>
-      <h3 className="font-display text-[22px] leading-tight text-ink">{title}</h3>
+      <Heading className="font-display text-[22px] leading-tight text-ink">{title}</Heading>
       <p className="mt-1 max-w-sm text-[13px] leading-relaxed text-muted">{body}</p>
       {action && <div className="mt-5">{action}</div>}
     </div>

@@ -40,7 +40,7 @@ export function useFieldingEngine() {
           if (prefs.completed) {
             st.notify({
               title: `${s.name} reached ${s.targetResponses} responses`,
-              body: 'Fielding closed. Analysis is ready.',
+              body: 'Sample survey closed. The result is ready.',
               href: `/studies/${s.id}/analysis`,
               kind: 'study',
             });

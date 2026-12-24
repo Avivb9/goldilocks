@@ -19,7 +19,7 @@ export function AuthShell({ title, children, aside }: { title: string; children:
         <div className="my-auto max-w-[40ch]">
           {aside ?? (
             <>
-              <p className="font-display text-[44px] font-extrabold leading-[1.02] tracking-[-0.02em]">Your porridge stays warm.</p>
+              <p className="font-display text-[44px] font-extrabold leading-[1.02] tracking-[-0.02em]">Pick up where you left off.</p>
               <p className="mt-4 text-[16px] leading-relaxed text-ink-2">Your studies, scenarios and memos follow your account to any browser.</p>
             </>
           )}

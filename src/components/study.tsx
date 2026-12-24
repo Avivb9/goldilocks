@@ -10,8 +10,8 @@ import { useStore } from '../store/useStore';
 import { Badge, Button, Label, Modal, Select, Textarea } from './ui';
 
 export function StatusBadge({ status }: { status: StudyStatus }) {
-  if (status === 'completed') return <Badge tone="green" dot>Analysis ready</Badge>;
-  if (status === 'fielding') return <Badge tone="amber" dot pulse>Fielding</Badge>;
+  if (status === 'completed') return <Badge tone="green" dot>Closed</Badge>;
+  if (status === 'fielding') return <Badge tone="amber" dot pulse>Collecting</Badge>;
   return <Badge tone="gray" dot>Draft</Badge>;
 }
 
@@ -22,8 +22,8 @@ export function studyHref(s: Study): string {
 
 export function StudyTabs({ study }: { study: Study }) {
   const tabs = [
-    { to: `/studies/${study.id}/analysis`, label: 'Analysis' },
-    { to: `/studies/${study.id}/fielding`, label: study.status === 'fielding' ? 'Fielding' : 'Responses & fielding' },
+    { to: `/studies/${study.id}/analysis`, label: 'Result' },
+    { to: `/studies/${study.id}/fielding`, label: study.status === 'fielding' ? 'Collecting answers' : 'Answers' },
   ];
   return (
     <div className="mb-6 flex gap-5 border-b border-line">
@@ -86,9 +86,14 @@ export function ImportCsvModal({ study, open, onClose }: { study: Study; open: b
       toast(SAMPLE_IMPORT_BLOCKED, 'error');
       return;
     }
-    if (study.status === 'draft') updateStudy(study.id, { status: 'fielding', launchedAt: new Date().toISOString() });
-    toast(`Imported ${num(result.valid.length)} responses into ${study.name}`);
+    toast(`Imported ${num(result.valid.length)} answers into ${study.name}`);
     close();
+    // Imported answers need no survey link, so a draft goes straight to its result.
+    if (study.status === 'draft') {
+      const now = new Date().toISOString();
+      updateStudy(study.id, { status: 'completed', completedAt: now });
+      navigate(`/studies/${study.id}/analysis`);
+    }
   };
 
   if (study.sample) {
@@ -116,7 +121,7 @@ export function ImportCsvModal({ study, open, onClose }: { study: Study; open: b
         }
       >
         <p className="text-[13.5px] leading-relaxed text-ink-2">
-          Name the plan you are pricing and save the draft. Then open Import answers in that project. Your answers and the simulated ones never mix.
+          Name the plan you are pricing, then choose Import a CSV on the last step. Your answers and the simulated ones never mix.
         </p>
       </Modal>
     );
@@ -127,7 +132,7 @@ export function ImportCsvModal({ study, open, onClose }: { study: Study; open: b
       open={open}
       onClose={close}
       width="max-w-2xl"
-      title="Import responses (CSV)"
+      title="Import answers (CSV)"
       description={
         <>
           Columns <code className="rounded bg-sunken px-1 text-ink-2">tooCheap</code>, <code className="rounded bg-sunken px-1 text-ink-2">cheap</code>,{' '}

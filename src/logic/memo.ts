@@ -107,10 +107,10 @@ export function generateMemo(inputs: MemoInputs): string {
     );
   if (!inRange && vw.pmc !== null && vw.pme !== null)
     risks.push(
-      `**Outside the acceptable range.** ${focusTier.name} at ${money(focusTier.price)} sits outside the ${rangeTxt} range respondents found acceptable. Mitigation: lead with the new value in-product before the price appears, and test before a full rollout.`,
+      `**Outside the accepted range.** ${focusTier.name} at ${money(focusTier.price)} sits outside the ${rangeTxt} range people accepted in the survey. Mitigation: lead with the new value in-product before the price appears, and test before a full rollout.`,
     );
   risks.push(
-    `**Model risk.** The market model is calibrated on ${num(vw.n)} survey responses and a synthetic prospect base; stated willingness to pay usually runs high. Mitigation: the A/B test below is the decision gate, not this memo.`,
+    `**Model risk.** The revenue figures come from a simulated market of example buyers, not from the ${num(vw.n)} people who answered the survey. What people say they would pay also tends to run high. Mitigation: the A/B test below is the decision gate, not this memo.`,
   );
   if (r.leftOnTable.share > 0.3)
     risks.push(
@@ -122,7 +122,7 @@ export function generateMemo(inputs: MemoInputs): string {
 
   return `# ${scenario.name}: pricing recommendation
 
-_${inputs.author ? `Prepared by ${inputs.author} · ` : ''}${shortDate(date.toISOString())} · Sources: "${study.name}" (n=${num(vw.n)} after outlier trim) and Packaging lab scenario "${scenario.name}" vs "${baseline.name}"_
+_${inputs.author ? `Prepared by ${inputs.author} · ` : ''}${shortDate(date.toISOString())} · Sources: "${study.name}" (n=${num(vw.n)} after extreme answers were ignored) and Packaging lab scenario "${scenario.name}" vs "${baseline.name}"_
 
 ## TL;DR
 
@@ -136,7 +136,7 @@ Annual billing stays at a ${pct(scenario.assumptions.annualDiscount, 0)} discoun
 
 ## Rationale
 
-1. **Survey range.** Respondents in "${study.name}" found ${rangeTxt} acceptable, with an optimal price point of ${money(vw.opp)} and an indifference point of ${money(vw.ipp)}. ${focusTier.name} at ${money(focusTier.price)} is ${inRange ? 'inside that range' : 'outside that range'}, ${Math.abs(vsIpp) < 0.01 ? 'right at the indifference point' : `${pct(Math.abs(vsIpp), 0)} ${vsIpp > 0 ? 'above' : 'below'} the indifference point`}.
+1. **Survey range.** Respondents in "${study.name}" accepted ${rangeTxt}. The fewest people object at ${money(vw.opp)}, and ${money(vw.ipp)} is the price most see as normal. ${focusTier.name} at ${money(focusTier.price)} is ${inRange ? 'inside that range' : 'outside that range'}, ${Math.abs(vsIpp) < 0.01 ? 'right at the price seen as normal' : `${pct(Math.abs(vsIpp), 0)} ${vsIpp > 0 ? 'above' : 'below'} the price seen as normal`}.
 2. **Revenue.** New MRR per monthly cohort moves from ${money(b.mrr)} to ${money(r.mrr)} (${signedPct(dMrr, 1)}) on ${num(trialsMonth)} trials a month. Paying customers go from ${num(b.customers)} to ${num(r.customers)}.
 3. **Mix.** ${r.tiers.map((t) => `${t.name} ${pct(t.customerShare, 0)} of customers / ${pct(t.mrrShare, 0)} of MRR`).join('; ')}.
 4. **Headroom.** The revenue-maximizing price for ${focusTier.name} in the model is ${money(sweep.optimum.price)}${sweep.optimum.price === focusTier.price ? ', which is where we are recommending it' : ` (${signedPct(relChange(sweep.optimum.mrr, sweep.current.mrr), 1)} MRR vs ${money(focusTier.price)})`}. We are deliberately ${focusTier.price < sweep.optimum.price ? 'staying below it to protect conversion and leave room for a second step' : focusTier.price > sweep.optimum.price ? 'above it because the survey range supports it and it sets up the tier above' : 'taking it'}.

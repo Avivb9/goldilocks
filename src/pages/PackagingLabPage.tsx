@@ -37,7 +37,7 @@ import { priceSweep, simulate } from '../logic/choiceModel';
 import { money, moneyCompact, nicePrice, num, pct, relChange } from '../logic/format';
 import { generateInsights, type Insight } from '../logic/insights';
 import { SEGMENT_LABEL, SEGMENTS, type Segment, type SegmentMix, type Tier } from '../logic/types';
-import { computeVW, trimOutliers } from '../logic/vanWestendorp';
+import { computeVW, trimOutliers, MIN_ANSWERS } from '../logic/vanWestendorp';
 import { useBaseline, useStore } from '../store/useStore';
 
 export const TIER_COLORS = ['#b5c8de', '#d6a73c', '#132e4c'];
@@ -125,7 +125,7 @@ export function PackagingLabPage() {
     <div>
       <PageHeader
         title="Packaging lab"
-        description="Change tier prices, seat limits and features. A synthetic market of 2,000 prospects re-decides what to buy on every change."
+        description="Change plan prices, seat limits and features, and see what 2,000 simulated buyers would do. This is an example market, not your customers."
         actions={
           <>
             <Button icon={<Wand2 size={15} />} onClick={() => setPrefillOpen('pick')}>
@@ -710,7 +710,7 @@ function PrefillModal({ open, onClose }: { open: string | null; onClose: () => v
   const tiers = useStore((s) => s.lab.tiers);
   const setTiers = useStore((s) => s.setTiers);
   const toast = useStore((s) => s.toast);
-  const usable = studies.filter((s) => s.responses.length >= 20);
+  const usable = studies.filter((s) => s.responses.length >= MIN_ANSWERS);
   const [studyId, setStudyId] = useState('');
   useEffect(() => {
     if (!open) return;
@@ -729,7 +729,7 @@ function PrefillModal({ open, onClose }: { open: string | null; onClose: () => v
       open={!!open}
       onClose={onClose}
       title="Prefill tier prices from a study"
-      description="Anchors the middle tier between the optimal and indifference price points, the entry tier below the acceptable range, and the top tier at roughly twice its ceiling."
+      description="Puts the middle plan between the price with the fewest objections and the price seen as normal, the entry plan below the accepted range, and the top plan at about twice its upper end."
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>
@@ -751,7 +751,7 @@ function PrefillModal({ open, onClose }: { open: string | null; onClose: () => v
       }
     >
       {usable.length === 0 ? (
-        <p className="text-[13px] text-muted">No study has 20+ responses yet.</p>
+        <p className="text-[13px] text-muted">No study has {MIN_ANSWERS} answers yet. Prices can be prefilled once one does.</p>
       ) : (
         <div className="space-y-4">
           <div>
@@ -759,7 +759,7 @@ function PrefillModal({ open, onClose }: { open: string | null; onClose: () => v
             <Select id="prefill-study" value={studyId} onChange={(e) => setStudyId(e.target.value)}>
               {usable.map((s) => (
                 <option key={s.id} value={s.id}>
-                  {s.name} ({num(s.responses.length)} responses{s.status === 'fielding' ? ', still fielding' : ''})
+                  {s.name} ({num(s.responses.length)} answers{s.sample ? ', sample data' : ''}{s.status === 'fielding' ? ', still collecting' : ''})
                 </option>
               ))}
             </Select>
@@ -768,13 +768,13 @@ function PrefillModal({ open, onClose }: { open: string | null; onClose: () => v
             <div className="rounded-[18px] bg-sunken p-4 text-[13px]">
               <div className="flex flex-wrap gap-x-5 gap-y-1 text-ink-2 tabular">
                 <span>
-                  Range <b>{money(vw.pmc)}–{money(vw.pme)}</b>
+                  Accepted range <b>{money(vw.pmc)}–{money(vw.pme)}</b>
                 </span>
                 <span>
-                  OPP <b>{money(vw.opp)}</b>
+                  Fewest objections <b>{money(vw.opp)}</b>
                 </span>
                 <span>
-                  IPP <b>{money(vw.ipp)}</b>
+                  Seen as normal <b>{money(vw.ipp)}</b>
                 </span>
               </div>
             </div>

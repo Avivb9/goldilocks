@@ -61,7 +61,7 @@ export function seedStudies(now = Date.now()): Study[] {
     slug: 'tidepool-pro-q3',
     name: 'Pro plan pricing, Q3',
     product: 'Tidepool Pro',
-    description: 'Acceptable monthly price range for the Pro plan ahead of the Q4 packaging refresh.',
+    description: 'Accepted monthly price range for the Pro plan ahead of the Q4 packaging refresh.',
     currency: 'USD',
     billing: 'monthly',
     status: 'completed',

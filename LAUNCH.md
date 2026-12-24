@@ -43,6 +43,6 @@ Accounts live in the shared Supabase project **event-companion** (schema `saas`)
 
 ## Known limits
 
-- Team seats: the Team plan bills per seat, but inviting teammates into one workspace is not built yet. Each person has their own account.
+- Teams: inviting teammates into one workspace is not built yet, so no page or plan mentions it. Each person has their own account.
 - Response caps per study (50 free, 500 Starter, 5,000 Team) are enforced in the database.
 - Trials are 14 days with no card. When a trial ends, the account drops to the free plan.

@@ -57,7 +57,7 @@ export function IntroOverlay() {
             <div className="flex items-center justify-between bg-gilt-bright px-6 py-4 text-ink sm:px-8">
               <div className="flex items-center gap-3">
                 <LogoMark size={30} />
-                <span className="text-[13px] font-semibold text-ink">Sample kitchen · Tidepool</span>
+                <span className="text-[13px] font-semibold text-ink">Sample workspace</span>
               </div>
               <button onClick={close} aria-label="Close welcome" className="press rounded-[10px] p-1.5 text-ink hover:bg-ink/10">
                 <X size={18} />
@@ -66,11 +66,11 @@ export function IntroOverlay() {
 
             <div className="px-6 pt-7 pb-6 sm:px-8">
               <h2 id="welcome-title" className="font-display text-[36px] font-extrabold leading-[1.05] tracking-[-0.02em] text-ink [text-wrap:balance]">
-                {first ? `${first}, the porridge is warm.` : 'The porridge is warm.'}
+                {first ? `Welcome, ${first}.` : 'See how a pricing study works.'}
               </h2>
               <p className="mt-3 max-w-[56ch] text-[15px] leading-relaxed text-muted">
-                Goldilocks takes a pricing question from survey to signed-off memo. We loaded a sample company, Tidepool, with a finished study
-                built on simulated responses, so you can see every step before you run your own. About six minutes.
+                This is a finished study for an invented company, Tidepool. Its answers are simulated. Look through the four steps, or create your
+                own study at any time. Yours stays separate.
               </p>
 
               <ol className="mt-6 grid gap-px overflow-hidden rounded-[20px] border-2 border-line-strong bg-line-strong sm:grid-cols-4">

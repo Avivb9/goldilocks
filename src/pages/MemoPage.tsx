@@ -1,10 +1,10 @@
 import { authHeader } from '../lib/cloud';
 import clsx from 'clsx';
-import { AlertTriangle, ArrowLeft, Check, Copy, Download, Eye, Link2, Pencil, RefreshCw, Share2, ShieldCheck, Sparkles, Trash2 } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Copy, Download, Eye, Pencil, RefreshCw, ShieldCheck, Sparkles, Trash2 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Markdown, useStreamingText } from '../components/text';
-import { Avatar, Badge, Button, Card, ConfirmModal, Menu, Modal, Select, Textarea } from '../components/ui';
+import { Avatar, Badge, Button, Card, ConfirmModal, Menu, Textarea } from '../components/ui';
 import { aiMemoToMarkdown, buildAiMemoInputs, checkGrounding, type Grounding } from '../logic/aiMemo';
 import { simulate } from '../logic/choiceModel';
 import { money, num, pct, relChange, relativeTime, shortDate, signedPct } from '../logic/format';
@@ -28,7 +28,6 @@ export function MemoPage() {
   const author = useAuthor();
   const navigate = useNavigate();
   const [mode, setMode] = useState<'view' | 'edit'>('view');
-  const [shareOpen, setShareOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [regenOpen, setRegenOpen] = useState(false);
   const [streamKey, setStreamKey] = useState(0);
@@ -36,6 +35,18 @@ export function MemoPage() {
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
   const [grounding, setGrounding] = useState<Grounding | null>(null);
+  // The AI writer needs a key on the server. Without one, the button would only fail, so it stays hidden.
+  const [aiAvailable, setAiAvailable] = useState(false);
+  useEffect(() => {
+    let live = true;
+    fetch('/api/memo')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => live && setAiAvailable(d?.available === true))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, []);
 
   const stream = useStreamingText(memo?.content ?? '', { key: `${id}-${streamKey}`, enabled: streaming, delay: 500, cps: 1400 });
   // Only finish once this run has actually started; the previous run's "done" can linger for one render.
@@ -62,14 +73,13 @@ export function MemoPage() {
 
   if (!memo) return <NotFoundPage what="memo" />;
 
-  const shareUrl = `${window.location.origin}/memos/${memo.id}`;
   const copyMd = async () => {
     try {
       await navigator.clipboard.writeText(memo.content);
+      toast('Memo copied as markdown');
     } catch {
-      /* clipboard blocked */
+      toast('Your browser blocked the copy. Open Edit, select the text and copy it from there.', 'error');
     }
-    toast('Memo copied as markdown');
   };
   const generateWithAi = async () => {
     if (!scenario || !study) {
@@ -136,22 +146,19 @@ export function MemoPage() {
               </button>
             ))}
           </div>
-          <Button
+          {aiAvailable && <Button
             icon={<Sparkles size={14} className={aiLoading ? '' : 'text-brand-700'} />}
             onClick={generateWithAi}
             loading={aiLoading}
             disabled={streaming || aiLoading}
           >
             {aiLoading ? 'Writing memo…' : 'Generate AI memo'}
-          </Button>
+          </Button>}
           <Button icon={<Copy size={14} />} onClick={copyMd} disabled={streaming || aiLoading}>
             Copy as markdown
           </Button>
-          <Button icon={<Download size={14} />} disabled={streaming} onClick={() => { setMode('view'); setTimeout(() => window.print(), 60); }}>
+          <Button variant="primary" icon={<Download size={14} />} disabled={streaming} onClick={() => { setMode('view'); setTimeout(() => window.print(), 60); }}>
             Download PDF
-          </Button>
-          <Button variant="primary" icon={<Share2 size={14} />} onClick={() => setShareOpen(true)} disabled={streaming}>
-            Share
           </Button>
           <Menu
             trigger={({ toggle }) => (
@@ -236,12 +243,11 @@ export function MemoPage() {
             </Card>
           )}
           <Card>
-            <div className="text-[12px] font-medium text-muted">Status</div>
-            <div className="mt-2 flex items-center justify-between">
-              {memo.status === 'shared' ? <Badge tone="green">Shared with workspace</Badge> : <Badge tone="gray">Draft</Badge>}
+            <div className="flex items-center justify-between">
+              <span className="text-[12px] font-medium text-muted">Written by</span>
               {streaming && <span className="text-[12px] text-brand-700">Writing…</span>}
             </div>
-            <div className="mt-3 flex items-center gap-2 text-[12.5px] text-muted">
+            <div className="mt-2 flex items-center gap-2 text-[12.5px] text-muted">
               <Avatar name={memo.author || 'You'} size={22} /> {memo.author || 'You'}
             </div>
             <div className="mt-2 text-[12px] text-faint">
@@ -270,11 +276,13 @@ export function MemoPage() {
             )}
             {study ? (
               <Link to={`/studies/${study.id}/analysis`} className="mt-2 block rounded-[10px] border border-line p-3 hover:border-line-strong">
-                <div className="text-[11px] text-faint">Study</div>
+                <div className="flex items-center justify-between text-[11px] text-faint">
+                  Study {study.sample && <Badge tone="gray">Sample data</Badge>}
+                </div>
                 <div className="text-[13px] font-medium text-ink">{study.name}</div>
                 {facts && (
                   <div className="mt-1.5 text-[12px] text-muted tabular">
-                    Range {money(facts.vw.pmc)}–{money(facts.vw.pme)} · n={num(facts.vw.n)}
+                    Accepted range {money(facts.vw.pmc)}–{money(facts.vw.pme)} · {num(facts.vw.n)} answers
                   </div>
                 )}
               </Link>
@@ -285,7 +293,6 @@ export function MemoPage() {
         </aside>
       </div>
 
-      <ShareModal open={shareOpen} onClose={() => setShareOpen(false)} url={shareUrl} shared={memo.status === 'shared'} onShare={() => updateMemo(memo.id, { status: 'shared' })} />
       <ConfirmModal
         open={regenOpen}
         onClose={() => setRegenOpen(false)}
@@ -299,7 +306,7 @@ export function MemoPage() {
         open={deleteOpen}
         onClose={() => setDeleteOpen(false)}
         title="Delete this memo?"
-        description="Anyone with the share link will lose access."
+        description="This can't be undone."
         onConfirm={() => {
           deleteMemo(memo.id);
           toast('Memo deleted');
@@ -307,70 +314,5 @@ export function MemoPage() {
         }}
       />
     </div>
-  );
-}
-
-function ShareModal({ open, onClose, url, shared, onShare }: { open: boolean; onClose: () => void; url: string; shared: boolean; onShare: () => void }) {
-  const toast = useStore((s) => s.toast);
-  const [copied, setCopied] = useState(false);
-  const [access, setAccess] = useState('workspace');
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(url);
-    } catch {
-      /* clipboard blocked */
-    }
-    if (!shared) onShare();
-    setCopied(true);
-    toast('Share link copied');
-    setTimeout(() => setCopied(false), 1600);
-  };
-  return (
-    <Modal
-      open={open}
-      onClose={onClose}
-      title="Share memo"
-      description="People with access can read the memo and its sources. Only editors can change it."
-      footer={
-        <Button variant="primary" onClick={onClose}>
-          Done
-        </Button>
-      }
-    >
-      <div className="space-y-4">
-        <div className="flex gap-2">
-          <div className="flex h-9 min-w-0 flex-1 items-center gap-2 truncate rounded-[10px] border border-line-strong bg-canvas px-3 text-[12.5px] text-ink-2">
-            <Link2 size={14} className="shrink-0 text-faint" /> <span className="truncate">{url}</span>
-          </div>
-          <Button onClick={copy} icon={copied ? <Check size={14} className="text-brand-700" /> : <Copy size={14} />}>
-            {copied ? 'Copied' : 'Copy link'}
-          </Button>
-        </div>
-        <div>
-          <div className="mb-1.5 text-[13px] font-medium text-ink-2">Who can open the link</div>
-          <Select
-            value={access}
-            onChange={(e) => {
-              setAccess(e.target.value);
-              if (!shared) onShare();
-              toast(e.target.value === 'workspace' ? 'Anyone at Tidepool with the link can view' : 'Only people you invite can view', 'info');
-            }}
-          >
-            <option value="workspace">Anyone at Tidepool with the link</option>
-            <option value="invited">Only invited people</option>
-          </Select>
-        </div>
-        {shared ? (
-          <div className="flex -space-x-1.5">
-            {['Maya Chen', 'Daniel Okafor', 'Tom Weller'].map((n) => (
-              <Avatar key={n} name={n} size={26} className="ring-2 ring-surface" />
-            ))}
-            <span className="pl-3 text-[12.5px] leading-[26px] text-muted">Shared with the Tidepool workspace</span>
-          </div>
-        ) : (
-          <p className="text-[12.5px] text-muted">Copying the link shares the memo with the workspace.</p>
-        )}
-      </div>
-    </Modal>
   );
 }

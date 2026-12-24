@@ -9,10 +9,10 @@ const LINKS = [
   { to: '/tour', label: 'Tour' },
   { to: '/#method', label: 'How it works' },
   { to: '/pricing', label: 'Pricing' },
-  { to: '/help', label: 'Methodology' },
+  { to: '/help', label: 'Help' },
 ];
 
-/** The primary call to action: tomato red with a hard ink shadow, like a bowl on the table. */
+/** The primary call to action. */
 export function GiltLink({ to, children, size = 'md', className }: { to: string; children: ReactNode; size?: 'md' | 'lg'; className?: string }) {
   return (
     <Link
@@ -92,7 +92,7 @@ export function SiteFooter() {
         <div>
           <Logo inverse />
           <p className="mt-4 max-w-[36ch] font-serif text-[15px] leading-relaxed text-brand-200">
-            Not too cheap. Not too steep. Price research, packaging models and a memo you can defend.
+            Find the price range your buyers accept, and explain how you got there.
           </p>
         </div>
         <div>
@@ -101,30 +101,28 @@ export function SiteFooter() {
             <li><Link className="hover:text-white" to="/tour">Product tour</Link></li>
             <li><Link className="hover:text-white" to="/#method">How it works</Link></li>
             <li><Link className="hover:text-white" to="/pricing">Pricing</Link></li>
-            <li><Link className="hover:text-white" to="/help">Methodology</Link></li>
+            <li><Link className="hover:text-white" to="/help">Help and method</Link></li>
             <li><Link className="hover:text-white" to="/studies">Open the sample workspace</Link></li>
           </ul>
         </div>
         <div>
-          <div className="text-[13px] font-semibold text-white">Made by</div>
-          <p className="mt-3 text-[14px] leading-relaxed">
-            Designed and built by{' '}
-            <a className="text-gilt-bright underline hover:text-white" href="https://avivbraun.com/?utm_source=goldilocks&utm_medium=product&utm_content=footer" target="_blank" rel="noreferrer">
-              Aviv Braun
-            </a>
-            .
-          </p>
+          <div className="text-[13px] font-semibold text-white">Company</div>
+          <ul className="mt-3 space-y-2 text-[14px]">
+            <li><Link className="hover:text-white" to="/about">About</Link></li>
+            <li><Link className="hover:text-white" to="/changelog">Changelog</Link></li>
+            <li><a className="hover:text-white" href="mailto:hello@avivbraun.com?subject=Goldilocks">Contact</a></li>
+            <li><Link className="hover:text-white" to="/terms">Terms</Link></li>
+            <li><Link className="hover:text-white" to="/privacy">Privacy</Link></li>
+          </ul>
         </div>
       </div>
       <div className="border-t border-white/10">
         <div className="mx-auto flex max-w-[1280px] flex-wrap justify-between gap-2 px-5 py-5 text-[12.5px] text-brand-300 md:px-10">
           <span className="flex flex-wrap gap-x-5 gap-y-1">
             <span>© {new Date().getFullYear()} Goldilocks</span>
-            <Link className="hover:text-white" to="/terms">Terms</Link>
-            <Link className="hover:text-white" to="/privacy">Privacy</Link>
-            <a className="hover:text-white" href="mailto:hello@avivbraun.com">Contact</a>
+            <Link className="hover:text-white" to="/about">Made by Aviv Braun</Link>
           </span>
-          <span>Every number in the sample workspace comes from synthetic data.</span>
+          <span>Every number in the sample workspace is simulated.</span>
         </div>
       </div>
     </footer>

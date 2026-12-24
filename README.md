@@ -1,12 +1,12 @@
 # Goldilocks
 
-**Find the price that's just right.**
+**Know what price your buyers will accept, before you announce it.**
 
 **Live:** https://goldilocks-pricing.vercel.app
 
-Goldilocks is a pricing-research workspace for B2B product marketers. You run Van Westendorp price-sensitivity studies, model packaging and pricing scenarios against a synthetic market, and turn the result into a recommendation memo with an A/B test plan.
+Goldilocks asks your buyers four price questions (the Van Westendorp method) and shows the range they accept. You can then try prices and features on a simulated market, and turn the result into a written recommendation with an A/B test plan.
 
-Designed and built by [Aviv Braun](https://avivbraun.com/?utm_source=github&utm_medium=readme&utm_campaign=goldilocks&utm_content=byline). This is the demo version: it runs entirely in the browser with a sample workspace (Tidepool), example studies and survey responses. Every number is computed client-side, and every sentence the product writes is filled in from those computed numbers.
+The sample workspace shows an invented company, Tidepool, with simulated answers. Real studies need an account and are stored separately from the sample.
 
 ---
 
@@ -46,10 +46,11 @@ Accept the detected settings (framework: Vite, build: `npm run build`, output: `
 
 | Route | What it is |
 |---|---|
-| `/` | Landing page (auction-catalogue design, draggable estimate on Lot 1) |
+| `/` | Landing page. The hero has a draggable price line on the sample study |
+| `/about`, `/changelog` | Who makes it, and what changed |
 | `/pricing` | Plans with a monthly/yearly toggle. Proposed launch prices and the 14-day trial live in `src/data/pricing.ts` (`TRIAL_DAYS`; set `SHOW_PLACEHOLDER_NOTICE` to label prices as provisional). Paid-plan buttons link to `/start?plan=<id>` |
-| `/tour` | The original intro, kept as a public product tour. Copy lives in `src/data/intro.ts` |
-| `/start` | Sign-up; reads `?plan=` and shows the chosen trial, then a first-run welcome sheet and a four-step getting-started guide in the sidebar |
+| `/tour` | Public product tour. Copy lives in `src/data/intro.ts` |
+| `/start` | Sign-up; reads `?plan=` and shows the chosen trial, then a first-run welcome sheet and a four-step guide in the sidebar |
 | `/studies` | The app (studies list); everything else in the app hangs off the sidebar |
 
 Design system: see [`DESIGN.md`](DESIGN.md). Product context: [`PRODUCT.md`](PRODUCT.md).
@@ -58,17 +59,17 @@ Design system: see [`DESIGN.md`](DESIGN.md). Product context: [`PRODUCT.md`](PRO
 
 | Area | What it does |
 | --- | --- |
-| **Intro** | Product overview on every fresh session: what it does, who it's for, how it works and a demo-version note. Dismiss with *Explore the demo*, *Skip* or Esc. Reopen from *About Goldilocks* in the user menu. Copy lives in `src/data/intro.ts`. |
-| **Studies** | Three seeded studies: completed (212 responses), fielding (live counter), draft. |
-| **New study wizard** | Product → Audience (segment mix, 50–500 target) → Survey (editable wording, live respondent preview) → Launch. |
-| **Fielding** | Shareable link (`/s/:slug` is a working survey that records answers), live counter and progress, segment quotas, streaming responses table, completion notification, close-early. |
+| **Welcome** | Shows once inside the app and names the four steps. Reopen from *Show the welcome* in the user menu. |
+| **Studies** | Your studies, plus three labeled sample studies with simulated answers. A sample study can never hold real answers, and a real one can never hold simulated answers (`src/logic/sample.ts`). |
+| **New study wizard** | Product → Audience (segment mix, 50 to 5,000 answers) → Survey (editable wording, live respondent preview) → Launch. |
+| **Collecting answers** | Survey link (`/s/:slug`), live counter, answers by segment, latest answers, close early. Real links need an account. |
 | **CSV import** | Papa Parse, required `tooCheap,cheap,expensive,tooExpensive` plus optional `segment`. Row-level errors (non-numeric, out of order, unknown segment), preview, then import only valid rows. |
-| **Analysis** | Four cumulative curves, PMC / PME / OPP / IPP, shaded acceptable range, segment filter, outlier trim, per-segment table, paginated responses, CSV export and a generated summary. |
+| **Result** | The answer in one sentence, one chart with the accepted range shaded, segment filter, and everything behind it under *Show the method*: four curves, four price points, per-segment table, every answer, CSV export. No price is recommended below 50 answers. |
 | **Packaging lab** | Three editable tiers (price, seat limit, 10 features), feature matrix, market sliders, KPIs vs baseline, tier-mix stacked bar, price sweep with the optimum, generated insights, prefill from a study. |
 | **Scenarios** | Save any number of scenarios, compare up to 3 against the baseline with green/red deltas. Rename, duplicate, delete, set baseline. |
-| **Memos** | Generated from a scenario plus a study: recommendation, rationale, risks, A/B test with sample size, grandfathering and rollout, comms checklist. Streams in, editable, copy as markdown, print to PDF, share link. |
-| **Settings** | Profile, Workspace (members, invites, restore sample data), Defaults, Notifications, Billing. |
-| **Shell** | Sidebar, workspace switcher, Ctrl/Cmd+K command palette, notifications, user menu, keyboard shortcuts (`?`, `G then S/L/C/M`, `N`). |
+| **Memos** | Generated from a scenario plus a study: recommendation, rationale, risks, A/B test with sample size, grandfathering and rollout, comms checklist. Editable, copy as markdown, print to PDF. |
+| **Settings** | Profile, Workspace (restore sample data), Defaults, Notifications, Billing. |
+| **Shell** | Sidebar, Ctrl/Cmd+K command palette, notifications, user menu, keyboard shortcuts (`?`, `G then S/L/C/M`, `N`). |
 
 ## Architecture
 
@@ -83,7 +84,7 @@ src/
     panel.ts           seeded lognormal survey respondents
     csv.ts             Papa Parse import with row validation, CSV export
     rng.ts, format.ts, types.ts
-  data/      seed data and all copy (intro, features, studies, scenarios, members)
+  data/      seed data and all copy (intro, features, studies, scenarios)
   store/     Zustand store, persisted to localStorage (wrapped in try/catch)
   components/ UI kit, shell, charts, markdown renderer, streaming text hook
   pages/     one file per route
@@ -106,7 +107,7 @@ Intersections are found by linear interpolation between grid points (the midpoin
 | OPP, optimal price point | too cheap × too expensive |
 | IPP, indifference price point | cheap × expensive |
 
-The range of acceptable prices is PMC to PME. Outlier trimming uses Tukey fences (1.5× IQR) on the log of each answer. `src/logic/vanWestendorp.test.ts` checks the math on a dataset with analytically known answers (PMC 25, OPP 35, IPP 35, PME 45) and on a two-respondent hand-computed case.
+In the product these four are called the accepted range (PMC to PME), fewest objections (OPP) and seen as normal (IPP). Outlier trimming uses Tukey fences (1.5× IQR) on the log of each answer. `src/logic/vanWestendorp.test.ts` checks the math on a dataset with analytically known answers (PMC 25, OPP 35, IPP 35, PME 45) and on a two-respondent hand-computed case.
 
 Seed respondents: a lognormal reference price per segment, then four answers as noisy multiples of it, rounded the way people round and sorted so too cheap < cheap < expensive < too expensive.
 
@@ -134,22 +135,8 @@ The endpoint needs `ANTHROPIC_API_KEY` (locally in `.env.local`, on Vercel as a 
 
 ---
 
-## 60-second walkthrough (for a screen recording)
-
-Start from a fresh browser session (or a private window) so the welcome sheet shows.
-
-1. **0:00–0:08 · Landing.** On `/`, drag the hammer across Lot 1's estimate, then click **Start free**, enter a name and open the sample catalogue.
-2. **0:08–0:12 · Studies.** Point at the live *Enterprise add-ons* counter in the table and the sidebar.
-3. **0:12–0:24 · Analysis.** Click **Pro plan pricing, Q3**. Hover the chart near the shaded range, then click the **SMB** and **Enterprise** segment tabs so the range visibly moves. Let the summary finish writing.
-4. **0:24–0:28** Click **Use in Packaging lab**, then **Apply prices** in the prefill dialog.
-5. **0:28–0:42 · Packaging lab.** Click **Reset**. Type **99** into Pro's price; call out the KPI deltas and the first insight. Toggle **SSO / SAML** on in Pro and watch conversion jump. Point at the price sweep's optimum.
-6. **0:42–0:48** Click **Save as scenario → Save & compare**. The comparison table opens with green/red deltas vs baseline.
-7. **0:48–0:58 · Memo.** Click **Memo for "…"** on the right, then **Generate memo**. Let it stream. Scroll to *A/B price test plan*.
-8. **0:58–1:00** Click **Share → Copy link**. End on the memo.
-
 ## Notes
 
 - Workspace state persists in `localStorage` under `goldilocks-workspace-v2`. *Settings → Workspace → Restore sample workspace* resets it.
-- The intro's dismissal is kept in `sessionStorage`, so it shows again in a new session.
 - *Download PDF* uses the browser's print dialog with a print stylesheet that shows only the memo.
 

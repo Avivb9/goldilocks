@@ -1,19 +1,35 @@
-import { BarChart3, ChevronLeft, ChevronRight, Download, FileUp, RefreshCw, SlidersHorizontal, Sparkles } from 'lucide-react';
-import { useMemo, useState } from 'react';
-import { Navigate, useNavigate, useParams } from 'react-router-dom';
-import { ImportCsvModal, StatusBadge, StudyTabs } from '../components/study';
-import { useStreamingText } from '../components/text';
-import { Badge, Button, Card, CardHeader, EmptyState, Gloss, IconButton, PageHeader, Segmented, Skeleton, Switch } from '../components/ui';
+import clsx from 'clsx';
+import { ArrowRight, ChevronDown, ChevronLeft, ChevronRight, Download, FileUp, SlidersHorizontal } from 'lucide-react';
+import { useMemo, useState, type ReactNode } from 'react';
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
+import { AcceptanceChart } from '../components/AcceptanceChart';
+import { ImportCsvModal, StudyTabs } from '../components/study';
+import { Button, IconButton, Switch } from '../components/ui';
 import { VWChart } from '../components/VWChart';
 import { downloadText, responsesToCsv } from '../logic/csv';
 import { money, num, relativeTime, slugify } from '../logic/format';
 import { SEGMENT_LABEL, SEGMENTS, type Segment } from '../logic/types';
-import { computeVW, filterSegment, trimOutliers } from '../logic/vanWestendorp';
+import { computeVW, filterSegment, MIN_ANSWERS, trimOutliers, type VWResult } from '../logic/vanWestendorp';
 import { vwSummary } from '../logic/vwSummary';
 import { useStore } from '../store/useStore';
 import { NotFoundPage } from './NotFoundPage';
 
 const PAGE = 10;
+const pc = (v: number) => `${Math.round(v * 100)}%`;
+const hasRange = (r: VWResult) => r.pmc !== null && r.pme !== null && r.opp !== null;
+const recommends = (r: VWResult) => r.n >= MIN_ANSWERS && hasRange(r);
+
+const h2 = 'font-display text-[22px] leading-tight';
+const panel = 'rounded-[10px] border border-line bg-surface p-5 md:p-6';
+
+function Factor({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <li className="grid gap-1 border-t border-line py-4 md:grid-cols-[220px_minmax(0,1fr)] md:gap-6">
+      <h3 className="text-[15px] font-semibold">{title}</h3>
+      <div className="text-[15px] leading-relaxed text-ink-2">{children}</div>
+    </li>
+  );
+}
 
 export function AnalysisPage() {
   const { id } = useParams();
@@ -26,289 +42,369 @@ export function AnalysisPage() {
   const [trim, setTrim] = useState(trimDefault);
   const [page, setPage] = useState(0);
   const [importOpen, setImportOpen] = useState(false);
-  const [regen, setRegen] = useState(0);
+  const [method, setMethod] = useState(false);
 
   const responses = study?.responses ?? [];
   const analysis = useMemo(() => {
     const seg = filterSegment(responses, segment);
-    const { kept, removed } = trim ? trimOutliers(seg) : { kept: seg, removed: [] };
-    const r = computeVW(kept);
-    const bySegment: Partial<Record<Segment, ReturnType<typeof computeVW>>> = {};
+    const { kept, removed } = trimOutliers(seg);
+    const bySegment: Partial<Record<Segment, VWResult>> = {};
     for (const s of SEGMENTS) {
       const sr = filterSegment(responses, s);
       bySegment[s] = computeVW(trim ? trimOutliers(sr).kept : sr);
     }
-    const all = computeVW(trim ? trimOutliers(responses).kept : responses);
-    return { r, kept, removed, bySegment, all };
+    const without = computeVW(kept);
+    const withAll = removed.length ? computeVW(seg) : without;
+    return { r: trim ? without : withAll, other: trim ? withAll : without, removed, bySegment };
   }, [responses, segment, trim]);
-
-  const matchedTier = study ? labTiers.find((t) => study.product.toLowerCase().includes(t.name.toLowerCase())) : undefined;
-  const summary = study
-    ? vwSummary({
-        r: analysis.r,
-        currency: study.currency,
-        segment,
-        trimmed: analysis.removed.length,
-        product: study.product,
-        bySegment: analysis.bySegment,
-        currentPrice: matchedTier?.price,
-      })
-    : '';
-  const stream = useStreamingText(summary, { key: `${id}-${segment}-${trim}-${regen}-${responses.length > 0}`, delay: 700, cps: 260 });
 
   if (!study) return <NotFoundPage what="study" />;
   if (study.status === 'draft') return <Navigate to={`/studies/new?draft=${study.id}`} replace />;
 
-  const { r } = analysis;
+  const { r, other, removed, bySegment } = analysis;
   const c = study.currency;
-  const enough = r.n >= 20 && r.pmc !== null && r.pme !== null;
-  const rows = segment === 'all' ? [...responses].reverse() : [...filterSegment(responses, segment)].reverse();
-  const removedIds = new Set(analysis.removed.map((x) => x.id));
-  const pages = Math.max(1, Math.ceil(rows.length / PAGE));
+  const per = study.billing === 'monthly' ? 'a month' : 'a year';
+  const ok = recommends(r);
+  const who = segment === 'all' ? 'Buyers' : `${SEGMENT_LABEL[segment]} buyers`;
+  const answersWord = study.sample ? 'simulated answers' : r.n === 1 ? 'answer' : 'answers';
+  const range = (v: VWResult) => `${money(v.pmc, c)} to ${money(v.pme, c)}`;
+  // The lab opens on sample plans, so its prices say nothing about a study of your own.
+  const matchedTier = study.sample ? labTiers.find((t) => study.product.toLowerCase().includes(t.name.toLowerCase())) : undefined;
 
+  const cut = filterSegment(responses, segment);
+  const rows = [...cut].reverse();
+  const removedIds = new Set(removed.map((x) => x.id));
+  const pages = Math.max(1, Math.ceil(rows.length / PAGE));
+  const tablePoints = hasRange(r)
+    ? Array.from({ length: 9 }, (_, i) => r.points[Math.round((i * (r.points.length - 1)) / 8)])
+    : [];
+
+  const pick = (s: Segment | 'all') => {
+    setSegment(s);
+    setPage(0);
+  };
   const exportCsv = () => {
-    downloadText(`${slugify(study.name)}-${segment}-responses.csv`, responsesToCsv(segment === 'all' ? responses : filterSegment(responses, segment)));
-    toast(`Exported ${num(rows.length)} responses`);
+    downloadText(`${study.sample ? 'sample-' : ''}${slugify(study.name)}-${segment}-answers.csv`, responsesToCsv(cut));
+    toast(`Exported ${num(cut.length)} ${study.sample ? 'simulated answers' : 'answers'}`);
   };
 
+  const usable = SEGMENTS.filter((s) => recommends(bySegment[s]!));
+  const thin = SEGMENTS.filter((s) => !recommends(bySegment[s]!) && bySegment[s]!.n > 0);
+
   return (
-    <div>
-      <PageHeader
-        eyebrow={
-          <span className="flex items-center gap-2">
-            <button onClick={() => navigate('/studies')} className="hover:text-ink">
-              Studies
-            </button>
-            <span className="text-faint">/</span> {study.name}
-          </span>
-        }
-        title={study.name}
-        description={study.description}
-        actions={
-          <>
-            <StatusBadge status={study.status} />
-            <Button icon={<FileUp size={15} />} onClick={() => setImportOpen(true)}>
-              Import CSV
-            </Button>
-            <Button icon={<Download size={15} />} onClick={exportCsv} disabled={!responses.length}>
-              Export CSV
-            </Button>
-            <Button variant="primary" icon={<SlidersHorizontal size={15} />} disabled={!enough} onClick={() => navigate(`/lab?prefill=${study.id}`)}>
-              Use in Packaging lab
-            </Button>
-          </>
-        }
-      />
-      <StudyTabs study={study} />
-
-      {study.status === 'fielding' && (
-        <div className="mb-5 flex flex-wrap items-center gap-2 rounded-[18px] bg-[#fef6e7] px-4 py-3 text-[13px] text-[#8a5a10] ring-1 ring-[#f6dcaa]">
-          <Badge tone="amber" dot pulse>
-            Preliminary
-          </Badge>
-          Still fielding: {num(responses.length)} of {num(study.targetResponses)} responses. Numbers update as responses arrive.
+    <div className="level">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-[14px] text-muted">
+          <Link to="/studies" className="underline-offset-4 hover:text-ink hover:underline">
+            Studies
+          </Link>
+          <span aria-hidden> / </span>
+          <span className="font-semibold text-ink">{study.name}</span>
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" icon={<FileUp size={14} />} onClick={() => setImportOpen(true)}>
+            Import CSV
+          </Button>
+          <Button size="sm" icon={<Download size={14} />} onClick={exportCsv} disabled={!cut.length}>
+            Export CSV
+          </Button>
         </div>
-      )}
-
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <Segmented
-          value={segment}
-          onChange={(v) => {
-            setSegment(v);
-            setPage(0);
-          }}
-          options={[
-            { value: 'all', label: `All (${num(responses.length)})` },
-            ...SEGMENTS.map((s) => ({ value: s, label: `${SEGMENT_LABEL[s]} (${num(responses.filter((x) => x.segment === s).length)})` })),
-          ]}
-        />
-        <label className="flex items-center gap-2.5 text-[13px] text-ink-2">
-          <Switch checked={trim} onChange={setTrim} label="Trim outliers" />
-          Trim outliers
-          <span className="text-faint">({num(analysis.removed.length)} removed)</span>
-        </label>
       </div>
 
-      {!enough ? (
-        <Card>
-          <EmptyState
-            icon={<BarChart3 size={20} />}
-            title="Not enough responses in this cut yet"
-            body={`Van Westendorp curves need at least 20 responses to cross reliably. This cut has ${num(r.n)}.`}
-            action={
-              <Button onClick={() => (segment !== 'all' ? setSegment('all') : navigate(`/studies/${study.id}/fielding`))}>
-                {segment !== 'all' ? 'Show all segments' : 'Go to fielding'}
+      <section className="mt-7 mb-8" aria-live="polite">
+        {ok ? (
+          <>
+            <h1 className="max-w-[24ch] font-display text-[clamp(30px,3.6vw,48px)] leading-[1.1] tracking-[-0.03em]">
+              {who} accept {range(r)} {per}. Start at {money(r.opp, c)}.
+            </h1>
+            <p className="mt-3 text-[16px] text-muted">
+              Based on {num(r.n)} {r.n === 1 ? 'answer' : 'answers'}.{study.sample ? ' Sample data.' : ''}
+              {study.status === 'fielding' && ` Still collecting: ${num(responses.length)} of ${num(study.targetResponses)}, so this can move.`}
+            </p>
+          </>
+        ) : (
+          <>
+            <h1 className="font-display text-[clamp(30px,3.6vw,48px)] leading-[1.1] tracking-[-0.03em]">Not enough answers yet</h1>
+            <p className="mt-3 max-w-[60ch] text-[16px] leading-relaxed text-muted">
+              {r.n >= MIN_ANSWERS
+                ? `There are ${num(r.n)} answers, but they do not form a clear range. Check that the prices were entered in the right order.`
+                : `${segment === 'all' ? 'This study has' : `${SEGMENT_LABEL[segment]} has`} ${num(r.n)} ${answersWord}. Goldilocks waits for ${MIN_ANSWERS} before it recommends a price, because a handful of people can move the result a lot.`}
+            </p>
+          </>
+        )}
+        <div className="mt-6 flex flex-wrap items-center gap-3">
+          {study.sample ? (
+            <>
+              <Button variant="primary" size="lg" iconRight={<ArrowRight size={16} />} onClick={() => navigate('/studies/new')}>
+                Create my price survey
               </Button>
-            }
-          />
-        </Card>
-      ) : (
-        <>
-          <div className="mb-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Card className="border-gilt/60 bg-gilt-wash">
-              <div className="text-[12.5px] font-semibold text-gilt-deep">
-                <Gloss def="The prices between the point where buyers start calling it cheap (PMC) and the point where they start calling it too expensive (PME). Price inside this band.">
-                  Range of acceptable prices
-                </Gloss>
-              </div>
-              <div className="mt-2 font-display text-[30px] leading-none text-brand-900 tabular">
-                <span className="estimate-rule">
-                  {money(r.pmc, c)}–{money(r.pme, c)}
-                </span>
-              </div>
-              <div className="mt-1.5 text-[12px] text-muted">PMC to PME, per {study.billing === 'monthly' ? 'month' : 'year'}</div>
-            </Card>
-            <Card>
-              <div className="text-[12.5px] font-medium text-muted">
-                <Gloss def="Where as few people as possible say it is too cheap or too expensive. The least-resisted price, not the revenue-maximising one.">
-                  Optimal price point (OPP)
-                </Gloss>
-              </div>
-              <div className="mt-2 font-display text-[30px] leading-none text-ink tabular">{money(r.opp, c)}</div>
-              <div className="mt-1.5 text-[12px] text-muted">Too cheap × too expensive</div>
-            </Card>
-            <Card>
-              <div className="text-[12.5px] font-medium text-muted">
-                <Gloss def="Where as many people call it a bargain as call it expensive. Often close to the price buyers expect from the market today.">
-                  Indifference price (IPP)
-                </Gloss>
-              </div>
-              <div className="mt-2 font-display text-[30px] leading-none text-ink tabular">{money(r.ipp, c)}</div>
-              <div className="mt-1.5 text-[12px] text-muted">Cheap × expensive</div>
-            </Card>
-            <Card>
-              <div className="text-[12px] font-medium text-muted">Respondents analyzed</div>
-              <div className="mt-2 font-display text-[30px] leading-none text-ink tabular">{num(r.n)}</div>
-              <div className="mt-1.5 text-[12px] text-muted">
-                Medians: {money(r.medians.cheap, c)} cheap · {money(r.medians.expensive, c)} expensive
-              </div>
-            </Card>
-          </div>
+              {!ok && segment !== 'all' && (
+                <Button size="lg" onClick={() => pick('all')}>
+                  Show all buyers
+                </Button>
+              )}
+              {ok && (
+                <Button size="lg" icon={<SlidersHorizontal size={16} />} onClick={() => navigate(`/lab?prefill=${study.id}`)}>
+                  Try these prices in the lab
+                </Button>
+              )}
+            </>
+          ) : ok ? (
+            <Button variant="primary" size="lg" icon={<SlidersHorizontal size={16} />} onClick={() => navigate(`/lab?prefill=${study.id}`)}>
+              Try these prices in the lab
+            </Button>
+          ) : segment !== 'all' ? (
+            <Button variant="primary" size="lg" onClick={() => pick('all')}>
+              Show all buyers
+            </Button>
+          ) : study.status === 'fielding' ? (
+            <Button variant="primary" size="lg" onClick={() => navigate(`/studies/${study.id}/fielding`)}>
+              Get more answers
+            </Button>
+          ) : (
+            <Button variant="primary" size="lg" icon={<FileUp size={16} />} onClick={() => setImportOpen(true)}>
+              Import more answers
+            </Button>
+          )}
+        </div>
+      </section>
 
-          <div className="grid gap-5 xl:grid-cols-[1fr_340px]">
-            <Card>
-              <CardHeader
-                title="Price sensitivity curves"
-                subtitle="Cumulative share of respondents at each price. Intersections mark the four price points."
-              />
-              <VWChart r={r} currency={c} />
-            </Card>
-            <div className="space-y-5">
-              <Card>
-                <CardHeader
-                  title={
-                    <span className="flex items-center gap-1.5">
-                      <Sparkles size={15} className="text-brand-600" /> Summary
-                    </span>
-                  }
-                  actions={
-                    <IconButton label="Rewrite summary" onClick={() => setRegen((x) => x + 1)}>
-                      <RefreshCw size={14} />
-                    </IconButton>
-                  }
-                />
-                {stream.phase === 'thinking' ? (
-                  <div className="space-y-2">
-                    <Skeleton className="h-3.5 w-full" />
-                    <Skeleton className="h-3.5 w-11/12" />
-                    <Skeleton className="h-3.5 w-full" />
-                    <Skeleton className="h-3.5 w-3/4" />
-                    <div className="pt-1 text-[12px] text-faint">Reading {num(r.n)} responses…</div>
-                  </div>
-                ) : (
-                  <p className={`text-[13.5px] leading-relaxed text-ink-2 ${stream.done ? '' : 'stream-caret'}`}>{stream.shown}</p>
-                )}
-              </Card>
-              <Card pad={false}>
-                <div className="px-5 pt-4 pb-2 text-[15px] font-semibold">By segment</div>
-                <table className="w-full text-[12.5px] tabular">
-                  <thead>
-                    <tr className="text-left text-[11.5px] text-muted">
-                      <th className="px-5 py-1.5 font-medium">Segment</th>
-                      <th className="px-2 py-1.5 text-right font-medium">Range</th>
-                      <th className="px-5 py-1.5 text-right font-medium">OPP</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {SEGMENTS.map((s) => {
-                      const v = analysis.bySegment[s]!;
-                      const ok = v.n >= 20 && v.pmc !== null && v.pme !== null;
-                      return (
-                        <tr
-                          key={s}
-                          onClick={() => setSegment(s)}
-                          className={`cursor-pointer border-t border-line hover:bg-canvas ${segment === s ? 'bg-gilt-wash' : ''}`}
-                        >
-                          <td className="px-5 py-2">
-                            {SEGMENT_LABEL[s]} <span className="text-faint">n={v.n}</span>
-                          </td>
-                          <td className="px-2 py-2 text-right">{ok ? `${money(v.pmc, c)}–${money(v.pme, c)}` : 'Too few'}</td>
-                          <td className="px-5 py-2 text-right font-medium">{ok ? money(v.opp, c) : '—'}</td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-                <div className="px-5 py-2.5 text-[11.5px] text-faint">Click a row to filter.</div>
-              </Card>
-            </div>
-          </div>
-        </>
+      <StudyTabs study={study} />
+
+      <div role="group" aria-label="Show answers from" className="mb-4 flex flex-wrap gap-2">
+        {(['all', ...SEGMENTS] as const).map((s) => (
+          <button
+            key={s}
+            aria-pressed={segment === s}
+            onClick={() => pick(s)}
+            className={clsx(
+              'min-h-10 rounded-[10px] border px-3.5 text-[14px] font-medium transition-colors',
+              segment === s ? 'border-ink bg-ink text-white' : 'border-line-strong bg-surface text-ink hover:border-ink',
+            )}
+          >
+            {s === 'all' ? 'All buyers' : SEGMENT_LABEL[s]} <span className={clsx('tabular', segment === s ? 'text-white/80' : 'text-muted')}>{num(filterSegment(responses, s).length)}</span>
+          </button>
+        ))}
+      </div>
+
+      {ok && (
+        <section className={panel} aria-label="Who would accept each price">
+          <h2 className={h2}>How many buyers accept each price</h2>
+          <p className="mt-1 mb-3 max-w-[68ch] text-[14.5px] leading-relaxed text-muted">
+            Below {money(r.pmc, c)}, too many buyers doubt the quality. Above {money(r.pme, c)}, too many walk away. At {money(r.opp, c)} the fewest object.
+          </p>
+          <AcceptanceChart r={r} currency={c} />
+        </section>
       )}
 
-      <Card pad={false} className="mt-5">
-        <div className="flex items-center justify-between border-b border-line px-5 py-3.5">
-          <div>
-            <div className="text-[15px] font-semibold">Responses</div>
-            <div className="text-[12.5px] text-muted">
-              {num(rows.length)} in this cut{trim && analysis.removed.length ? ` · trimmed rows are dimmed` : ''}
+      {ok && (
+        <section className="mt-10">
+          <h2 className={h2}>What would change this?</h2>
+          <ul className="mt-4 border-b border-line">
+            <Factor title="Who you ask">
+              {segment !== 'all' ? (
+                <>
+                  You are looking at {SEGMENT_LABEL[segment]} buyers only.{' '}
+                  <button className="font-semibold text-pine underline underline-offset-4" onClick={() => pick('all')}>
+                    Show all buyers
+                  </button>
+                </>
+              ) : (
+                <>
+                  {usable.length > 0 && (
+                    <ul className="space-y-1.5">
+                      {usable.map((s) => (
+                        <li key={s}>
+                          <button className="font-semibold text-pine underline underline-offset-4" onClick={() => pick(s)}>
+                            {SEGMENT_LABEL[s]}
+                          </button>{' '}
+                          accepts {range(bySegment[s]!)}. Start at {money(bySegment[s]!.opp, c)}.
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  {thin.length > 0 && (
+                    <p className={usable.length ? 'mt-1.5' : ''}>
+                      Too few answers for a separate price: {thin.map((s) => `${SEGMENT_LABEL[s]} (${num(bySegment[s]!.n)} of ${MIN_ANSWERS})`).join(', ')}.
+                    </p>
+                  )}
+                </>
+              )}
+            </Factor>
+            <Factor title="Extreme answers">
+              {removed.length === 0
+                ? 'There are none here. Nobody’s prices sit far from everyone else’s.'
+                : trim
+                  ? `We ignored ${num(removed.length)} that sat far from everyone else’s. With ${removed.length === 1 ? 'it' : 'them'}, the range is ${range(other)} and the start price ${money(other.opp, c)}.`
+                  : `${num(removed.length)} ${removed.length === 1 ? 'answer sits' : 'answers sit'} far from everyone else’s. Without ${removed.length === 1 ? 'it' : 'them'}, the range is ${range(other)} and the start price ${money(other.opp, c)}.`}
+            </Factor>
+            <Factor title="Asking is not selling">
+              People told you what they think of a price. They have not paid it. Test {money(r.opp, c)} with real buyers before you roll it out. The memo includes a test plan.
+            </Factor>
+          </ul>
+        </section>
+      )}
+
+      {responses.length > 0 && (
+        <section className="mt-8">
+          <button
+            aria-expanded={method}
+            aria-controls="method-panel"
+            onClick={() => setMethod((v) => !v)}
+            className="flex min-h-12 w-full items-center justify-between gap-4 rounded-[10px] border border-line-strong bg-surface px-5 text-left text-[16px] font-semibold hover:border-ink"
+          >
+            {method ? 'Hide the method' : 'Show the method'}
+            <ChevronDown size={18} className={clsx('shrink-0 transition-transform duration-200', method && 'rotate-180')} aria-hidden />
+          </button>
+
+          {method && (
+            <div id="method-panel" className="mt-5 space-y-6">
+              <div className={panel}>
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                  <div>
+                    <h2 className={h2}>The four curves</h2>
+                    <p className="mt-1 max-w-[68ch] text-[14.5px] leading-relaxed text-muted">
+                      Each buyer named four prices: too cheap, cheap, expensive and too expensive. The curves add those up. Where they cross gives the range and the start price. This is
+                      the Van Westendorp method.{' '}
+                      <Link to="/help" className="font-semibold text-pine underline underline-offset-4">
+                        How it works
+                      </Link>
+                    </p>
+                  </div>
+                  <label className="flex min-h-10 items-center gap-2.5 text-[14px] font-medium">
+                    <Switch
+                      checked={trim}
+                      onChange={setTrim}
+                      label="Ignore extreme answers"
+                    />
+                    Ignore extreme answers <span className="font-normal text-muted">({num(removed.length)})</span>
+                  </label>
+                </div>
+                {hasRange(r) ? (
+                  <>
+                    {!ok && <p className="mt-4 text-[14.5px] font-semibold">Early curves from {num(r.n)} {answersWord}. They will move, so do not set a price from them.</p>}
+                    <div className="mt-5 grid gap-6 xl:grid-cols-[minmax(0,1fr)_300px]">
+                      <VWChart r={r} currency={c} height={380} />
+                      <ol className="space-y-4 text-[14px]">
+                        {(
+                          [
+                            ['Bottom of the accepted range', 'PMC', r.pmc, 'Below this, more people call it too cheap than say it is not cheap.'],
+                            ['Fewest objections', 'OPP', r.opp, 'As many call it too cheap as too expensive.'],
+                            ['Seen as normal', 'IPP', r.ipp, 'As many call it cheap as expensive.'],
+                            ['Top of the accepted range', 'PME', r.pme, 'Above this, more people call it too expensive than say it is not expensive.'],
+                          ] as const
+                        ).map(([name, code, v, what], i) => (
+                          <li key={code} className="grid grid-cols-[24px_1fr] gap-3">
+                            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-ink text-[12.5px] font-semibold text-white">{i + 1}</span>
+                            <div>
+                              <div className="flex items-baseline justify-between gap-3">
+                                <span className="font-semibold">
+                                  {name} <span className="font-normal text-muted">({code})</span>
+                                </span>
+                                <span className="text-[16px] font-semibold tabular">{money(v, c)}</span>
+                              </div>
+                              <p className="mt-0.5 leading-snug text-muted">{what}</p>
+                            </div>
+                          </li>
+                        ))}
+                      </ol>
+                    </div>
+                    {ok && (
+                      <p className="mt-6 max-w-[80ch] border-t border-line pt-5 text-[14.5px] leading-relaxed text-ink-2">
+                        {vwSummary({ r, currency: c, segment, trimmed: trim ? removed.length : 0, product: study.product, bySegment, currentPrice: matchedTier?.price })}
+                      </p>
+                    )}
+                  </>
+                ) : (
+                  <p className="mt-5 text-[14.5px]">The curves do not cross yet. They need more answers.</p>
+                )}
+              </div>
+
+              {tablePoints.length > 0 && (
+                <div className={panel}>
+                  <h2 className={h2}>The same curves as numbers</h2>
+                  <div className="mt-3 overflow-x-auto" tabIndex={0} role="region" aria-label="Share of buyers at each price">
+                    <table className="w-full min-w-[460px] text-[14px] tabular">
+                      <thead>
+                        <tr className="text-left text-[13px] text-muted">
+                          <th scope="col" className="py-2 pr-4 font-medium">Price</th>
+                          <th scope="col" className="py-2 pr-4 text-right font-medium">Too cheap</th>
+                          <th scope="col" className="py-2 pr-4 text-right font-medium">Would accept</th>
+                          <th scope="col" className="py-2 text-right font-medium">Too expensive</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {tablePoints.map((p) => (
+                          <tr key={p.price} className="border-t border-line">
+                            <th scope="row" className="py-2 pr-4 text-left font-semibold">{money(p.price, c)}</th>
+                            <td className="py-2 pr-4 text-right">{pc(p.tooCheap)}</td>
+                            <td className="py-2 pr-4 text-right">{pc(Math.max(0, 1 - p.tooCheap - p.tooExpensive))}</td>
+                            <td className="py-2 text-right">{pc(p.tooExpensive)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+
+              <div className={panel}>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className={h2}>Every answer</h2>
+                    <p className="mt-1 text-[14px] text-muted">
+                      {num(rows.length)} {study.sample ? 'simulated ' : ''}
+                      {rows.length === 1 ? 'answer' : 'answers'}
+                      {trim && removed.length ? '. The ones we ignored are marked.' : '.'}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-1 text-[13.5px] text-muted tabular">
+                    Page {page + 1} of {pages}
+                    <IconButton label="Previous page" disabled={page === 0} onClick={() => setPage((p) => Math.max(0, p - 1))}>
+                      <ChevronLeft size={16} />
+                    </IconButton>
+                    <IconButton label="Next page" disabled={page >= pages - 1} onClick={() => setPage((p) => Math.min(pages - 1, p + 1))}>
+                      <ChevronRight size={16} />
+                    </IconButton>
+                  </div>
+                </div>
+                <div className="mt-3 overflow-x-auto" tabIndex={0} role="region" aria-label="Every answer">
+                  <table className="w-full min-w-[640px] text-[14px] tabular">
+                    <thead>
+                      <tr className="text-left text-[13px] text-muted">
+                        <th scope="col" className="py-2 pr-4 font-medium">Buyer</th>
+                        <th scope="col" className="py-2 pr-4 text-right font-medium">Too cheap</th>
+                        <th scope="col" className="py-2 pr-4 text-right font-medium">Cheap</th>
+                        <th scope="col" className="py-2 pr-4 text-right font-medium">Expensive</th>
+                        <th scope="col" className="py-2 pr-4 text-right font-medium">Too expensive</th>
+                        <th scope="col" className="py-2 text-right font-medium">Received</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {rows.slice(page * PAGE, page * PAGE + PAGE).map((x, i) => {
+                        const out = trim && removedIds.has(x.id);
+                        return (
+                          <tr key={x.id} className={clsx('border-t border-line', out && 'text-muted')}>
+                            <td className="py-2 pr-4">
+                              <span className="text-muted">{rows.length - page * PAGE - i}</span> {SEGMENT_LABEL[x.segment]}
+                              {out && <span className="ml-2 rounded-[6px] bg-sunken px-1.5 py-0.5 text-[12px]">ignored</span>}
+                            </td>
+                            <td className="py-2 pr-4 text-right">{money(x.tooCheap, c)}</td>
+                            <td className="py-2 pr-4 text-right">{money(x.cheap, c)}</td>
+                            <td className="py-2 pr-4 text-right">{money(x.expensive, c)}</td>
+                            <td className="py-2 pr-4 text-right">{money(x.tooExpensive, c)}</td>
+                            <td className="py-2 text-right text-muted">{relativeTime(x.submittedAt)}</td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
             </div>
-          </div>
-          <div className="flex items-center gap-1 text-[12.5px] text-muted tabular">
-            Page {page + 1} of {pages}
-            <IconButton label="Previous page" disabled={page === 0} onClick={() => setPage((p) => Math.max(0, p - 1))}>
-              <ChevronLeft size={15} />
-            </IconButton>
-            <IconButton label="Next page" disabled={page >= pages - 1} onClick={() => setPage((p) => Math.min(pages - 1, p + 1))}>
-              <ChevronRight size={15} />
-            </IconButton>
-          </div>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[680px] text-[13px] tabular">
-            <thead>
-              <tr className="text-left text-[12px] text-muted">
-                <th className="px-5 py-2 font-medium">#</th>
-                <th className="px-5 py-2 font-medium">Segment</th>
-                <th className="px-5 py-2 text-right font-medium">Too cheap</th>
-                <th className="px-5 py-2 text-right font-medium">Cheap</th>
-                <th className="px-5 py-2 text-right font-medium">Expensive</th>
-                <th className="px-5 py-2 text-right font-medium">Too expensive</th>
-                <th className="px-5 py-2 text-right font-medium">Received</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.slice(page * PAGE, page * PAGE + PAGE).map((x, i) => {
-                const out = trim && removedIds.has(x.id);
-                return (
-                  <tr key={x.id} className={`border-t border-line ${out ? 'text-faint line-through decoration-faint/40' : ''}`}>
-                    <td className="px-5 py-2 text-muted">{rows.length - page * PAGE - i}</td>
-                    <td className="px-5 py-2">
-                      {SEGMENT_LABEL[x.segment]}
-                      {out && <span className="ml-2 rounded bg-sunken px-1 text-[10.5px] text-muted no-underline">outlier</span>}
-                    </td>
-                    <td className="px-5 py-2 text-right">{money(x.tooCheap, c)}</td>
-                    <td className="px-5 py-2 text-right">{money(x.cheap, c)}</td>
-                    <td className="px-5 py-2 text-right">{money(x.expensive, c)}</td>
-                    <td className="px-5 py-2 text-right">{money(x.tooExpensive, c)}</td>
-                    <td className="px-5 py-2 text-right text-muted">{relativeTime(x.submittedAt)}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </Card>
+          )}
+        </section>
+      )}
       <ImportCsvModal study={study} open={importOpen} onClose={() => setImportOpen(false)} />
     </div>
   );

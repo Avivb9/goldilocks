@@ -1,6 +1,7 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/bricolage-grotesque';
 @import '@fontsource-variable/albert-sans';
+@import '@fontsource-variable/instrument-sans';
 
 @theme {
   --font-sans: 'Albert Sans Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -46,10 +47,16 @@
   --color-cold-deep: #2a54b5;
   --color-cold-wash: #e3ecff;
 
+  /* The Level (new look, see .level below). Vial marks the accepted range and nothing else. */
+  --color-pine: #14532d;
+  --color-vial: #b9e769;
+  --color-cheap: #3e6fb0;
+  --color-dear: #b84526;
+
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 
---shadow-card: 0 1px 0 rgba(27, 26, 51, 0.04), 0 1px 3px rgba(27, 26, 51, 0.06);
+  --shadow-card: 0 1px 0 rgba(27, 26, 51, 0.04), 0 1px 3px rgba(27, 26, 51, 0.06);
   --shadow-pop: 0 16px 36px -10px rgba(27, 26, 51, 0.28), 0 2px 6px rgba(27, 26, 51, 0.08);
   --shadow-chunky: 0 6px 0 #1b1a33;
   --shadow-chunky-sm: 0 3px 0 #1b1a33;
@@ -283,26 +290,6 @@ a { text-underline-offset: 3px; text-decoration-thickness: 1px; }
   .press:active:not(:disabled) { transform: none; }
 }
 
-/* The spoon: a range input laid over the price-temperature bar */
-input[type='range'].gl-spoon { -webkit-appearance: none; appearance: none; background: transparent; cursor: grab; }
-input[type='range'].gl-spoon:active { cursor: grabbing; }
-input[type='range'].gl-spoon::-webkit-slider-runnable-track { height: 40px; background: transparent; }
-input[type='range'].gl-spoon::-moz-range-track { height: 40px; background: transparent; }
-input[type='range'].gl-spoon::-webkit-slider-thumb {
-  -webkit-appearance: none; width: 34px; height: 34px; margin-top: 3px; border-radius: 999px;
-  background: #fff; border: 4px solid var(--color-ink); box-shadow: 0 3px 0 var(--color-ink);
-  transition: transform 140ms var(--ease-out);
-}
-input[type='range'].gl-spoon::-moz-range-thumb { width: 26px; height: 26px; border-radius: 999px; background: #fff; border: 4px solid var(--color-ink); box-shadow: 0 3px 0 var(--color-ink); }
-input[type='range'].gl-spoon:active::-webkit-slider-thumb { transform: scale(1.08); }
-input[type='range'].gl-spoon:focus-visible { outline: none; }
-input[type='range'].gl-spoon:focus-visible::-webkit-slider-thumb { outline: 3px solid var(--color-hot); outline-offset: 2px; }
-input[type='range'].gl-spoon:focus-visible::-moz-range-thumb { outline: 3px solid var(--color-hot); outline-offset: 2px; }
-
-@keyframes steam { 0%, 100% { transform: translateY(0); opacity: 1; } 50% { transform: translateY(-3px); opacity: 0.6; } }
-.steam { animation: steam 2.4s ease-in-out infinite; transform-box: fill-box; }
-@media (prefers-reduced-motion: reduce) { .steam { animation: none; } }
-
 /* Bricolage reads best heavy and tight at display sizes. Utilities still override. */
 @layer base {
   .font-display {
@@ -310,3 +297,62 @@ input[type='range'].gl-spoon:focus-visible::-moz-range-thumb { outline: 3px soli
     letter-spacing: -0.025em;
   }
 }
+
+/* ---------- The Level: the new look. Landing hero and study result only, for now. ----------
+   Everything inside .level reads the same token names, so shared components follow along. */
+.level {
+  --font-sans: 'Instrument Sans Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: var(--font-sans);
+  --font-serif: var(--font-sans);
+  --color-canvas: #f5f8f6;
+  --color-surface: #ffffff;
+  --color-sunken: #eaf0ec;
+  --color-line: #d5ded9;
+  --color-line-strong: #b9c7bf;
+  --color-ink: #10231c;
+  --color-ink-2: #2c4138;
+  --color-muted: #50635a;
+  --color-faint: #5f7168;
+  --color-brand-50: #eef4f0;
+  --color-brand-100: #dce8e0;
+  --color-brand-200: #b7cfc0;
+  --color-brand-600: #1b6b3b;
+  --color-brand-700: #14532d;
+  --color-brand-800: #14532d;
+  --color-brand-900: #10231c;
+  --color-brand-950: #0a1712;
+  --color-gilt: var(--color-pine);
+  --color-gilt-bright: var(--color-canvas);
+  --color-gilt-deep: var(--color-pine);
+  --color-gilt-wash: #eaf0ec;
+  --color-hot-deep: var(--color-pine);
+  --shadow-card: none;
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+main:has(> div > .level) { background: #f5f8f6; }
+.level .font-display { letter-spacing: -0.02em; font-weight: 650; }
+.level .press { border-radius: 10px; box-shadow: none; }
+.level .border-2 { border-width: 1px; }
+.level a.bg-hot, .level .press.bg-ink { background: var(--color-pine); color: #fff; }
+.level a.bg-hot:hover, .level .press.bg-ink:hover:not(:disabled) { background: #0f4023; }
+.level .press.bg-ink:disabled { opacity: 0.5; }
+.level .rounded-\[18px\] { border-radius: 10px; }
+.level header { border-bottom: 1px solid var(--color-line); }
+.level :focus-visible { outline: 2px solid var(--color-pine); outline-offset: 2px; }
+.level ::selection { background: var(--color-brand-200); color: var(--color-ink); }
+
+/* The bubble: a native range input laid over the price line. 30px wide, so the line sits 15px in on each side. */
+input[type='range'].gl-bubble { -webkit-appearance: none; appearance: none; background: transparent; cursor: grab; margin: 0; }
+input[type='range'].gl-bubble:active { cursor: grabbing; }
+input[type='range'].gl-bubble::-webkit-slider-runnable-track { height: 100%; background: transparent; }
+input[type='range'].gl-bubble::-moz-range-track { height: 100%; background: transparent; }
+input[type='range'].gl-bubble::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 30px; height: 100%; border-radius: 10px;
+  background: #fff; border: 2px solid #10231c;
+}
+input[type='range'].gl-bubble::-moz-range-thumb { box-sizing: border-box; width: 30px; height: 100%; border-radius: 10px; background: #fff; border: 2px solid #10231c; }
+.level input[type='range'].gl-bubble:focus-visible { outline: none; }
+input[type='range'].gl-bubble:focus-visible::-webkit-slider-thumb { outline: 3px solid #14532d; outline-offset: 3px; }
+input[type='range'].gl-bubble:focus-visible::-moz-range-thumb { outline: 3px solid #14532d; outline-offset: 3px; }

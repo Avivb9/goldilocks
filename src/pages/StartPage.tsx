@@ -87,10 +87,10 @@ export function StartPage() {
           <Logo />
         </Link>
         <div className="my-auto py-12">
-          <h1 className="max-w-[14ch] font-display text-[clamp(40px,4.6vw,64px)] font-extrabold leading-[0.98] tracking-[-0.03em]">Pull up a chair.</h1>
+          <h1 className="max-w-[14ch] font-display text-[clamp(40px,4.6vw,64px)] font-extrabold leading-[0.98] tracking-[-0.03em]">Create your account.</h1>
           <p className="mt-5 max-w-[40ch] text-[16px] leading-relaxed text-ink-2">
-            {isTrial ? `${TRIAL_DAYS} days of ${plan.name}, free. No card.` : 'Free, no card.'} You’ll land in a sample workspace with a finished
-            study, so you can learn the method on real numbers before you run your own.
+            {isTrial ? `${TRIAL_DAYS} days of ${plan.name}, free. No card.` : 'Free, no card.'} You start in a workspace with a finished sample
+            study to look at. Its answers are simulated. Your own studies stay separate.
           </p>
           <div className="mt-6 max-w-[40ch] border-y border-ink/20 py-4">
             <div className="flex items-baseline justify-between gap-4">
@@ -106,11 +106,11 @@ export function StartPage() {
             <div className="mt-1 text-[13.5px] text-ink-2">
               {isTrial
                 ? `Then $${plan.price} ${plan.unit}, only if you add a card. Nothing is charged automatically.`
-                : 'Free for as long as you like. Upgrade when you field your own study.'}
+                : 'Free for as long as you like. Upgrade when you need more answers or more live studies.'}
             </div>
           </div>
           <ol className="mt-8 space-y-3 text-[15px]">
-            {['Tell us who you are', 'Walk the sample: study, lab, memo', 'Launch your own study'].map((s, i) => (
+            {['Tell us who you are', 'Look at a finished study', 'Send your own survey'].map((s, i) => (
               <li key={s} className="flex items-center gap-3">
                 <span
                   className={clsx(
@@ -166,7 +166,7 @@ export function StartPage() {
                   'mt-1.5 h-11 w-full rounded-[10px] border bg-surface px-3 text-[15px] outline-none focus:border-ink focus:ring-3 focus:ring-gilt-bright/60',
                   nameError ? 'border-[#c0392b]' : 'border-line-strong',
                 )}
-                placeholder="Maya Chen"
+                placeholder="Your full name"
               />
               {nameError && (
                 <p id="name-err" className="mt-1.5 text-[13px] text-[#a8261b]">
@@ -192,7 +192,7 @@ export function StartPage() {
                       'mt-1.5 h-11 w-full rounded-[10px] border bg-surface px-3 text-[15px] outline-none focus:border-ink focus:ring-3 focus:ring-gilt-bright/60',
                       emailError ? 'border-[#c0392b]' : 'border-line-strong',
                     )}
-                    placeholder="maya@company.com"
+                    placeholder="you@company.com"
                   />
                   {emailError && (
                     <p id="email-err" className="mt-1.5 text-[13px] text-[#a8261b]">

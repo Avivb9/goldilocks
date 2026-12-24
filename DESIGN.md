@@ -26,7 +26,21 @@ typography:
   body: "Albert Sans Variable, 400-600"
 ---
 
-# Goldilocks: Three Bowls
+# Goldilocks
+
+> **In transition.** A new look, "The Level", is on two screens so far: the landing hero and the study result. Its
+> tokens live under `.level` in `src/index.css`. Everything below describes the older look, which the other screens
+> still use until the new one is approved.
+
+## The Level
+
+- Ink `#10231C` text. Pine `#14532D` main buttons and logo. Background `#F5F8F6`, surface white, lines `#D5DED9`.
+- Vial `#B9E769` marks the accepted range and nothing else. Text on it is always ink.
+- Too cheap `#3E6FB0`, too expensive `#B84526`. Always with a word next to the colour.
+- One family, Instrument Sans, with tabular figures. 10px corners, 1px borders, no hard shadows.
+- The level idea stays in the logo, the price line and the result chart. It is never used in words.
+
+# Three Bowls (older look)
 
 The product finds the price that is not too cheap and not too steep. The design says that literally: three bowls,
 cold blue on the left, honey in the middle, hot red on the right. The same three colours run through the Van Westendorp
@@ -46,10 +60,8 @@ main chart read as one idea.
 
 ## Signature pieces
 
-- `BowlsFigure` (landing hero): three bowls plus a temperature bar built from the sample study's real curves. The spoon
-  is a native range input (`.gl-spoon`), keyboard accessible, with an aria-live verdict. It glides to the optimal price
-  once on load unless the visitor touched it or prefers reduced motion.
-- `LogoMark`: a steaming bowl. The inverse version is a honey bowl for dark backgrounds.
+- `LevelFigure` (landing hero) replaced the three bowls: one bar with the accepted range marked and a price you can drag, built from the sample study's real curves.
+- `LogoMark`: a spirit level in Pine. The inverse version is for dark backgrounds.
 - Plan cards are named bowls: Small bowl, Medium bowl, Just right (featured, ink with a honey shadow), Big pot.
 
 ## Copy voice

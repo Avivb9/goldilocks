@@ -6,6 +6,7 @@ import { Avatar, Badge, Button, Card, EmptyState, Label, Modal, PageHeader, Sele
 import { useAuthor } from '../lib/author';
 import { uid, num, relativeTime } from '../logic/format';
 import { generateMemo } from '../logic/memo';
+import { MIN_ANSWERS } from '../logic/vanWestendorp';
 import { useBaseline, useStore } from '../store/useStore';
 
 export function MemosPage() {
@@ -28,7 +29,7 @@ export function MemosPage() {
     <div>
       <PageHeader
         title="Memos"
-        description="Recommendation memos generated from a scenario and a study. Every number comes from the model and the survey."
+        description="A written pricing recommendation, built from one scenario and one study. Edit it, copy it or print it."
         actions={
           <Button variant="primary" icon={<Plus size={15} />} onClick={() => setOpen(true)}>
             Generate memo
@@ -61,7 +62,7 @@ export function MemosPage() {
                     <span className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-brand-50 text-brand-700 ring-1 ring-brand-100">
                       <FileText size={17} />
                     </span>
-                    {m.status === 'shared' ? <Badge tone="green">Shared</Badge> : <Badge tone="gray">Draft</Badge>}
+                    {st && st.sample && <Badge tone="gray">Sample data</Badge>}
                   </div>
                   <h3 className="mt-4 font-display text-[18px] leading-snug text-ink group-hover:text-brand-800">{m.title}</h3>
                   <p className="mt-2 line-clamp-3 text-[13px] leading-relaxed text-muted">{tldr.replace(/\*\*/g, '')}</p>
@@ -93,7 +94,7 @@ export function GenerateMemoModal({ open, onClose, preScenario }: { open: boolea
   const baseline = useBaseline();
   const navigate = useNavigate();
   const candidates = scenarios.filter((s) => s.id !== baseline.id);
-  const usable = studies.filter((s) => s.responses.length >= 20);
+  const usable = studies.filter((s) => s.responses.length >= MIN_ANSWERS);
   const [scenarioId, setScenarioId] = useState('');
   const [studyId, setStudyId] = useState('');
   const [step, setStep] = useState(-1);
@@ -102,7 +103,7 @@ export function GenerateMemoModal({ open, onClose, preScenario }: { open: boolea
     if (!open) return;
     setStep(-1);
     setScenarioId(candidates.find((s) => s.id === preScenario)?.id ?? candidates[candidates.length - 1]?.id ?? '');
-    setStudyId(usable.find((s) => s.status === 'completed')?.id ?? usable[0]?.id ?? '');
+    setStudyId(usable.find((s) => s.status === 'completed' && !s.sample)?.id ?? usable.find((s) => s.status === 'completed')?.id ?? usable[0]?.id ?? '');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
@@ -141,7 +142,7 @@ export function GenerateMemoModal({ open, onClose, preScenario }: { open: boolea
       open={open}
       onClose={busy ? () => {} : onClose}
       title="Generate a recommendation memo"
-      description="Combines a scenario's modeled impact with a study's acceptable price range."
+      description="Combines a scenario's modeled impact with a study's accepted price range."
       footer={
         !busy && (
           <>
@@ -189,10 +190,13 @@ export function GenerateMemoModal({ open, onClose, preScenario }: { open: boolea
             <Select id="memo-study" value={studyId} onChange={(e) => setStudyId(e.target.value)}>
               {usable.map((s) => (
                 <option key={s.id} value={s.id}>
-                  {s.name} ({num(s.responses.length)} responses)
+                  {s.name} ({num(s.responses.length)} answers{s.sample ? ', sample data' : ''})
                 </option>
               ))}
             </Select>
+            <p className="mt-1.5 text-[12px] text-muted">
+              {usable.length === 0 ? `No study has ${MIN_ANSWERS} answers yet. A memo needs a study it can quote.` : `Studies appear here once they have ${MIN_ANSWERS} answers.`}
+            </p>
           </div>
         </div>
       )}

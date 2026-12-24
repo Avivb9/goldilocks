@@ -52,7 +52,7 @@ export function PlanGrid({ billing }: { billing: Billing }) {
   const hasAccount = useCloud((s) => !!s.account);
   return (
     <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-      {PLANS.map((p, i) => {
+      {PLANS.map((p) => {
         const price = seatPrice(p, billing);
         const to = `/start?plan=${p.id}`;
         return (
@@ -66,10 +66,9 @@ export function PlanGrid({ billing }: { billing: Billing }) {
             )}
           >
             <div className="flex items-baseline justify-between">
-              <span className={clsx('font-serif text-[13px]', p.featured ? 'text-brand-200' : 'text-muted')}>{['Small bowl', 'Medium bowl', 'Just right', 'Big pot'][i] ?? p.name}</span>
-              {p.featured && <span className="rounded-full bg-gilt-bright px-2.5 py-0.5 text-[11.5px] font-semibold text-brand-950">Best fit for most teams</span>}
+              <h3 className={clsx('font-display text-[32px] leading-none', p.featured ? 'text-white' : 'text-brand-900')}>{p.name}</h3>
+              {p.featured && <span className="rounded-full bg-gilt-bright px-2.5 py-0.5 text-[11.5px] font-semibold text-brand-950">Most room</span>}
             </div>
-            <h3 className={clsx('mt-2 font-display text-[32px] leading-none', p.featured ? 'text-white' : 'text-brand-900')}>{p.name}</h3>
             <div className="mt-5 flex items-baseline gap-2">
               <span className={clsx('font-display text-[46px] font-extrabold leading-none tabular', p.featured ? 'text-gilt-bright' : 'text-ink')}>
                 {price === null ? 'Custom' : `$${price}`}
@@ -121,7 +120,7 @@ export function PlanGrid({ billing }: { billing: Billing }) {
                 </Link>
               )}
               <p className={clsx('mt-2.5 text-center text-[12.5px]', p.featured ? 'text-brand-200' : 'text-muted')}>
-                {hasAccount && p.trial ? 'Secure checkout by Stripe. Cancel anytime.' : p.trial ? 'No card needed. Cancel anytime.' : p.id === 'free' ? 'No card, no time limit.' : 'Reply within one working day.'}
+                {hasAccount && p.trial ? 'Secure checkout by Stripe. Cancel anytime.' : p.trial ? 'No card needed. Cancel anytime.' : p.id === 'free' ? 'No card, no time limit.' : 'Opens an email to me.'}
               </p>
             </div>
           </div>

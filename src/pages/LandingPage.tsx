@@ -2,7 +2,7 @@ import { ArrowRight, Plus } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { BillingToggle } from '../components/marketing/BillingToggle';
-import { BowlsFigure, useSampleVW } from '../components/marketing/BowlsFigure';
+import { LevelFigure, useSampleVW } from '../components/marketing/LevelFigure';
 import { PlanGrid } from '../components/marketing/PlanGrid';
 import { GiltLink, OutlineLink, SiteFooter, SiteHeader } from '../components/marketing/Site';
 import { TRIAL_DAYS, type Billing } from '../data/pricing';
@@ -38,7 +38,7 @@ function SurveySlip() {
     <div className={chunky + ' p-6'}>
       <div className="flex items-baseline justify-between border-b-2 border-line pb-3">
         <span className="font-display text-[17px] font-bold">Four questions, one buyer</span>
-        <span className="text-[13px] text-muted">about 90 seconds</span>
+        <span className="text-[13px] text-muted">about a minute</span>
       </div>
       <ol className="mt-4 space-y-3">
         {rows.map(([k, text, v, tone]) => (
@@ -56,35 +56,35 @@ function SurveySlip() {
 }
 
 const COMPARE: [string, string, string][] = [
-  ['Where the price comes from', 'Competitor pages and a gut call', 'What your buyers say is too cheap and too expensive'],
-  ['Seeing the trade-off', 'A tab of guesses nobody updates', 'Revenue and conversion move as you change a tier'],
-  ['Getting sign-off', 'A slide that invites a debate', 'A memo where every sentence cites a number'],
-  ['After launch', 'Hope', 'A price test sized to your trial volume'],
+  ['Where the price comes from', 'Competitor pages and a guess', 'What your buyers say is too cheap and too expensive'],
+  ['Seeing the trade-off', 'A tab of guesses nobody updates', 'Try a price and see modeled revenue and conversion'],
+  ['Getting agreement', 'A slide that starts a debate', 'A memo that shows where its numbers came from'],
+  ['Before you roll it out', 'Hope', 'A price test plan with a sample size'],
 ];
 
 const FAQ: [string, string][] = [
   [
     'What is a Van Westendorp study?',
-    'A survey method that asks buyers four price questions: too cheap, a bargain, getting expensive, too expensive. Where the answers cross, you get the range of prices the market will accept and the point where the fewest people object.',
+    'A survey method that asks buyers four price questions: too cheap, a bargain, getting expensive, too expensive. Where the answers cross, you get the range of prices they accept and the price the fewest people object to.',
   ],
   [
-    'Do I need my own respondents?',
-    'For your own study, yes: send the survey link to customers, trial users or a panel, or import answers you already have. To learn the method first, the sample workspace has a finished study with 212 responses.',
+    'Do I need to find the buyers myself?',
+    'Yes. Send the survey link to customers, trial users or people you recruit, or import answers you already have. To see the method first, open the sample study. It has 212 simulated answers.',
   ],
-  ['How long does a study take?', 'Respondents need about 90 seconds each. Most teams collect 100 to 250 responses in one to two weeks.'],
+  ['How long does a study take?', 'Setting up takes about 10 minutes, and each buyer needs about a minute to answer. How fast answers arrive depends on who you send it to. Goldilocks recommends a price from 50 answers.'],
   [
     'What happens when my trial ends?',
     `Nothing is charged automatically. After ${TRIAL_DAYS} days you pick a paid plan or carry on with Free, and your studies, scenarios and memos stay where they are.`,
   ],
-  ['I already ran a survey. Can I use it?', 'Yes. Import the four answers as CSV from any survey tool. Rows that can’t be read are flagged with the reason, never silently dropped.'],
+  ['I already ran a survey. Can I use it?', 'Yes. Import the four answers as CSV from any survey tool. Rows that can’t be read are listed with the reason.'],
   [
     'Where does my data live?',
-    'Your workspace is saved to your account so it follows you across devices. Survey answers are stored with the study they belong to, and respondents never need an account.',
+    'Your workspace is saved to your account so it follows you across devices. Survey answers are stored with the study they belong to, and the people who answer never need an account.',
   ],
 ];
 
 export function LandingPage() {
-  useTitle("Goldilocks | Find the price that's just right");
+  useTitle("Goldilocks | Know what price your buyers will accept");
   useHashScroll();
   const vw = useSampleVW();
   const [billing, setBilling] = useState<Billing>('monthly');
@@ -102,48 +102,43 @@ export function LandingPage() {
 
   return (
     <div className="min-h-screen bg-canvas text-ink">
-      <SiteHeader />
+      <div className="level">
+        <SiteHeader />
 
-      {/* First viewport: three bowls and a spoon */}
-      <section className="overflow-hidden bg-gilt-bright">
-        <div className="mx-auto max-w-[1180px] px-5 pt-10 pb-20 text-center md:px-10 md:pt-14">
-          <p className="rise inline-block rounded-full bg-ink px-4 py-1.5 text-[13px] font-semibold tracking-[0.06em] text-gilt-bright uppercase">
-            Pricing research in an afternoon
-          </p>
-          <h1 className="rise mx-auto mt-5 max-w-[15ch] font-display text-[clamp(50px,8vw,112px)] leading-[0.92] font-extrabold tracking-[-0.045em] [animation-delay:60ms] [text-wrap:balance]">
-            Not too cheap. Not too steep. <span className="text-hot-deep">Just right.</span>
-          </h1>
-          <p className="rise mx-auto mt-6 max-w-[40ch] text-[19px] leading-relaxed [animation-delay:120ms] md:text-[20px]">
-            Ask real buyers four questions. Goldilocks finds the price band they’ll accept, tests your packaging, and writes the memo you take to your CEO.
-          </p>
-          <div className="rise mt-8 flex flex-wrap justify-center gap-3 [animation-delay:180ms]">
-            <GiltLink to="/start?plan=team" size="lg">
-              Taste-test your price <ArrowRight size={17} />
-            </GiltLink>
-            <OutlineLink to="/tour">Take the 2-minute tour</OutlineLink>
+        <section className="mx-auto max-w-[1280px] px-5 pt-10 pb-14 md:px-10 md:pt-16 md:pb-20">
+          <div className="grid gap-x-14 gap-y-6 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] lg:items-end">
+            <h1 className="font-display text-[clamp(36px,4.9vw,68px)] leading-[1.03] tracking-[-0.035em] [text-wrap:balance]">
+              Know what price your buyers will accept, before you announce it.
+            </h1>
+            <div>
+              <p className="max-w-[44ch] text-[17.5px] leading-relaxed text-ink-2">
+                Send four questions to your buyers. Goldilocks turns the answers into a price range you can defend.
+              </p>
+              <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-4">
+                <GiltLink to="/studies/new" size="lg">
+                  Create my price survey <ArrowRight size={17} />
+                </GiltLink>
+                <Link to="/studies/pro-q3/analysis" className="text-[16px] font-semibold underline decoration-line-strong underline-offset-[5px] hover:decoration-pine">
+                  See a finished example
+                </Link>
+              </div>
+              <p className="mt-4 text-[14px] text-muted">Set up in 10 minutes. No card.</p>
+            </div>
           </div>
-          <p className="mt-4 text-[14px]">
-            {TRIAL_DAYS} days of Team, free. No card. Or{' '}
-            <Link to="/studies/pro-q3/analysis" className="font-semibold underline underline-offset-2">
-              open the sample study
-            </Link>{' '}
-            without signing up.
-          </p>
-
-          <div className="rise mx-auto mt-14 max-w-[960px] [animation-delay:240ms]">
-            <BowlsFigure />
+          <div className="mt-10 md:mt-14">
+            <LevelFigure />
           </div>
-        </div>
-      </section>
+        </section>
+      </div>
 
       {/* What you get */}
-      <section aria-label="What is in the bowl" className="mx-auto max-w-[1180px] px-5 pt-16 md:px-10">
+      <section aria-label="What you get" className="mx-auto max-w-[1180px] px-5 pt-16 md:px-10">
         <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {[
-            ['4 questions', 'per respondent, about 90 seconds'],
-            ['2,000 prospects', 'in a sample market that re-decides on every change'],
-            ['1 memo', 'with rationale, risks and a sized price test'],
-            ['Since 1976', 'Van Westendorp, the method pricing teams already trust'],
+            ['4 questions', 'per buyer, about a minute'],
+            ['2,000 simulated buyers', 'to try prices and features on before you ship them'],
+            ['1 memo', 'with the reasons, the risks and a price test plan'],
+            ['Since 1976', 'when Peter van Westendorp published the method'],
           ].map(([k, v]) => (
             <div key={k} className="rounded-[22px] bg-surface p-5 ring-2 ring-line">
               <dt className="font-display text-[30px] leading-none font-extrabold tracking-[-0.03em]">{k}</dt>
@@ -161,8 +156,7 @@ export function LandingPage() {
               You know how the pricing meeting goes.
             </h2>
             <p className="mt-5 max-w-[42ch] text-[17px] leading-relaxed text-ink-2">
-              Someone shares three competitor pricing pages. Someone else says customers would pay double. The CEO picks a round number. Nobody can say what it will do to
-              conversion, and six months later nobody remembers why.
+              Someone shares three competitor pricing pages. Someone else says customers would pay double. A round number wins. Six months later, nobody can say why.
             </p>
           </div>
           <div className="grid gap-4 md:grid-cols-2">
@@ -197,22 +191,21 @@ export function LandingPage() {
         <div className="mx-auto max-w-[1180px] px-5 py-20 md:px-10 md:py-24">
           <p className="text-[14px] font-bold tracking-[0.06em] text-hot-deep uppercase">How it works</p>
           <h2 className="mt-2 max-w-[18ch] font-display text-[clamp(34px,4.4vw,58px)] leading-[1] font-extrabold tracking-[-0.035em] [text-wrap:balance]">
-            From a hunch to a signed-off price, in three bowls.
+            From a guess to a price you can explain, in three steps.
           </h2>
           <p className="mt-4 max-w-[60ch] text-[17px] leading-relaxed text-muted">
-            Each step feeds the next. The sample workspace has all three finished, so you can taste the whole thing before you cook your own.
+            Each step feeds the next. The sample workspace has all three finished, so you can look before you start your own.
           </p>
 
           <div className="mt-14 space-y-16">
             <article className="grid items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
               <div>
                 <div className="font-display text-[64px] leading-none font-extrabold text-hot">1</div>
-                <h3 className="mt-2 font-display text-[34px] leading-tight font-extrabold tracking-[-0.02em]">Ask the study</h3>
+                <h3 className="mt-2 font-display text-[34px] leading-tight font-extrabold tracking-[-0.02em]">Ask your buyers</h3>
                 <p className="mt-3 max-w-[46ch] text-[16.5px] leading-relaxed text-ink-2">
-                  Send buyers a link with four Van Westendorp questions and watch answers arrive, or import results from any tool as CSV. Goldilocks draws the four curves and finds
-                  the range of prices buyers accept.
+                  Send buyers a link with four price questions, or import answers from any survey tool as a CSV. Goldilocks finds the range of prices they accept.
                 </p>
-                <p className="mt-4 text-[14.5px] text-muted">50 to 5,000 responses a study · split by segment</p>
+                <p className="mt-4 text-[14.5px] text-muted">Up to 5,000 answers a study · split by segment</p>
               </div>
               <SurveySlip />
             </article>
@@ -266,31 +259,31 @@ export function LandingPage() {
               </div>
               <div className="order-1 lg:order-2">
                 <div className="font-display text-[64px] leading-none font-extrabold text-hot">2</div>
-                <h3 className="mt-2 font-display text-[34px] leading-tight font-extrabold tracking-[-0.02em]">Stir the packaging</h3>
+                <h3 className="mt-2 font-display text-[34px] leading-tight font-extrabold tracking-[-0.02em]">Try prices and features</h3>
                 <p className="mt-3 max-w-[46ch] text-[16.5px] leading-relaxed text-ink-2">
-                  Change a tier’s price, seat limit or features. A sample market of 2,000 prospects re-decides what to buy on every change, so you see revenue, conversion and
-                  cannibalization move before anything ships.
+                  Change a plan’s price, seat limit or features. A simulated market of 2,000 buyers decides again on every change, so you can compare modeled revenue and conversion before
+                  anything ships. It is an example market, not your own customers.
                 </p>
-                <p className="mt-4 text-[14.5px] text-muted">Up to three scenarios against today’s pricing · starts from your study’s range</p>
+                <p className="mt-4 text-[14.5px] text-muted">Up to three options against today’s pricing · start from your study’s range</p>
               </div>
             </article>
 
             <article className="grid items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
               <div>
                 <div className="font-display text-[64px] leading-none font-extrabold text-hot">3</div>
-                <h3 className="mt-2 font-display text-[34px] leading-tight font-extrabold tracking-[-0.02em]">Serve the memo</h3>
+                <h3 className="mt-2 font-display text-[34px] leading-tight font-extrabold tracking-[-0.02em]">Write the recommendation</h3>
                 <p className="mt-3 max-w-[46ch] text-[16.5px] leading-relaxed text-ink-2">
-                  Pick a scenario and Goldilocks writes the recommendation: rationale, risks, an A/B price test with its sample size, grandfathering, rollout and a comms checklist.
-                  Edit it, share a link or print it.
+                  Pick an option and Goldilocks drafts the memo: the reasons, the risks, a price test with its sample size, a rollout plan and a checklist.
+                  Edit it, copy it or print it.
                 </p>
-                <p className="mt-4 text-[14.5px] text-muted">Written from computed numbers only · Markdown, PDF, share link</p>
+                <p className="mt-4 text-[14.5px] text-muted">Built from your study and your scenario · Markdown or PDF</p>
               </div>
               <div className="rounded-[26px] bg-ink p-7 text-canvas shadow-[0_8px_0_#f2a900]">
                 <div className="text-[13px] font-semibold text-gilt-bright">Recommendation memo · sample</div>
                 <h4 className="mt-2 font-display text-[28px] leading-tight font-extrabold">{facts.scenario.name}</h4>
                 <p className="mt-3 text-[15.5px] leading-relaxed text-brand-100">
                   Move <strong className="font-semibold text-white">{facts.f.focusTier.name}</strong> from {money(facts.f.focusBaseTier.price)} to{' '}
-                  <strong className="font-semibold text-white">{money(facts.f.focusTier.price)}</strong>, inside the acceptable range of {money(pmc)}–{money(pme).replace('$', '')}.
+                  <strong className="font-semibold text-white">{money(facts.f.focusTier.price)}</strong>, inside the accepted range of {money(pmc)}–{money(pme).replace('$', '')}.
                   Modeled new MRR changes by {mrrChange >= 0 ? '+' : ''}
                   {(mrrChange * 100).toFixed(1)}%.
                 </p>
@@ -311,20 +304,20 @@ export function LandingPage() {
         <div className="mx-auto grid max-w-[1180px] gap-12 px-5 py-20 md:px-10 md:py-24 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
           <div>
             <h2 className="font-display text-[clamp(34px,4.2vw,56px)] leading-[1] font-extrabold tracking-[-0.035em] [text-wrap:balance]">
-              Every number comes with <span className="text-gilt-bright">the recipe.</span>
+              Every number shows <span className="text-gilt-bright">how it was made.</span>
             </h2>
             <p className="mt-5 max-w-[40ch] text-[17px] leading-relaxed text-brand-200">
-              Pricing gets decided with a spreadsheet and a gut call. Goldilocks shows its working, so you can defend the number when someone asks where it came from.
+              When someone asks where the price came from, open the method and show them.
             </p>
           </div>
           <ul className="grid gap-x-10 gap-y-8 sm:grid-cols-2">
             {[
-              ['Curves you can check', 'Four cumulative curves on a 240-point price grid. Intersections found by interpolation, not eyeballed.'],
-              ['Outliers in the open', 'Respondents outside Tukey’s fences are trimmed, counted and shown. Switch it off with one toggle.'],
-              ['A market that answers back', '2,000 seeded prospects across three segments re-decide on every change you make in the lab.'],
-              ['Tests sized properly', 'Price-test sample sizes come from a two-proportion test, with the weeks it will take at your volume.'],
-              ['Words from numbers', 'Every sentence in a memo is filled from a computed figure. Nothing is made up to sound confident.'],
-              ['Your data, your tools', 'Bring results from any survey tool as CSV. Bad rows are flagged with a reason, never silently dropped.'],
+              ['Curves you can check', 'The four curves behind the result are one click away, with every answer that made them.'],
+              ['Extreme answers, in the open', 'Answers far from everyone else’s are left out and counted. One switch puts them back.'],
+              ['No price from too few answers', 'Below 50 answers you see the curves, but Goldilocks does not recommend a price.'],
+              ['A test plan with a sample size', 'The memo works out how many trials a price test needs, and about how many weeks that takes.'],
+              ['Sample data stays separate', 'Simulated answers are labeled, and they can never join a study of your own.'],
+              ['Your data, your tools', 'Bring answers from any survey tool as a CSV, and export yours at any time.'],
             ].map(([t, b]) => (
               <li key={t} className="border-t border-white/15 pt-4">
                 <div className="flex items-center gap-2 font-display text-[17px] font-bold text-gilt-bright">
@@ -343,10 +336,10 @@ export function LandingPage() {
         <div className="flex flex-wrap items-end justify-between gap-6">
           <div>
             <h2 className="max-w-[18ch] font-display text-[clamp(34px,4.2vw,54px)] leading-[1] font-extrabold tracking-[-0.035em] [text-wrap:balance]">
-              Start free. Pay when you field your own study.
+              Your first study is free.
             </h2>
             <p className="mt-4 max-w-[52ch] text-[17px] leading-relaxed text-ink-2">
-              Every plan has the study, the lab and the memo. Paid plans add seats, studies and responses, with a {TRIAL_DAYS}-day trial and no card to start.
+              Free covers one live study with up to 50 answers. Paid plans add more live studies and more answers, with a {TRIAL_DAYS}-day trial and no card to start.
             </p>
           </div>
           <BillingToggle value={billing} onChange={setBilling} />
@@ -355,7 +348,7 @@ export function LandingPage() {
           <PlanGrid billing={billing} />
         </div>
         <p className="mt-6 text-[15px] text-muted">
-          Questions about seats, billing or cancelling?{' '}
+          Questions about billing or cancelling?{' '}
           <Link to="/pricing" className="font-semibold text-ink underline underline-offset-2">
             See the full pricing page
           </Link>
@@ -366,12 +359,12 @@ export function LandingPage() {
       {/* Fit + questions */}
       <section className="mx-auto grid max-w-[1180px] gap-14 px-5 pb-20 md:px-10 md:pb-24 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
         <div>
-          <h2 className="font-display text-[clamp(30px,3.4vw,44px)] leading-[1.02] font-extrabold tracking-[-0.03em]">Made for the person who owns the price.</h2>
+          <h2 className="font-display text-[clamp(30px,3.4vw,44px)] leading-[1.02] font-extrabold tracking-[-0.03em]">For the person who has to name the price.</h2>
           <p className="mt-4 max-w-[44ch] text-[17px] leading-relaxed text-ink-2">
             Product marketers, product leaders and founders setting a price for the first time, or changing one before a packaging refresh.
           </p>
           <ul className="mt-6 space-y-3 text-[16px] text-ink-2">
-            {['Launching a new plan or add-on', 'Moving features between tiers', 'Raising prices without losing deals', 'Defending a number to your CEO'].map((x) => (
+            {['Launching a new plan or add-on', 'Moving features between tiers', 'Raising an existing price', 'Explaining a price to your CEO'].map((x) => (
               <li key={x} className="flex items-center gap-3">
                 <span className="h-3 w-3 shrink-0 rounded-full bg-gilt" aria-hidden />
                 {x}
@@ -395,15 +388,15 @@ export function LandingPage() {
       {/* Close */}
       <section className="px-5 pb-20 md:px-10">
         <div className="mx-auto flex max-w-[1180px] flex-col items-start justify-between gap-8 rounded-[32px] bg-gilt-bright px-8 py-12 md:flex-row md:items-center md:px-12">
-          <h2 className="max-w-[16ch] font-display text-[clamp(34px,4.2vw,54px)] leading-[1] font-extrabold tracking-[-0.035em]">Walk in with a price you can defend.</h2>
+          <h2 className="max-w-[16ch] font-display text-[clamp(34px,4.2vw,54px)] leading-[1] font-extrabold tracking-[-0.035em]">Find out what your buyers will accept.</h2>
           <div>
             <div className="flex flex-wrap gap-3">
-              <GiltLink to="/start?plan=team" size="lg">
-                Start your free trial <ArrowRight size={17} />
+              <GiltLink to="/studies/new" size="lg">
+                Create my price survey <ArrowRight size={17} />
               </GiltLink>
-              <OutlineLink to="/tour">Take the tour</OutlineLink>
+              <OutlineLink to="/studies/pro-q3/analysis">See a finished example</OutlineLink>
             </div>
-            <p className="mt-3 text-[14px]">{TRIAL_DAYS}-day trial · no card needed · cancel anytime</p>
+            <p className="mt-3 text-[14px]">Set up in 10 minutes. No card.</p>
           </div>
         </div>
       </section>

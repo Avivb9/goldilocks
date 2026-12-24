@@ -1,43 +1,37 @@
 export const intro = {
   title: 'Goldilocks',
-  tagline: "Find the price that's just right.",
+  tagline: 'Know what price your buyers will accept, before you announce it.',
 
   what: {
     heading: 'What Goldilocks does',
-    body: 'Goldilocks runs Van Westendorp price-sensitivity studies, models packaging and pricing scenarios against your market, and turns the results into a recommendation memo with a price-test plan.',
+    body: 'Goldilocks asks your buyers four price questions and shows the range they accept. You can then try prices and features on a simulated market, and turn the result into a written recommendation with a test plan.',
   },
 
   audience: {
     heading: "Who it's for",
-    body: 'Product marketers at B2B SaaS companies who have to recommend a price and packaging change without a research budget, and need to show how they got the number.',
+    body: 'Product marketers at B2B SaaS companies who have to recommend a price without a research budget, and need to show how they got the number.',
   },
 
   problem: {
     heading: 'The problem',
-    body: 'Pricing gets decided in a room with a spreadsheet and gut feel. Real willingness-to-pay studies cost real money, so most teams skip them and nobody can show the tradeoff before it ships.',
+    body: 'Many prices are decided in a meeting, with a spreadsheet and a guess. When someone asks why, there is nothing to show them.',
   },
 
   steps: {
     heading: 'How it works',
     items: [
-      'Open the Pro plan pricing study and read the acceptable price range.',
-      "Change a tier's price and features in the Packaging lab and watch revenue react.",
+      'Open the Pro plan pricing study and read the range buyers accept.',
+      "Change a tier's price and features in the Packaging lab and see how modeled revenue changes.",
       'Save two scenarios, compare them and generate the recommendation memo.',
     ],
   },
 
   demo: {
-    heading: 'Demo version',
-    body: "You're exploring a demo version of Goldilocks with a sample workspace (Tidepool). The survey responses and the market model are simulated, so treat the numbers as a demonstration of the method, not as market evidence. Anything you enter stays in your browser.",
+    heading: 'What is in the sample workspace',
+    body: "The sample workspace shows an invented company called Tidepool. Its survey answers and its market are simulated, so the numbers show how the method works and prove nothing about a real market. Your own studies never mix with them. Without an account, your work stays in this browser.",
   },
 
-  footer: {
-    prefix: 'Designed and built by Aviv Braun',
-    linkLabel: 'avivbraun.com',
-    url: 'https://avivbraun.com/?utm_source=goldilocks&utm_medium=portfolio_tool&utm_campaign=job_search&utm_content=intro_footer',
-  },
-
-  cta: 'Explore the demo',
+  cta: 'Open the sample workspace',
   skip: 'Skip',
-  reopenHint: 'Reopen this anytime at /tour, or from About Goldilocks in the user menu.',
+  reopenHint: 'Reopen this anytime at /tour, or from Show the welcome in the user menu.',
 };

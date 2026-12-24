@@ -57,11 +57,11 @@ export function buildAiMemoInputs(inputs: MemoInputs): AiMemoInputs {
     figures.push({ key, label, value, display });
   };
 
-  add('study.responses', 'Survey responses analyzed after outlier trim', vw.n, num(vw.n));
-  add('vw.pmc', 'Bottom of the acceptable price range (point of marginal cheapness)', vw.pmc, money(vw.pmc, c));
-  add('vw.pme', 'Top of the acceptable price range (point of marginal expensiveness)', vw.pme, money(vw.pme, c));
-  add('vw.opp', 'Optimal price point from the study', vw.opp, money(vw.opp, c));
-  add('vw.ipp', 'Indifference price point from the study', vw.ipp, money(vw.ipp, c));
+  add('study.responses', 'Survey responses analyzed after extreme answers were ignored', vw.n, num(vw.n));
+  add('vw.pmc', 'Bottom of the accepted price range', vw.pmc, money(vw.pmc, c));
+  add('vw.pme', 'Top of the accepted price range', vw.pme, money(vw.pme, c));
+  add('vw.opp', 'Price with the fewest objections in the study', vw.opp, money(vw.opp, c));
+  add('vw.ipp', 'Price most people see as normal in the study', vw.ipp, money(vw.ipp, c));
 
   scenario.tiers.forEach((t, i) => {
     const base = baseline.tiers[i];

@@ -18,7 +18,8 @@ import { NotFoundPage } from './pages/NotFoundPage';
 import { PackagingLabPage } from './pages/PackagingLabPage';
 import { ScenariosPage } from './pages/ScenariosPage';
 import { SettingsPage } from './pages/SettingsPage';
-import { SignedOutPage } from './pages/SignedOutPage';
+import { AboutPage } from './pages/AboutPage';
+import { ChangelogPage } from './pages/ChangelogPage';
 import { StudiesPage } from './pages/StudiesPage';
 import { SurveyPage } from './pages/SurveyPage';
 import { useOnboarding } from './store/onboarding';
@@ -36,16 +37,16 @@ export default function App() {
   const setIntroOpen = useStore((s) => s.setIntroOpen);
   const welcomed = useOnboarding((s) => s.welcomed);
   const { pathname } = useLocation();
-  const inApp = !['/', '/pricing', '/start', '/tour', '/signed-out', '/help', '/signin', '/auth/callback', '/billing/done', '/terms', '/privacy'].includes(pathname) && !pathname.startsWith('/s/');
+  const inApp = !['/', '/pricing', '/start', '/tour', '/about', '/changelog', '/help', '/signin', '/auth/callback', '/billing/done', '/terms', '/privacy'].includes(pathname) && !pathname.startsWith('/s/');
   useEffect(() => {
-    if (inApp && !welcomed) setIntroOpen(true);
-  }, [inApp, welcomed, setIntroOpen]);
+    // People who came for the example or to write a survey get that first, not a welcome.
+    if (inApp && !welcomed && !/^\/studies\/(new|.+\/analysis)$/.test(pathname)) setIntroOpen(true);
+  }, [inApp, welcomed, pathname, setIntroOpen]);
 
   return (
     <>
       <Routes>
         <Route path="/s/:slug" element={<SurveyPage />} />
-        <Route path="/signed-out" element={<SignedOutPage />} />
         <Route index element={<LandingPage />} />
         <Route path="/pricing" element={<PricingPage />} />
         <Route path="/start" element={<StartPage />} />
@@ -53,6 +54,8 @@ export default function App() {
         <Route path="/signin" element={<SignInPage />} />
         <Route path="/auth/callback" element={<AuthCallbackPage />} />
         <Route path="/billing/done" element={<BillingDonePage />} />
+        <Route path="/about" element={<AboutPage />} />
+        <Route path="/changelog" element={<ChangelogPage />} />
         <Route path="/terms" element={<TermsPage />} />
         <Route path="/privacy" element={<PrivacyPage />} />
         <Route element={<Layout />}>
