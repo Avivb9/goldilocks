@@ -9,8 +9,9 @@ import { aiMemoToMarkdown, buildAiMemoInputs, checkGrounding, type Grounding } f
 import { simulate } from '../logic/choiceModel';
 import { money, num, pct, relChange, relativeTime, shortDate, signedPct } from '../logic/format';
 import { useAuthor } from '../lib/author';
-import { copyText } from '../lib/copy';
+import { copyFormatted } from '../lib/copy';
 import { generateMemo } from '../logic/memo';
+import { memoToHtml, memoToText } from '../logic/memoFormat';
 import { studyRange } from '../logic/studyPrice';
 import { computeTrimmed } from '../logic/vanWestendorp';
 import { useBaseline, useStore } from '../store/useStore';
@@ -58,8 +59,8 @@ export function MemoPage() {
 
   if (!memo) return <NotFoundPage what="memo" />;
 
-  const copyMd = async () => {
-    if (await copyText(memo.content)) toast('Memo copied. Paste it into Docs, Notion or an email.');
+  const copyMemo = async () => {
+    if (await copyFormatted(memoToHtml(memo.content), memoToText(memo.content))) toast('Memo copied. Paste it into Docs, Notion or an email.');
     else toast('Your browser blocked the copy. Open Edit, select the text and copy it from there.', 'error');
   };
   const generateWithAi = async () => {
@@ -133,7 +134,7 @@ export function MemoPage() {
           >
             {aiLoading ? 'Writing memo…' : 'Generate AI memo'}
           </Button>}
-          <Button icon={<Copy size={14} />} onClick={copyMd} disabled={aiLoading}>
+          <Button icon={<Copy size={14} />} onClick={copyMemo} disabled={aiLoading}>
             Copy memo
           </Button>
           <Button variant="primary" icon={<Printer size={14} />} disabled={aiLoading} onClick={() => { setMode('view'); setTimeout(() => window.print(), 60); }}>
