@@ -298,3 +298,27 @@ input[type='range'].gl-bubble:focus-visible::-moz-range-thumb { outline: 3px sol
   background-position: right 10px center;
   background-size: 16px;
 }
+
+/* Text fields show the same focus ring as everything else. Unlayered, so it wins over outline-none. */
+:is(input:not([type='range'], [type='radio'], [type='checkbox']), textarea, select):not(.palette-input):focus-visible {
+  outline: 2px solid var(--color-pine);
+  outline-offset: 1px;
+}
+
+/* First Tab stop in the app: jump past the menu. */
+.skip-link {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 100;
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: var(--color-pine);
+  color: white;
+  font-size: 14px;
+  font-weight: 600;
+  transform: translateY(-200%);
+}
+.skip-link:focus {
+  transform: none;
+}

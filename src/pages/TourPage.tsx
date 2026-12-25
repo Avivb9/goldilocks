@@ -169,10 +169,11 @@ export function TourPage() {
               to="/studies"
               className="press inline-flex h-11 items-center rounded-[10px] border border-brand-800 px-3 text-[14px] font-semibold text-brand-900 hover:bg-brand-50 sm:px-4"
             >
-              {intro.cta}
+              <span className="whitespace-nowrap sm:hidden">See the sample</span>
+              <span className="hidden whitespace-nowrap sm:inline">{intro.cta}</span>
             </Link>
             <PrimaryLink to="/start?plan=team">
-              Start free trial <ArrowRight size={15} />
+              <span className="whitespace-nowrap">Start free trial</span> <ArrowRight size={15} />
             </PrimaryLink>
           </div>
         </div>

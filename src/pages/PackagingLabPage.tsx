@@ -527,7 +527,7 @@ function TierCard({
       <div className="absolute inset-x-0 top-0 h-1 rounded-t-[9px]" style={{ background: color }} />
       <div className="flex items-center justify-between gap-2">
         <input
-          aria-label="Tier name"
+          aria-label={`${tier.name} plan name`}
           value={tier.name}
           onChange={(e) => onChange({ name: e.target.value.slice(0, 24) || tier.name.slice(0, 1) })}
           onClick={(e) => e.stopPropagation()}

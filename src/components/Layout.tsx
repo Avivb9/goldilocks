@@ -487,6 +487,9 @@ export function Layout() {
   }, [pathname]);
   return (
     <div className="flex h-screen print-shell">
+      <a href="#content" className="skip-link no-print" onClick={(e) => { e.preventDefault(); document.getElementById("content")?.focus(); }}>
+        Skip to content
+      </a>
       <Sidebar />
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex h-16 shrink-0 items-center gap-2 border-b sm:gap-3 border-line bg-surface px-4 md:px-7 no-print">
@@ -513,7 +516,7 @@ export function Layout() {
         </header>
         <AccountBar />
         <MobileNav />
-        <main className="flex-1 overflow-y-auto">
+        <main id="content" tabIndex={-1} className="flex-1 overflow-y-auto outline-none">
           <div className="mx-auto max-w-[1320px] px-4 py-8 md:px-10">
             <Outlet />
           </div>

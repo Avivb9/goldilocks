@@ -257,7 +257,7 @@ export function StartPage() {
                   <label
                     key={g.id}
                     className={clsx(
-                      'press relative cursor-pointer rounded-[10px] border p-3 transition-colors',
+                      'press relative cursor-pointer rounded-[10px] border p-3 transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-pine',
                       goal === g.id ? 'border-brand-800 bg-brand-50' : 'border-line-strong hover:border-brand-300',
                     )}
                   >

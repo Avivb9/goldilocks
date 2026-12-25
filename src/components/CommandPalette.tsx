@@ -153,7 +153,7 @@ export function CommandPalette() {
                   }
                 }}
                 placeholder="Search studies, scenarios, memos or type a command…"
-                className="h-13 flex-1 bg-transparent py-4 text-[15px] outline-none placeholder:text-faint"
+                className="palette-input h-13 flex-1 bg-transparent py-4 text-[15px] outline-none placeholder:text-faint"
               />
               <Kbd>Esc</Kbd>
             </div>
