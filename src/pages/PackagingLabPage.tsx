@@ -4,10 +4,8 @@ import {
   ArrowDownRight,
   ArrowUpRight,
   Check,
-  Gauge,
   Info,
   LayoutGrid,
-  Lightbulb,
   RotateCcw,
   Save,
   Sparkles,
@@ -36,7 +34,8 @@ import { priceSweep, simulate } from '../logic/choiceModel';
 import { money, moneyCompact, nicePrice, num, pct, relChange } from '../logic/format';
 import { generateInsights, type Insight } from '../logic/insights';
 import { SEGMENT_LABEL, SEGMENTS, type Segment, type SegmentMix, type Tier } from '../logic/types';
-import { computeVW, trimOutliers, MIN_ANSWERS } from '../logic/vanWestendorp';
+import { labPrice, sameCurrencyAsLab, studyMoney, studyRange } from '../logic/studyPrice';
+import { computeTrimmed, hasEnough, MIN_ANSWERS } from '../logic/vanWestendorp';
 import { useBaseline, useStore } from '../store/useStore';
 
 export const TIER_COLORS = ['#9cc2ab', '#4b8f68', '#14532d'];
@@ -141,8 +140,9 @@ export function PackagingLabPage() {
       />
 
       <div className="mb-4 flex flex-wrap items-center gap-3 text-[13px]">
-        <span className="text-muted">Working from</span>
+        <label htmlFor="lab-source" className="text-muted">Working from</label>
         <Select
+          id="lab-source"
           className="h-8 w-60"
           value={lab.loadedScenarioId ?? ''}
           onChange={(e) => {
@@ -160,28 +160,26 @@ export function PackagingLabPage() {
           ))}
         </Select>
         {dirty ? <Badge tone="active">Unsaved changes</Badge> : <Badge tone="green"><Check size={11} /> Saved</Badge>}
-        <span className="ml-auto flex items-center gap-1.5 text-[12px] text-faint tabular">
-          <Gauge size={13} /> Recomputed in {result.ms.toFixed(1)} ms · compared with “{baseline.name}”
-        </span>
+        <span className="text-[12.5px] text-muted sm:ml-auto">Compared with “{baseline.name}”, your baseline</span>
       </div>
 
       {/* KPI strip */}
       <Card className="mb-5 grid grid-cols-2 gap-x-6 gap-y-5 p-5 md:grid-cols-3 xl:grid-cols-6">
-        <Kpi label="Paying customers / mo" value={num(result.customers)} delta={relChange(result.customers, baseResult.customers)} />
-        <Kpi label="Conversion (trial → paid)" value={pct(result.conversion)} delta={relChange(result.conversion, baseResult.conversion)} />
-        <Kpi label="New MRR / mo" value={money(result.mrr)} delta={relChange(result.mrr, baseResult.mrr)} strong />
-        <Kpi label="ARPA" value={money(result.arpa)} delta={relChange(result.arpa, baseResult.arpa)} />
+        <Kpi label="New customers a month" value={num(result.customers)} delta={relChange(result.customers, baseResult.customers)} />
+        <Kpi label="Trial conversion" value={pct(result.conversion)} delta={relChange(result.conversion, baseResult.conversion)} />
+        <Kpi label="New monthly revenue" value={money(result.mrr)} delta={relChange(result.mrr, baseResult.mrr)} strong />
+        <Kpi label="Revenue per customer" value={money(result.arpa)} delta={relChange(result.arpa, baseResult.arpa)} />
         <Kpi
           label="Money left on the table"
           value={money(result.leftOnTable.mrr)}
-          sub={`${num(result.leftOnTable.customers)} would pay 20%+ more`}
+          sub={`${num(result.leftOnTable.customers)} customers would pay 20% more`}
           delta={relChange(result.leftOnTable.mrr, baseResult.leftOnTable.mrr)}
           invert
         />
         <Kpi
-          label="Cannibalization"
+          label="Moved to a cheaper plan"
           value={num(result.cannibalization.customers)}
-          sub={`downgrades vs baseline · ${money(result.cannibalization.mrr)}`}
+          sub={`costs ${money(Math.abs(result.cannibalization.mrr))} a month vs baseline`}
         />
       </Card>
 
@@ -192,11 +190,11 @@ export function PackagingLabPage() {
               value={view}
               onChange={setView}
               options={[
-                { value: 'cards', label: <span className="flex items-center gap-1.5"><LayoutGrid size={14} /> Tiers</span> },
-                { value: 'matrix', label: <span className="flex items-center gap-1.5"><Table2 size={14} /> Feature matrix</span> },
+                { value: 'cards', label: <span className="flex items-center gap-1.5"><LayoutGrid size={14} /> Plans</span> },
+                { value: 'matrix', label: <span className="flex items-center gap-1.5"><Table2 size={14} /> Feature table</span> },
               ]}
             />
-            <span className="text-[12px] text-faint">Click a tier to chart its price sweep</span>
+            <span className="text-[12px] text-faint">Select a plan to chart its price</span>
           </div>
 
           {view === 'cards' ? (
@@ -272,7 +270,7 @@ export function PackagingLabPage() {
 
           <div className="grid gap-5 lg:grid-cols-2">
             <Card>
-              <CardHeader title="Tier mix" subtitle="New paying customers per month, by segment" />
+              <CardHeader title="Who buys which plan" subtitle="New customers a month, by company size" />
               <div className="h-[250px]">
                 <ResponsiveContainer>
                   <BarChart data={mixData} layout="vertical" margin={{ left: 8, right: 16, top: 0, bottom: 0 }} barCategoryGap={10}>
@@ -294,7 +292,7 @@ export function PackagingLabPage() {
                       <span className="h-2 w-2 rounded-full" style={{ background: TIER_COLORS[i] }} /> {t.name}
                     </div>
                     <div className="mt-0.5 text-muted tabular">
-                      {pct(t.customerShare, 0)} of customers · {pct(t.mrrShare, 0)} of MRR
+                      {pct(t.customerShare, 0)} of customers, {pct(t.mrrShare, 0)} of revenue
                     </div>
                   </div>
                 ))}
@@ -303,8 +301,8 @@ export function PackagingLabPage() {
 
             <Card>
               <CardHeader
-                title={`Price sweep · ${sel.name}`}
-                subtitle="New MRR if only this tier's price changes"
+                title={`${sel.name}: revenue at every price`}
+                subtitle="New monthly revenue if only this plan's price changes"
                 actions={
                   <Segmented
                     size="sm"
@@ -317,21 +315,15 @@ export function PackagingLabPage() {
               <div className="h-[230px]">
                 <ResponsiveContainer>
                   <AreaChart data={sweep.points} margin={{ top: 24, right: 12, left: 0, bottom: 0 }}>
-                    <defs>
-                      <linearGradient id="sweepFill" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#14532d" stopOpacity={0.14} />
-                        <stop offset="100%" stopColor="#14532d" stopOpacity={0.02} />
-                      </linearGradient>
-                    </defs>
                     <CartesianGrid vertical={false} stroke="#e3eae6" />
                     <XAxis dataKey="price" type="number" domain={['dataMin', 'dataMax']} tickFormatter={(v) => money(v)} tick={{ fontSize: 11, fill: '#50635a' }} axisLine={{ stroke: '#b9c7bf' }} tickLine={false} />
                     <YAxis tickFormatter={(v) => moneyCompact(v)} tick={{ fontSize: 11, fill: '#50635a' }} axisLine={false} tickLine={false} width={52} domain={['auto', 'auto']} />
                     <Tooltip
                       contentStyle={{ borderRadius: 8, border: '1px solid #d5ded9', fontSize: 12 }}
                       labelFormatter={(v) => `${sel.name} at ${money(Number(v))}`}
-                      formatter={(v: number, name) => (name === 'mrr' ? [money(v), 'New MRR'] : [num(v), 'Customers'])}
+                      formatter={(v: number, name) => (name === 'mrr' ? [money(v), 'New monthly revenue'] : [num(v), 'Customers'])}
                     />
-                    <Area type="monotone" dataKey="mrr" stroke="#14532d" strokeWidth={2} fill="url(#sweepFill)" isAnimationActive={false} />
+                    <Area type="monotone" dataKey="mrr" stroke="#14532d" strokeWidth={2} fill="#14532d" fillOpacity={0.07} isAnimationActive={false} />
                     <ReferenceLine x={sel.price} stroke="#10231c" strokeDasharray="3 3" label={{ value: `Now ${money(sel.price)}`, position: 'insideTopLeft', fontSize: 11, fill: '#2c4138' }} />
                     <ReferenceDot
                       x={sweep.optimum.price}
@@ -340,17 +332,17 @@ export function PackagingLabPage() {
                       fill="#10231c"
                       stroke="white"
                       strokeWidth={2}
-                      label={{ value: `Optimum ${money(sweep.optimum.price)}`, position: 'top', fontSize: 11, fill: '#10231c', fontWeight: 600 }}
+                      label={{ value: `Most revenue ${money(sweep.optimum.price)}`, position: 'top', fontSize: 11, fill: '#10231c', fontWeight: 600 }}
                     />
                   </AreaChart>
                 </ResponsiveContainer>
               </div>
               <div className="mt-2 flex items-center justify-between border-t border-line pt-3 text-[12.5px]">
                 <span className="text-muted">
-                  Optimum {money(sweep.optimum.price)} ·{' '}
+                  Most revenue at {money(sweep.optimum.price)}:{' '}
                   <span className={sweep.optimum.mrr > sweep.current.mrr ? 'font-medium text-brand-700' : ''}>
                     {sweep.optimum.mrr > sweep.current.mrr ? '+' : ''}
-                    {pct(relChange(sweep.optimum.mrr, sweep.current.mrr))} MRR
+                    {pct(relChange(sweep.optimum.mrr, sweep.current.mrr))}
                   </span>
                 </span>
                 <Button
@@ -362,7 +354,7 @@ export function PackagingLabPage() {
                     toast(`${sel.name} set to ${money(sweep.optimum.price)}`);
                   }}
                 >
-                  Apply optimum
+                  Use {money(sweep.optimum.price)}
                 </Button>
               </div>
             </Card>
@@ -375,7 +367,7 @@ export function PackagingLabPage() {
                   <Sparkles size={15} className="text-brand-600" /> Insights
                 </span>
               }
-              subtitle={`Generated from this run of the model vs “${baseline.name}”. Change effects are isolated one at a time.`}
+              subtitle={`What each of your changes does on its own, compared with “${baseline.name}”.`}
             />
             <div className="divide-y divide-line">
               {insights.map((ins) => (
@@ -387,7 +379,7 @@ export function PackagingLabPage() {
 
         <div className="space-y-5 xl:sticky xl:top-4 xl:self-start">
           <Card>
-            <CardHeader title="Market assumptions" subtitle="Applies to every tier" />
+            <CardHeader title="Market assumptions" subtitle="Applies to every plan" />
             <div className="space-y-5">
               <SliderRow label="Qualified leads / month" value={num(a.leads)}>
                 <Slider label="Qualified leads per month" min={200} max={6000} step={100} value={a.leads} onChange={(v) => setAssumptions({ leads: v })} />
@@ -399,7 +391,7 @@ export function PackagingLabPage() {
                 <Slider label="Annual billing discount" min={0} max={0.4} step={0.01} value={a.annualDiscount} onChange={(v) => setAssumptions({ annualDiscount: v })} />
               </SliderRow>
               <div className="border-t border-line pt-4">
-                <div className="mb-3 text-[13px] font-medium text-ink-2">Segment mix of leads</div>
+                <div className="mb-3 text-[13px] font-medium text-ink-2">Leads by company size</div>
                 <div className="space-y-3.5">
                   {SEGMENTS.map((s) => (
                     <SliderRow key={s} label={SEGMENT_LABEL[s]} value={pct(a.mix[s], 0)} hint={`${pct(result.segments[s].conversion, 0)} convert`}>
@@ -411,12 +403,12 @@ export function PackagingLabPage() {
             </div>
           </Card>
           <Card>
-            <CardHeader title="Why trialists don't buy" subtitle="Per month, by main reason" />
+            <CardHeader title="Why people on a trial don't buy" subtitle="People a month, by main reason" />
             <div className="space-y-2.5 text-[13px]">
               {[
                 ['Not enough value at these prices', result.blockers.value],
-                ['Over budget for a tier that fits', result.blockers.budget],
-                ['Needs more seats than tiers allow', result.blockers.seats],
+                ['Over budget for a plan that fits', result.blockers.budget],
+                ['Needs more seats than the plans allow', result.blockers.seats],
                 ['Missing a must-have feature', result.blockers.mustHave],
               ].map(([label, v]) => (
                 <div key={label as string}>
@@ -459,7 +451,7 @@ function Kpi({
   const good = delta !== undefined && (invert ? delta < 0 : delta > 0);
   return (
     <div className="min-w-0">
-      <div className="truncate text-[12px] font-medium text-muted">{label}</div>
+      <div className="text-[12px] leading-snug font-medium text-muted xl:min-h-[33px]">{label}</div>
       <motion.div key={value} initial={{ opacity: 0.55 }} animate={{ opacity: 1 }} className={clsx('mt-1 font-semibold tracking-tight tabular', strong ? 'text-[24px] text-brand-800' : 'text-[22px] text-ink')}>
         {value}
       </motion.div>
@@ -470,7 +462,7 @@ function Kpi({
           <span className="ml-1 font-normal text-faint">vs baseline</span>
         </div>
       )}
-      {sub && <div className="mt-0.5 truncate text-[11.5px] text-faint">{sub}</div>}
+      {sub && <div className="mt-0.5 text-[11.5px] leading-snug text-faint">{sub}</div>}
     </div>
   );
 }
@@ -510,6 +502,8 @@ function TierCard({
   onToggle: (f: Tier['features'][number]) => void;
 }) {
   const [priceText, setPriceText] = useState(String(tier.price));
+  const [nameText, setNameText] = useState(tier.name);
+  useEffect(() => setNameText(tier.name), [tier.name]);
   const [seatText, setSeatText] = useState(tier.seatLimit === null ? '' : String(tier.seatLimit));
   useEffect(() => setPriceText(String(tier.price)), [tier.price]);
   useEffect(() => setSeatText(tier.seatLimit === null ? '' : String(tier.seatLimit)), [tier.seatLimit]);
@@ -528,12 +522,34 @@ function TierCard({
       <div className="flex items-center justify-between gap-2">
         <input
           aria-label={`${tier.name} plan name`}
-          value={tier.name}
-          onChange={(e) => onChange({ name: e.target.value.slice(0, 24) || tier.name.slice(0, 1) })}
+          value={nameText}
+          maxLength={24}
+          onChange={(e) => {
+            setNameText(e.target.value);
+            if (e.target.value.trim()) onChange({ name: e.target.value });
+          }}
+          onBlur={() => {
+            const name = nameText.trim() || tier.name.trim();
+            setNameText(name);
+            if (name !== tier.name) onChange({ name });
+          }}
           onClick={(e) => e.stopPropagation()}
           className="w-full rounded-[10px] bg-transparent px-1 py-0.5 -ml-1 text-[16px] font-semibold text-ink outline-none hover:bg-sunken focus:bg-sunken"
         />
-        {selected && <Badge tone="green">Charted</Badge>}
+        {selected ? (
+          <Badge tone="green">On the chart</Badge>
+        ) : (
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              onSelect();
+            }}
+            aria-label={`Chart ${tier.name}`}
+            className="shrink-0 rounded-[10px] px-2 py-1 text-[12px] font-medium text-brand-700 hover:bg-sunken"
+          >
+            Chart
+          </button>
+        )}
       </div>
       <div className="mt-3 grid grid-cols-2 gap-3" onClick={(e) => e.stopPropagation()}>
         <div>
@@ -608,7 +624,7 @@ function TierCard({
       </div>
       <div className="mt-3 flex items-center justify-between rounded-[10px] bg-sunken px-3 py-2 text-[12px] tabular">
         <span className="text-muted">{num(stats.customers)} customers</span>
-        <span className="font-semibold text-ink">{money(stats.mrr)} MRR</span>
+        <span className="font-semibold text-ink">{money(stats.mrr)} a month</span>
       </div>
     </div>
   );
@@ -666,7 +682,7 @@ function SaveScenarioModal({ open, onClose }: { open: boolean; onClose: () => vo
       open={open}
       onClose={onClose}
       title="Save as scenario"
-      description="Saves the current tiers and market assumptions. You can compare up to three scenarios against the baseline."
+      description="Keeps these plans and market assumptions. Compare up to three scenarios with the baseline."
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>
@@ -681,7 +697,7 @@ function SaveScenarioModal({ open, onClose }: { open: boolean; onClose: () => vo
               navigate('/scenarios');
             }}
           >
-            Save & compare
+            Save and compare
           </Button>
           <Button variant="primary" onClick={save}>
             Save scenario
@@ -720,17 +736,20 @@ function PrefillModal({ open, onClose }: { open: string | null; onClose: () => v
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
   const study = usable.find((s) => s.id === studyId);
-  const vw = useMemo(() => (study ? computeVW(trimOutliers(study.responses).kept) : null), [study]);
-  const proposal =
-    vw && vw.pmc !== null && vw.pme !== null && vw.opp !== null && vw.ipp !== null
-      ? [nicePrice(vw.pmc * 0.5), nicePrice((vw.opp + vw.ipp) / 2), nicePrice(vw.pme * 2.1)]
-      : null;
+  const vw = useMemo(() => (study ? computeTrimmed(study.responses) : null), [study]);
+  // The lab works per month, so a yearly study is divided by 12 before its prices go in.
+  const proposal = useMemo(() => {
+    if (!study || !vw || !hasEnough(vw)) return null;
+    const [low, middle, high] = [vw.pmc, ((vw.opp ?? 0) + (vw.ipp ?? 0)) / 2, vw.pme].map((p) => labPrice(study, p));
+    if (low === null || high === null || !middle) return null;
+    return [low * 0.5, middle, high * 2.1].map((p) => Math.min(5000, Math.max(1, nicePrice(p))));
+  }, [study, vw]);
   return (
     <Modal
       open={!!open}
       onClose={onClose}
-      title="Prefill tier prices from a study"
-      description="Puts the middle plan between the price with the fewest objections and the price seen as normal, the entry plan below the accepted range, and the top plan at about twice its upper end."
+      title="Prefill plan prices from a study"
+      description="A starting point, not a rule. The middle plan goes where buyers object least, the entry plan at half the lowest accepted price, and the top plan at about twice the highest."
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>
@@ -765,17 +784,17 @@ function PrefillModal({ open, onClose }: { open: string | null; onClose: () => v
               ))}
             </Select>
           </div>
-          {vw && (
+          {study && vw && (
             <div className="rounded-[10px] bg-sunken p-4 text-[13px]">
               <div className="flex flex-wrap gap-x-5 gap-y-1 text-ink-2 tabular">
                 <span>
-                  Accepted range <b>{money(vw.pmc)}–{money(vw.pme)}</b>
+                  Accepted range <b>{studyRange(study, vw)}</b>
                 </span>
                 <span>
-                  Fewest objections <b>{money(vw.opp)}</b>
+                  Fewest objections <b>{studyMoney(study, vw.opp)}</b>
                 </span>
                 <span>
-                  Seen as normal <b>{money(vw.ipp)}</b>
+                  Seen as normal <b>{studyMoney(study, vw.ipp)}</b>
                 </span>
               </div>
             </div>
@@ -793,8 +812,13 @@ function PrefillModal({ open, onClose }: { open: string | null; onClose: () => v
               ))}
             </div>
           )}
-          <p className="flex items-start gap-1.5 text-[12px] text-muted">
-            <Lightbulb size={14} className="mt-px shrink-0 text-dear" /> Features and seat limits stay as they are. Review the price sweep after applying.
+          {study && vw && !proposal && (
+            <p className="text-[13px] text-ink-2">This study has no recommended price yet, so there is nothing to prefill from. Open its result to see why.</p>
+          )}
+          <p className="text-[12.5px] leading-relaxed text-muted">
+            {study?.billing === 'annual' && 'The study asked for yearly prices. The plans above show them per month. '}
+            {study && !sameCurrencyAsLab(study) && `The lab works in dollars and the study is in ${study.currency}. The numbers are copied, not converted. `}
+            Features and seat limits stay as they are.
           </p>
         </div>
       )}

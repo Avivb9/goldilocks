@@ -93,7 +93,7 @@ abc,20,30,40,SMB
 
   it('flags missing columns', () => {
     const res = parseResponsesCsv('a,b\n1,2', { defaultSegment: 'mid', idPrefix: 'x' });
-    expect(res.headerError).toMatch(/tooCheap/);
+    expect(res.headerError).toMatch(/Too cheap/);
   });
 });
 
@@ -111,7 +111,7 @@ describe('Choice model', () => {
     expect(up.conversion).toBeLessThan(base.conversion);
   });
 
-  it('removing a must-have pushes prospects up-tier', () => {
+  it('removing a must-have moves buyers up a plan', () => {
     const base = simulate(tiers, a);
     const cut = simulate(
       tiers.map((t) => (t.id === 'starter' ? { ...t, features: ['guests'] } : t)),

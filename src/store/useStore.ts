@@ -61,7 +61,6 @@ interface State {
   paletteOpen: boolean;
   introOpen: boolean;
   shortcutsOpen: boolean;
-  freshMemoId: string | null;
 
   // studies
   addStudy: (s: Study) => void;
@@ -90,10 +89,9 @@ interface State {
   setCompareIds: (ids: string[]) => void;
 
   // memos
-  addMemo: (m: Memo, fresh?: boolean) => void;
+  addMemo: (m: Memo) => void;
   updateMemo: (id: string, patch: Partial<Memo>) => void;
   deleteMemo: (id: string) => void;
-  clearFresh: () => void;
 
   // notifications & toasts
   notify: (n: Omit<AppNotification, 'id' | 'at' | 'read'>) => void;
@@ -111,6 +109,8 @@ interface State {
   setShortcutsOpen: (v: boolean) => void;
 }
 
+let storageWarned = false;
+
 const safeStorage: StateStorage = {
   getItem: (name) => {
     try {
@@ -123,7 +123,10 @@ const safeStorage: StateStorage = {
     try {
       window.localStorage.setItem(name, value);
     } catch {
-      /* storage full or blocked: keep working in memory */
+      // Storage is full or blocked. Work goes on in memory, but the person has to know it won't be kept.
+      if (storageWarned) return;
+      storageWarned = true;
+      setTimeout(() => toast('This browser has no room left, so new changes won’t be kept here. Export your answers as a CSV before you close this tab.', 'error'), 0);
     }
   },
   removeItem: (name) => {
@@ -171,7 +174,6 @@ export const useStore = create<State>()(
       paletteOpen: false,
       introOpen: false,
       shortcutsOpen: false,
-      freshMemoId: null,
 
       addStudy: (s) => set((st) => ({ studies: [s, ...st.studies] })),
       updateStudy: (id, patch) =>
@@ -325,13 +327,12 @@ export const useStore = create<State>()(
         })),
       setCompareIds: (ids) => set({ compareIds: ids.slice(0, 3) }),
 
-      addMemo: (m, fresh = false) => set((st) => ({ memos: [m, ...st.memos], freshMemoId: fresh ? m.id : st.freshMemoId })),
+      addMemo: (m) => set((st) => ({ memos: [m, ...st.memos] })),
       updateMemo: (id, patch) =>
         set((st) => ({
           memos: st.memos.map((m) => (m.id === id ? { ...m, ...patch, updatedAt: new Date().toISOString() } : m)),
         })),
       deleteMemo: (id) => set((st) => ({ memos: st.memos.filter((m) => m.id !== id) })),
-      clearFresh: () => set({ freshMemoId: null }),
 
       notify: (n) =>
         set((st) => ({

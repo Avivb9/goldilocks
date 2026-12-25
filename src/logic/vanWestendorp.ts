@@ -14,7 +14,10 @@ export interface VWPoint {
 }
 
 export interface VWResult {
+  /** Answers the curves are drawn from. */
   n: number;
+  /** Answers collected, before extreme ones were ignored. The 50-answer rule counts these. */
+  received: number;
   points: VWPoint[];
   /** Point of marginal cheapness: too cheap x not cheap */
   pmc: number | null;
@@ -121,7 +124,7 @@ export function crossing(points: VWPoint[], f: keyof VWPoint, g: keyof VWPoint):
   return null;
 }
 
-export function computeVW(responses: VWResponse[], gridSize = 240): VWResult {
+export function computeVW(responses: VWResponse[], gridSize = 240, received = responses.length): VWResult {
   const n = responses.length;
   const s = {
     tc: sorted(responses.map((r) => r.tooCheap)),
@@ -132,6 +135,7 @@ export function computeVW(responses: VWResponse[], gridSize = 240): VWResult {
   if (n === 0) {
     return {
       n: 0,
+      received,
       points: [],
       pmc: null,
       pme: null,
@@ -150,6 +154,7 @@ export function computeVW(responses: VWResponse[], gridSize = 240): VWResult {
 
   return {
     n,
+    received,
     points,
     pmc: crossing(points, 'tooCheap', 'notCheap'),
     pme: crossing(points, 'notExpensive', 'tooExpensive'),
@@ -189,6 +194,19 @@ export function trimOutliers(responses: VWResponse[]): { kept: VWResponse[]; rem
     (out ? removed : kept).push(r);
   }
   return { kept, removed };
+}
+
+/** The result as the app shows it: extreme answers ignored, but still counted as collected. */
+export function computeTrimmed(responses: VWResponse[]): VWResult {
+  return computeVW(trimOutliers(responses).kept, undefined, responses.length);
+}
+
+/**
+ * True when there are enough answers to recommend a price. Counts every answer collected, so one
+ * extreme answer can't take away a result that 50 people were asked for.
+ */
+export function hasEnough(r: Pick<VWResult, 'received'>): boolean {
+  return r.received >= MIN_ANSWERS;
 }
 
 export function filterSegment(responses: VWResponse[], seg: Segment | 'all'): VWResponse[] {

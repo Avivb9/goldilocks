@@ -2,17 +2,22 @@ import clsx from 'clsx';
 import { AlertTriangle, CheckCircle2, Download, FileUp, Upload } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
-import { CSV_TEMPLATE, downloadText, parseResponsesCsv, type CsvParseResult } from '../logic/csv';
+import { countAlreadyImported, CSV_TEMPLATE, downloadText, MAX_CSV_ROWS, parseResponsesCsv, type CsvParseResult } from '../logic/csv';
 import { money, num, relativeTime } from '../logic/format';
 import { SAMPLE_IMPORT_BLOCKED } from '../logic/sample';
 import { SEGMENT_LABEL, type Segment, type Study, type StudyStatus } from '../logic/types';
 import { useStore } from '../store/useStore';
-import { Badge, Button, Label, Modal, Select, Textarea } from './ui';
+import { Badge, Button, FieldError, Label, Modal, Select, Textarea } from './ui';
 
 export function StatusBadge({ status }: { status: StudyStatus }) {
   if (status === 'completed') return <Badge tone="green" dot>Closed</Badge>;
   if (status === 'fielding') return <Badge tone="active" dot pulse>Collecting</Badge>;
   return <Badge tone="gray" dot>Draft</Badge>;
+}
+
+/** A study made from a CSV never published a survey, so it has no link and no target to reach. */
+export function hasSurvey(s: Study): boolean {
+  return !!s.sample || !!s.live || s.status === 'fielding';
 }
 
 export function studyHref(s: Study): string {
@@ -77,8 +82,15 @@ export function ImportCsvModal({ study, open, onClose }: { study: Study; open: b
       return;
     }
     setFileName(f.name);
-    f.text().then((t) => parse(t));
+    f.text()
+      .then((t) => parse(t))
+      .catch(() => {
+        setFileName('');
+        toast(`${f.name} could not be opened. Close it in other programs and try again.`, 'error');
+      });
   };
+
+  const repeats = result ? countAlreadyImported(study.responses, result.valid) : 0;
 
   const confirm = () => {
     if (!result || result.valid.length === 0) return;
@@ -91,7 +103,7 @@ export function ImportCsvModal({ study, open, onClose }: { study: Study; open: b
     // Imported answers need no survey link, so a draft goes straight to its result.
     if (study.status === 'draft') {
       const now = new Date().toISOString();
-      updateStudy(study.id, { status: 'completed', completedAt: now });
+      updateStudy(study.id, { status: 'completed', completedAt: now, targetResponses: study.responses.length + result.valid.length });
       navigate(`/studies/${study.id}/analysis`);
     }
   };
@@ -133,23 +145,17 @@ export function ImportCsvModal({ study, open, onClose }: { study: Study; open: b
       onClose={close}
       width="max-w-2xl"
       title="Import answers (CSV)"
-      description={
-        <>
-          Columns <code className="rounded bg-sunken px-1 text-ink-2">tooCheap</code>, <code className="rounded bg-sunken px-1 text-ink-2">cheap</code>,{' '}
-          <code className="rounded bg-sunken px-1 text-ink-2">expensive</code>, <code className="rounded bg-sunken px-1 text-ink-2">tooExpensive</code> are
-          required; <code className="rounded bg-sunken px-1 text-ink-2">segment</code> is optional. Currency symbols and commas are fine.
-        </>
-      }
+      description={`One row for each person, with four prices in ${study.currency} ${study.billing === 'annual' ? 'a year' : 'a month'}: too cheap, cheap, expensive and too expensive. Company size (segment) is optional.`}
       footer={
         <>
-          <Button variant="ghost" icon={<Download size={14} />} onClick={() => downloadText('goldilocks-responses-template.csv', CSV_TEMPLATE)} className="mr-auto">
-            Template
+          <Button variant="ghost" icon={<Download size={14} />} onClick={() => downloadText('goldilocks-answers-template.csv', CSV_TEMPLATE)} className="mr-auto">
+            Get a template
           </Button>
           <Button variant="ghost" onClick={close}>
             Cancel
           </Button>
           <Button variant="primary" disabled={!result || result.valid.length === 0} onClick={confirm}>
-            {result && result.valid.length ? `Import ${num(result.valid.length)} valid row${result.valid.length === 1 ? '' : 's'}` : 'Import'}
+            {result && result.valid.length ? `Import ${num(result.valid.length)} answer${result.valid.length === 1 ? '' : 's'}` : 'Import'}
           </Button>
         </>
       }
@@ -171,7 +177,11 @@ export function ImportCsvModal({ study, open, onClose }: { study: Study; open: b
             onClick={() => fileRef.current?.click()}
             role="button"
             tabIndex={0}
-            onKeyDown={(e) => e.key === 'Enter' && fileRef.current?.click()}
+            onKeyDown={(e) => {
+              if (e.key !== 'Enter' && e.key !== ' ') return;
+              e.preventDefault();
+              fileRef.current?.click();
+            }}
             className={clsx(
               'flex cursor-pointer flex-col items-center justify-center rounded-[10px] border-2 border-dashed px-6 py-9 text-center transition-colors',
               drag ? 'border-brand-500 bg-brand-50' : 'border-line-strong bg-canvas hover:border-brand-400',
@@ -179,7 +189,7 @@ export function ImportCsvModal({ study, open, onClose }: { study: Study; open: b
           >
             <Upload size={22} className="text-brand-700" />
             <div className="mt-2 text-[14px] font-medium">Drop a CSV here, or click to browse</div>
-            <div className="mt-0.5 text-[12px] text-muted">Up to 10,000 rows</div>
+            <div className="mt-0.5 text-[12px] text-muted">Up to {num(MAX_CSV_ROWS)} rows</div>
             <input
               ref={fileRef}
               type="file"
@@ -193,8 +203,9 @@ export function ImportCsvModal({ study, open, onClose }: { study: Study; open: b
             />
           </div>
           <div>
-            <Label hint="Or paste rows directly">Paste CSV</Label>
+            <Label htmlFor="csv-paste">Or paste the rows, with the column names first</Label>
             <Textarea
+              id="csv-paste"
               rows={4}
               placeholder={'tooCheap,cheap,expensive,tooExpensive,segment\n40,60,95,130,Mid-market'}
               className="font-mono text-[12px]"
@@ -203,7 +214,7 @@ export function ImportCsvModal({ study, open, onClose }: { study: Study; open: b
             />
             <div className="mt-2 flex justify-end">
               <Button size="sm" disabled={!text.trim()} onClick={() => parse(text)} icon={<FileUp size={14} />}>
-                Validate
+                Check the rows
               </Button>
             </div>
           </div>
@@ -215,7 +226,7 @@ export function ImportCsvModal({ study, open, onClose }: { study: Study; open: b
               <AlertTriangle size={16} className="mt-0.5 shrink-0" />
               <div>
                 <div className="font-semibold">{result.headerError}</div>
-                <div className="mt-0.5">Found columns: {result.columns.join(', ') || 'none'}.</div>
+                <div className="mt-0.5">Columns in your file: {result.columns.join(', ') || 'none'}.</div>
               </div>
             </div>
           ) : (
@@ -223,19 +234,29 @@ export function ImportCsvModal({ study, open, onClose }: { study: Study; open: b
               <div className="flex flex-wrap items-center gap-2 text-[13px]">
                 {fileName && <span className="font-medium text-ink">{fileName}</span>}
                 <Badge tone="green">
-                  <CheckCircle2 size={12} /> {num(result.valid.length)} valid
+                  <CheckCircle2 size={12} /> {num(result.valid.length)} ready to import
                 </Badge>
                 {result.errors.length > 0 && (
                   <Badge tone="red">
-                    <AlertTriangle size={12} /> {num(result.errors.length)} with errors
+                    <AlertTriangle size={12} /> {num(result.errors.length)} will be skipped
                   </Badge>
                 )}
-                <span className="text-muted">of {num(result.totalRows)} rows</span>
+                <span className="text-muted">out of {num(result.totalRows)} {result.totalRows === 1 ? 'row' : 'rows'}</span>
               </div>
+              {repeats > 0 && (
+                <FieldError>
+                  {repeats === result.valid.length
+                    ? `All ${num(repeats)} of these answers are already in this study. Importing them again counts each person twice.`
+                    : `${num(repeats)} of these answers ${repeats === 1 ? 'is' : 'are'} already in this study and would be counted twice.`}
+                </FieldError>
+              )}
               {!result.hasSegment && (
                 <div className="flex items-center gap-3 rounded-[10px] bg-sunken p-3 text-[13px]">
-                  <span className="text-ink-2">No segment column. Assign imported rows to</span>
+                  <label htmlFor="csv-segment" className="text-ink-2">
+                    Your file has no company size. Count these answers as
+                  </label>
                   <Select
+                    id="csv-segment"
                     className="h-8 w-40"
                     value={defaultSegment}
                     onChange={(e) => {
@@ -265,12 +286,12 @@ export function ImportCsvModal({ study, open, onClose }: { study: Study; open: b
               )}
               {result.valid.length > 0 && (
                 <div>
-                  <div className="mb-1.5 text-[12px] font-medium text-muted">Preview (first {Math.min(6, result.valid.length)} valid rows)</div>
+                  <div className="mb-1.5 text-[12px] font-medium text-muted">First {Math.min(6, result.valid.length)} of the answers to import</div>
                   <div className="overflow-hidden rounded-[10px] border border-line">
                     <table className="w-full text-[12.5px] tabular">
                       <thead className="bg-sunken text-left text-[11.5px] text-muted">
                         <tr>
-                          <th className="px-3 py-1.5 font-medium">Segment</th>
+                          <th className="px-3 py-1.5 font-medium">Company size</th>
                           <th className="px-3 py-1.5 text-right font-medium">Too cheap</th>
                           <th className="px-3 py-1.5 text-right font-medium">Cheap</th>
                           <th className="px-3 py-1.5 text-right font-medium">Expensive</th>

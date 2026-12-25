@@ -1,24 +1,24 @@
 import { authHeader } from '../lib/cloud';
 import clsx from 'clsx';
-import { AlertTriangle, ArrowLeft, Copy, Download, Eye, Pencil, RefreshCw, ShieldCheck, Sparkles, Trash2 } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { AlertTriangle, ArrowLeft, Copy, Eye, Pencil, Printer, RefreshCw, ShieldCheck, Sparkles, Trash2 } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Markdown, useStreamingText } from '../components/text';
+import { Markdown } from '../components/text';
 import { Avatar, Badge, Button, Card, ConfirmModal, Menu, Textarea } from '../components/ui';
 import { aiMemoToMarkdown, buildAiMemoInputs, checkGrounding, type Grounding } from '../logic/aiMemo';
 import { simulate } from '../logic/choiceModel';
 import { money, num, pct, relChange, relativeTime, shortDate, signedPct } from '../logic/format';
 import { useAuthor } from '../lib/author';
+import { copyText } from '../lib/copy';
 import { generateMemo } from '../logic/memo';
-import { computeVW, trimOutliers } from '../logic/vanWestendorp';
+import { studyRange } from '../logic/studyPrice';
+import { computeTrimmed } from '../logic/vanWestendorp';
 import { useBaseline, useStore } from '../store/useStore';
 import { NotFoundPage } from './NotFoundPage';
 
 export function MemoPage() {
   const { id } = useParams();
   const memo = useStore((s) => s.memos.find((m) => m.id === id));
-  const fresh = useStore((s) => s.freshMemoId === id);
-  const clearFresh = useStore((s) => s.clearFresh);
   const updateMemo = useStore((s) => s.updateMemo);
   const deleteMemo = useStore((s) => s.deleteMemo);
   const scenarios = useStore((s) => s.scenarios);
@@ -30,8 +30,6 @@ export function MemoPage() {
   const [mode, setMode] = useState<'view' | 'edit'>('view');
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [regenOpen, setRegenOpen] = useState(false);
-  const [streamKey, setStreamKey] = useState(0);
-  const [streaming, setStreaming] = useState(fresh);
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
   const [grounding, setGrounding] = useState<Grounding | null>(null);
@@ -48,38 +46,21 @@ export function MemoPage() {
     };
   }, []);
 
-  const stream = useStreamingText(memo?.content ?? '', { key: `${id}-${streamKey}`, enabled: streaming, delay: 500, cps: 1400 });
-  // Only finish once this run has actually started; the previous run's "done" can linger for one render.
-  const started = useRef(false);
-  useEffect(() => {
-    if (!streaming) return;
-    if (stream.phase !== 'done') started.current = true;
-    else if (started.current) {
-      started.current = false;
-      setStreaming(false);
-      clearFresh();
-    }
-  }, [streaming, stream.phase, clearFresh]);
-
   const scenario = scenarios.find((s) => s.id === memo?.scenarioId);
   const study = studies.find((s) => s.id === memo?.studyId);
   const facts = useMemo(() => {
     if (!scenario || !study) return null;
     const b = simulate(baseline.tiers, baseline.assumptions);
     const r = simulate(scenario.tiers, scenario.assumptions, undefined, b.choices, baseline.tiers);
-    const vw = computeVW(trimOutliers(study.responses).kept);
+    const vw = computeTrimmed(study.responses);
     return { b, r, vw };
   }, [scenario, study, baseline]);
 
   if (!memo) return <NotFoundPage what="memo" />;
 
   const copyMd = async () => {
-    try {
-      await navigator.clipboard.writeText(memo.content);
-      toast('Memo copied as markdown');
-    } catch {
-      toast('Your browser blocked the copy. Open Edit, select the text and copy it from there.', 'error');
-    }
+    if (await copyText(memo.content)) toast('Memo copied. Paste it into Docs, Notion or an email.');
+    else toast('Your browser blocked the copy. Open Edit, select the text and copy it from there.', 'error');
   };
   const generateWithAi = async () => {
     if (!scenario || !study) {
@@ -103,8 +84,6 @@ export function MemoPage() {
       updateMemo(memo.id, { content: aiMemoToMarkdown(payload.memo, aiInputs) });
       setGrounding(checkGrounding(payload.memo, aiInputs));
       setMode('view');
-      setStreaming(true);
-      setStreamKey((k) => k + 1);
     } catch (err) {
       const message = err instanceof Error ? err.message : 'The memo writer could not be reached.';
       setAiError(message);
@@ -123,8 +102,7 @@ export function MemoPage() {
     setGrounding(null);
     setAiError(null);
     setMode('view');
-    setStreaming(true);
-    setStreamKey((k) => k + 1);
+    toast('Memo rebuilt from the latest numbers');
   };
 
   return (
@@ -138,7 +116,8 @@ export function MemoPage() {
             {(['view', 'edit'] as const).map((m) => (
               <button
                 key={m}
-                disabled={streaming}
+                disabled={aiLoading}
+                aria-pressed={mode === m}
                 onClick={() => setMode(m)}
                 className={clsx('flex items-center gap-1.5 rounded-[10px] px-3 py-1.5 text-[13px] font-medium disabled:opacity-50', mode === m ? 'bg-surface text-ink shadow-sm ring-1 ring-line' : 'text-muted hover:text-ink')}
               >
@@ -150,15 +129,15 @@ export function MemoPage() {
             icon={<Sparkles size={14} className={aiLoading ? '' : 'text-brand-700'} />}
             onClick={generateWithAi}
             loading={aiLoading}
-            disabled={streaming || aiLoading}
+            disabled={aiLoading}
           >
             {aiLoading ? 'Writing memo…' : 'Generate AI memo'}
           </Button>}
-          <Button icon={<Copy size={14} />} onClick={copyMd} disabled={streaming || aiLoading}>
-            Copy as markdown
+          <Button icon={<Copy size={14} />} onClick={copyMd} disabled={aiLoading}>
+            Copy memo
           </Button>
-          <Button variant="primary" icon={<Download size={14} />} disabled={streaming} onClick={() => { setMode('view'); setTimeout(() => window.print(), 60); }}>
-            Download PDF
+          <Button variant="primary" icon={<Printer size={14} />} disabled={aiLoading} onClick={() => { setMode('view'); setTimeout(() => window.print(), 60); }}>
+            Print or save as PDF
           </Button>
           <Menu
             trigger={({ toggle }) => (
@@ -167,7 +146,7 @@ export function MemoPage() {
               </Button>
             )}
             items={[
-              { label: 'Regenerate from sources', icon: <RefreshCw size={14} />, onSelect: () => setRegenOpen(true) },
+              { label: 'Rebuild from the latest numbers', icon: <RefreshCw size={14} />, onSelect: () => setRegenOpen(true) },
               { label: 'Delete memo', icon: <Trash2 size={14} />, danger: true, onSelect: () => setDeleteOpen(true) },
             ]}
           />
@@ -179,16 +158,17 @@ export function MemoPage() {
           {mode === 'edit' ? (
             <div>
               <div className="mb-2 flex items-center justify-between text-[12px] text-muted">
-                <span>Markdown · changes save automatically</span>
+                <span>Changes save as you type. # makes a heading, ** makes bold.</span>
                 <span>{num(memo.content.split(/\s+/).length)} words</span>
               </div>
               <Textarea
+                aria-label="Memo text"
                 value={memo.content}
                 onChange={(e) => updateMemo(memo.id, { content: e.target.value })}
                 className="min-h-[70vh] font-mono text-[13px] leading-relaxed"
               />
             </div>
-          ) : stream.phase === 'thinking' ? (
+          ) : aiLoading ? (
             <div className="space-y-3">
               <div className="skeleton h-8 w-3/4" />
               <div className="skeleton h-3.5 w-1/2" />
@@ -197,7 +177,7 @@ export function MemoPage() {
               <div className="skeleton h-3.5 w-4/5" />
             </div>
           ) : (
-            <Markdown source={streaming ? stream.shown : memo.content} caret={streaming} />
+            <Markdown source={memo.content} />
           )}
         </Card>
 
@@ -245,7 +225,6 @@ export function MemoPage() {
           <Card>
             <div className="flex items-center justify-between">
               <span className="text-[12px] font-medium text-muted">Written by</span>
-              {streaming && <span className="text-[12px] text-brand-700">Writing…</span>}
             </div>
             <div className="mt-2 flex items-center gap-2 text-[12.5px] text-muted">
               <Avatar name={memo.author || 'You'} size={22} /> {memo.author || 'You'}
@@ -262,7 +241,7 @@ export function MemoPage() {
                 <div className="text-[13px] font-medium text-ink">{scenario.name}</div>
                 {facts && (
                   <div className="mt-1.5 grid grid-cols-2 gap-1 text-[12px] tabular">
-                    <span className="text-muted">MRR</span>
+                    <span className="text-muted">New monthly revenue</span>
                     <span className="text-right font-medium">
                       {money(facts.r.mrr)} <span className={facts.r.mrr >= facts.b.mrr ? 'text-brand-700' : 'text-dear-deep'}>{signedPct(relChange(facts.r.mrr, facts.b.mrr), 1)}</span>
                     </span>
@@ -282,7 +261,7 @@ export function MemoPage() {
                 <div className="text-[13px] font-medium text-ink">{study.name}</div>
                 {facts && (
                   <div className="mt-1.5 text-[12px] text-muted tabular">
-                    Accepted range {money(facts.vw.pmc)}–{money(facts.vw.pme)} · {num(facts.vw.n)} answers
+                    Accepted range {studyRange(study, facts.vw)} · {num(facts.vw.received)} answers
                   </div>
                 )}
               </Link>
@@ -297,9 +276,9 @@ export function MemoPage() {
         open={regenOpen}
         onClose={() => setRegenOpen(false)}
         danger={false}
-        confirmLabel="Regenerate"
-        title="Regenerate this memo?"
-        description="Rebuilds the memo from the current scenario and study numbers. Manual edits will be replaced."
+        confirmLabel="Rebuild memo"
+        title="Rebuild this memo?"
+        description="Goldilocks writes it again from the current scenario and study. Your edits to this memo will be replaced."
         onConfirm={regenerate}
       />
       <ConfirmModal

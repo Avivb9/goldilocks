@@ -2,7 +2,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { BarChart3, Check, Copy, ExternalLink, FileUp, Lock, Pencil, Radio } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
-import { ImportCsvModal, StatusBadge, StudyTabs } from '../components/study';
+import { hasSurvey, ImportCsvModal, StatusBadge, StudyTabs } from '../components/study';
 import { Badge, Button, Card, CardHeader, ConfirmModal, PageHeader, Progress } from '../components/ui';
 import { money, num, relativeTime, shortDate, timeOfDay } from '../logic/format';
 import { SEGMENT_LABEL, SEGMENTS } from '../logic/types';
@@ -37,8 +37,7 @@ export function FieldingPage() {
 
   const n = study.responses.length;
   const live = study.status === 'fielding';
-  // A study made from a CSV never published a survey, so its link would lead nowhere.
-  const hasLink = study.sample || study.live || live;
+  const hasLink = hasSurvey(study);
   const link = `${window.location.origin}/s/${study.slug}`;
   const recent = [...study.responses].reverse().slice(0, 12);
   const lastMinute = study.responses.filter((r) => now - new Date(r.submittedAt).getTime() < 60_000).length;
@@ -70,8 +69,8 @@ export function FieldingPage() {
           <>
             {study.sample && <Badge tone="gray">Sample data</Badge>}
             <StatusBadge status={study.status} />
-            <Button icon={<Pencil size={14} />} onClick={() => navigate(`/studies/new?draft=${study.id}&step=2`)}>
-              Edit survey
+            <Button icon={<Pencil size={14} />} onClick={() => navigate(`/studies/new?draft=${study.id}${live ? '&step=2' : ''}`)}>
+              {live ? 'Edit survey' : 'Edit details'}
             </Button>
             <Button icon={<FileUp size={15} />} onClick={() => setImportOpen(true)}>
               Import answers (CSV)
@@ -105,25 +104,35 @@ export function FieldingPage() {
                 <motion.span key={n} initial={{ opacity: 0.4, y: -4 }} animate={{ opacity: 1, y: 0 }} className="font-display text-[56px] leading-none text-ink tabular">
                   {num(n)}
                 </motion.span>
-                <span className="text-[16px] text-muted tabular">/ {num(study.targetResponses)} answers</span>
+                <span className="text-[16px] text-muted tabular">{hasLink ? `/ ${num(study.targetResponses)} answers` : n === 1 ? 'answer imported' : 'answers imported'}</span>
               </div>
             </div>
-            <div className="text-right text-[13px]">
-              <div className="font-semibold text-ink tabular">{Math.min(100, Math.round((n / study.targetResponses) * 100))}%</div>
-              <div className="text-muted">of target</div>
-            </div>
+            {hasLink && (
+              <div className="text-right text-[13px]">
+                <div className="font-semibold text-ink tabular">{Math.min(100, Math.round((n / study.targetResponses) * 100))}%</div>
+                <div className="text-muted">of target</div>
+              </div>
+            )}
           </div>
-          <Progress value={n / study.targetResponses} className="mt-5 h-3" />
-          <div className="mt-4 grid grid-cols-2 gap-4 border-t border-line pt-4 text-[13px]">
-            <div>
-              <div className="text-muted">Last minute</div>
-              <div className="mt-0.5 font-semibold tabular">{live ? `${num(lastMinute)} answer${lastMinute === 1 ? '' : 's'}` : '—'}</div>
-            </div>
-            <div>
-              <div className="text-muted">Launched</div>
-              <div className="mt-0.5 font-semibold">{study.launchedAt ? relativeTime(study.launchedAt, now) : '—'}</div>
-            </div>
-          </div>
+          {hasLink && (
+            <>
+              <Progress value={n / study.targetResponses} className="mt-5 h-3" />
+              <div className="mt-4 grid grid-cols-2 gap-4 border-t border-line pt-4 text-[13px]">
+                {live && (
+                  <div>
+                    <div className="text-muted">Last minute</div>
+                    <div className="mt-0.5 font-semibold tabular">{`${num(lastMinute)} answer${lastMinute === 1 ? '' : 's'}`}</div>
+                  </div>
+                )}
+                {study.launchedAt && (
+                  <div>
+                    <div className="text-muted">Launched</div>
+                    <div className="mt-0.5 font-semibold">{relativeTime(study.launchedAt, now)}</div>
+                  </div>
+                )}
+              </div>
+            </>
+          )}
           {live && (
             <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-[10px] bg-sunken px-4 py-3 text-[13px]">
               <span className="text-ink-2">{n >= MIN_ANSWERS ? 'You have enough answers for a recommendation.' : `Goldilocks recommends a price from ${MIN_ANSWERS} answers. ${MIN_ANSWERS - n} to go.`}</span>
@@ -154,7 +163,7 @@ export function FieldingPage() {
             </Card>
           )}
           <Card>
-            <CardHeader title="Who has answered" subtitle="Answers against your target mix" />
+            <CardHeader title="Who has answered" subtitle={hasLink ? 'Answers against your target mix' : 'Answers by company size'} />
             <div className="space-y-3.5">
               {SEGMENTS.map((seg) => {
                 const got = study.responses.filter((r) => r.segment === seg).length;
@@ -164,10 +173,10 @@ export function FieldingPage() {
                     <div className="mb-1 flex justify-between text-[12.5px]">
                       <span className="font-medium text-ink-2">{SEGMENT_LABEL[seg]}</span>
                       <span className="text-muted tabular">
-                        {num(got)} / {num(target)}
+                        {hasLink ? `${num(got)} / ${num(target)}` : num(got)}
                       </span>
                     </div>
-                    <Progress value={target ? got / target : 0} className="h-1.5" />
+                    <Progress value={hasLink ? (target ? got / target : 0) : n ? got / n : 0} className="h-1.5" />
                   </div>
                 );
               })}
@@ -189,7 +198,7 @@ export function FieldingPage() {
             <thead>
               <tr className="text-left text-[12px] text-muted">
                 <th className="px-5 py-2 font-medium">Answer</th>
-                <th className="px-5 py-2 font-medium">Segment</th>
+                <th className="px-5 py-2 font-medium">Company size</th>
                 <th className="px-5 py-2 text-right font-medium">Too cheap</th>
                 <th className="px-5 py-2 text-right font-medium">Cheap</th>
                 <th className="px-5 py-2 text-right font-medium">Expensive</th>
@@ -203,8 +212,8 @@ export function FieldingPage() {
                   <motion.tr
                     key={r.id}
                     layout
-                    initial={{ opacity: 0, backgroundColor: 'rgba(16,185,129,0.12)' }}
-                    animate={{ opacity: 1, backgroundColor: 'rgba(16,185,129,0)' }}
+                    initial={{ opacity: 0, backgroundColor: 'rgba(185,231,105,0.35)' }}
+                    animate={{ opacity: 1, backgroundColor: 'rgba(185,231,105,0)' }}
                     transition={{ duration: 1.2 }}
                     className="border-t border-line"
                   >
@@ -235,9 +244,16 @@ export function FieldingPage() {
         confirmLabel="Close the survey"
         title="Close the survey now?"
         description={`The link stops taking answers and the result uses the ${num(n)} you have.${n < MIN_ANSWERS ? ` That is below ${MIN_ANSWERS}, so you will see the curves but no recommended price.` : ''} You can still import answers from a CSV later.`}
-        onConfirm={() => {
+        onConfirm={async () => {
+          if (study.live) {
+            try {
+              await publishStudy(study, 'completed');
+            } catch {
+              toast('The survey is still open. Check your connection and close it again.', 'error');
+              return;
+            }
+          }
           completeStudy(study.id);
-          if (study.live) void publishStudy(study, 'completed').catch(() => toast('The link may still accept answers for a moment. Try closing again if it does.', 'error'));
           toast(`Survey closed with ${num(n)} answers`, 'success', { label: 'See the results', href: `/studies/${study.id}/analysis` });
         }}
       />

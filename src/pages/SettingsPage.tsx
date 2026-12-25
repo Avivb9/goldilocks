@@ -137,7 +137,7 @@ function DefaultsTab() {
   const update = useStore((s) => s.updateSettings);
   const toast = useStore((s) => s.toast);
   const [form, setForm] = useState(defaults);
-  const bad = form.targetResponses < 50 || form.targetResponses > 500;
+  const bad = !(form.targetResponses >= 50 && form.targetResponses <= 5000);
   return (
     <Card className="p-6">
       <CardHeader title="Defaults" subtitle="Applied to new studies and analyses." />
@@ -158,11 +158,11 @@ function DefaultsTab() {
           </Select>
         </div>
         <div>
-          <Label htmlFor="dtarget" hint="50–500">
-            Target responses
+          <Label htmlFor="dtarget" hint="50 to 5,000">
+            Target answers
           </Label>
-          <Input id="dtarget" type="number" value={form.targetResponses} invalid={bad} onChange={(e) => setForm({ ...form, targetResponses: Number(e.target.value) })} />
-          <FieldError>{bad ? 'Choose between 50 and 500.' : undefined}</FieldError>
+          <Input id="dtarget" type="number" value={form.targetResponses || ''} invalid={bad} onChange={(e) => setForm({ ...form, targetResponses: Number(e.target.value) })} />
+          <FieldError>{bad ? 'Choose between 50 and 5,000.' : undefined}</FieldError>
         </div>
         <div className="flex items-end">
           <label className="flex items-center gap-2.5 pb-2 text-[13px] text-ink-2">

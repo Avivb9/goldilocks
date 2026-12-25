@@ -2,11 +2,12 @@ import { motion } from 'framer-motion';
 import { ArrowRight, Copy, FlaskConical, MoreHorizontal, Pencil, Plus, Search, Trash2, TrendingUp } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { StatusBadge, studyHref } from '../components/study';
+import { hasSurvey, StatusBadge, studyHref } from '../components/study';
 import { Avatar, Badge, Button, Card, ConfirmModal, EmptyState, Input, Menu, PageHeader, Progress, Segmented } from '../components/ui';
-import { money, num, relativeTime } from '../logic/format';
+import { num, relativeTime } from '../logic/format';
+import { studyMoney, studyRange } from '../logic/studyPrice';
 import { ownerLabel } from '../lib/author';
-import { computeVW, MIN_ANSWERS, trimOutliers } from '../logic/vanWestendorp';
+import { computeTrimmed, MIN_ANSWERS } from '../logic/vanWestendorp';
 import type { StudyStatus } from '../logic/types';
 import { useStore } from '../store/useStore';
 
@@ -32,7 +33,7 @@ export function StudiesPage() {
   const completed = done.find((s) => !s.sample) ?? done[0];
   const headline = useMemo(() => {
     if (!completed) return null;
-    const r = computeVW(trimOutliers(completed.responses).kept);
+    const r = computeTrimmed(completed.responses);
     return { study: completed, r };
   }, [completed]);
   const own = studies.filter((s) => !s.sample);
@@ -62,14 +63,14 @@ export function StudiesPage() {
               </div>
               <div className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
                 <span className="font-display text-[30px] leading-none text-ink tabular">
-                  {money(headline.r.pmc, headline.study.currency)}–{money(headline.r.pme, headline.study.currency)}
+                  {headline.r.pmc === null ? 'No clear range' : studyRange(headline.study, headline.r)}
                 </span>
                 <span className="text-[13px] text-muted">accepted price range</span>
               </div>
               <div className="mt-3 flex flex-wrap gap-2 text-[12px]">
-                <Badge tone="green">Fewest objections {money(headline.r.opp, headline.study.currency)}</Badge>
-                <Badge tone="gray">Seen as normal {money(headline.r.ipp, headline.study.currency)}</Badge>
-                <Badge tone="gray">{num(headline.r.n)} answers</Badge>
+                <Badge tone="green">Fewest objections {studyMoney(headline.study, headline.r.opp)}</Badge>
+                <Badge tone="gray">Seen as normal {studyMoney(headline.study, headline.r.ipp)}</Badge>
+                <Badge tone="gray">{num(headline.r.received)} answers</Badge>
               </div>
             </Link>
           ) : (
@@ -107,7 +108,7 @@ export function StudiesPage() {
             onChange={setFilter}
             options={[
               { value: 'all', label: `All ${studies.length}` },
-              { value: 'completed', label: 'Completed' },
+              { value: 'completed', label: 'Closed' },
               { value: 'fielding', label: 'Collecting' },
               { value: 'draft', label: 'Drafts' },
             ]}
@@ -134,15 +135,17 @@ export function StudiesPage() {
           />
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[760px] text-[13.5px]">
+            <table className="w-full text-[13.5px] md:min-w-[760px]">
               <thead>
                 <tr className="text-left text-[12px] text-muted">
                   <th className="px-4 py-2.5 font-medium">Study</th>
                   <th className="px-4 py-2.5 font-medium">Status</th>
                   <th className="px-4 py-2.5 font-medium">Answers</th>
-                  <th className="px-4 py-2.5 font-medium">Owner</th>
-                  <th className="px-4 py-2.5 font-medium">Updated</th>
-                  <th className="w-12 px-4 py-2.5" />
+                  <th className="hidden px-4 py-2.5 font-medium md:table-cell">Owner</th>
+                  <th className="hidden px-4 py-2.5 font-medium md:table-cell">Updated</th>
+                  <th className="w-12 px-2 py-2.5 md:px-4">
+                    <span className="sr-only">Actions</span>
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -156,13 +159,13 @@ export function StudiesPage() {
                     className="cursor-pointer border-t border-line transition-colors hover:bg-canvas"
                   >
                     <td className="px-4 py-3.5">
-                      <div className="flex items-center gap-2 font-medium text-ink">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-medium text-ink">
                         <Link to={studyHref(s)} onClick={(e) => e.stopPropagation()} className="hover:underline">
                           {s.name}
                         </Link>
                         {s.sample && <Badge tone="gray">Sample</Badge>}
                       </div>
-                      <div className="mt-0.5 max-w-[360px] truncate text-[12px] text-muted">{s.description}</div>
+                      <div className="mt-0.5 hidden max-w-[360px] truncate text-[12px] text-muted md:block">{s.description}</div>
                     </td>
                     <td className="px-4 py-3.5">
                       <StatusBadge status={s.status} />
@@ -171,22 +174,22 @@ export function StudiesPage() {
                       {s.status === 'draft' ? (
                         <span className="text-[12.5px] text-faint">Target {num(s.targetResponses)}</span>
                       ) : (
-                        <div className="w-36">
+                        <div className="w-16 md:w-36">
                           <div className="flex items-baseline justify-between text-[12.5px] tabular">
                             <span className="font-medium text-ink">{num(s.responses.length)}</span>
-                            <span className="text-faint">/ {num(s.targetResponses)}</span>
+                            <span className="text-faint">{hasSurvey(s) ? `/ ${num(s.targetResponses)}` : 'imported'}</span>
                           </div>
-                          <Progress value={s.responses.length / s.targetResponses} className="mt-1 h-1.5" />
+                          {hasSurvey(s) && <Progress value={s.responses.length / s.targetResponses} className="mt-1 h-1.5" />}
                         </div>
                       )}
                     </td>
-                    <td className="px-4 py-3.5">
+                    <td className="hidden px-4 py-3.5 md:table-cell">
                       <span className="flex items-center gap-2 text-ink-2">
                         <Avatar name={ownerLabel(s)} size={22} /> {ownerLabel(s)}
                       </span>
                     </td>
-                    <td className="px-4 py-3.5 text-muted">{relativeTime(s.updatedAt)}</td>
-                    <td className="px-4 py-3.5" onClick={(e) => e.stopPropagation()}>
+                    <td className="hidden px-4 py-3.5 text-muted md:table-cell">{relativeTime(s.updatedAt)}</td>
+                    <td className="px-2 py-3.5 md:px-4" onClick={(e) => e.stopPropagation()}>
                       <Menu
                         trigger={({ toggle }) => (
                           <button onClick={toggle} aria-label={`Actions for ${s.name}`} className="flex h-7 w-7 items-center justify-center rounded-[10px] text-muted hover:bg-sunken hover:text-ink">
@@ -196,7 +199,11 @@ export function StudiesPage() {
                         items={[
                           { label: s.status === 'draft' ? 'Continue setup' : 'Open', icon: <ArrowRight size={14} />, onSelect: () => navigate(studyHref(s)) },
                           ...(s.status !== 'draft'
-                            ? [{ label: 'Edit survey', icon: <Pencil size={14} />, onSelect: () => navigate(`/studies/new?draft=${s.id}&step=2`) }]
+                            ? [
+                                s.status === 'fielding'
+                                  ? { label: 'Edit survey', icon: <Pencil size={14} />, onSelect: () => navigate(`/studies/new?draft=${s.id}&step=2`) }
+                                  : { label: 'Edit details', icon: <Pencil size={14} />, onSelect: () => navigate(`/studies/new?draft=${s.id}`) },
+                              ]
                             : []),
                           {
                             label: 'Duplicate as draft',

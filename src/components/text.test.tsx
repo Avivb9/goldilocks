@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { Markdown } from './text';
 
 describe('Markdown', () => {
-  it('renders partial markup produced mid-stream without hanging', () => {
+  it('renders partial markup without hanging', () => {
     for (const src of ['#', '##', '# Title\n##', '- [', '1.', '#hashtag line', '**bold']) {
       expect(() => renderToStaticMarkup(<Markdown source={src} />)).not.toThrow();
     }

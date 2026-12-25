@@ -4,11 +4,13 @@ import { ArrowDownRight, ArrowUpRight, Minus, X } from 'lucide-react';
 import {
   forwardRef,
   useEffect,
+  useId,
   useRef,
   useState,
   type ButtonHTMLAttributes,
   type InputHTMLAttributes,
   type ReactNode,
+  type RefObject,
   type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
 } from 'react';
@@ -229,7 +231,7 @@ export function Select({ className, children, ...rest }: SelectHTMLAttributes<HT
     <select
       className={clsx(
         'h-9 w-full appearance-none rounded-[10px] border border-line-strong select-arrow bg-surface pr-8 pl-3 text-sm text-ink outline-none',
-        'focus:border-brand-600 focus:ring-3 focus:ring-brand-600/15',
+        'focus:border-brand-600 focus:ring-3 focus:ring-brand-600/15 disabled:cursor-not-allowed disabled:bg-sunken disabled:text-muted',
         className,
       )}
       {...rest}
@@ -356,6 +358,56 @@ export function Segmented<T extends string>({
 }
 
 /* ---------------- Modal ---------------- */
+/**
+ * Keyboard rules every dialog needs: focus goes in when it opens, Tab stays inside, Escape closes it,
+ * and focus returns to where it was.
+ */
+export function useDialogKeys(open: boolean, onClose: () => void, panel: RefObject<HTMLElement | null>) {
+  // A page that redraws every second hands over a new onClose each time. That must not move the focus.
+  const close = useRef(onClose);
+  close.current = onClose;
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        close.current();
+        return;
+      }
+      if (e.key !== 'Tab' || !panel.current) return;
+      const stops = [...panel.current.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea, [tabindex="0"]')].filter(
+        (el) => !el.hasAttribute('disabled') && el.offsetParent !== null,
+      );
+      if (!stops.length) return;
+      const first = stops[0];
+      const last = stops[stops.length - 1];
+      const here = document.activeElement;
+      if (!panel.current.contains(here)) {
+        e.preventDefault();
+        first.focus();
+      } else if (e.shiftKey && here === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && here === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    window.addEventListener('keydown', onKey, true);
+    const prev = document.activeElement as HTMLElement | null;
+    const t = window.setTimeout(() => {
+      const candidates = panel.current?.querySelectorAll<HTMLElement>('[data-autofocus], input, textarea, select, button:not([data-close])') ?? [];
+      const visible = [...candidates].filter((el) => el.offsetParent !== null && !el.hasAttribute('disabled'));
+      (visible.find((el) => el.hasAttribute('data-autofocus')) ?? visible[0])?.focus();
+    }, 30);
+    return () => {
+      window.clearTimeout(t);
+      window.removeEventListener('keydown', onKey, true);
+      prev?.focus?.();
+    };
+  }, [open, panel]);
+}
+
 export function Modal({
   open,
   onClose,
@@ -374,25 +426,8 @@ export function Modal({
   width?: string;
 }) {
   const panel = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.stopPropagation();
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', onKey, true);
-    const prev = document.activeElement as HTMLElement | null;
-    setTimeout(() => {
-      const el = panel.current?.querySelector<HTMLElement>('[data-autofocus], input, textarea, select, button:not([data-close])');
-      el?.focus();
-    }, 30);
-    return () => {
-      window.removeEventListener('keydown', onKey, true);
-      prev?.focus?.();
-    };
-  }, [open, onClose]);
+  const titleId = useId();
+  useDialogKeys(open, onClose, panel);
   return (
     <AnimatePresence>
       {open && (
@@ -408,6 +443,7 @@ export function Modal({
             ref={panel}
             role="dialog"
             aria-modal="true"
+            aria-labelledby={titleId}
             className={clsx('relative w-full rounded-[10px] border border-line bg-surface shadow-pop', width)}
             initial={{ opacity: 0, y: 12, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -416,7 +452,7 @@ export function Modal({
           >
             <div className="flex items-start justify-between gap-4 px-6 pt-5">
               <div>
-                <h2 className="text-[17px] font-semibold text-ink">{title}</h2>
+                <h2 id={titleId} className="text-[17px] font-semibold text-ink">{title}</h2>
                 {description && <p className="mt-1 text-[13px] leading-relaxed text-muted">{description}</p>}
               </div>
               <IconButton label="Close" data-close onClick={onClose} className="-mt-1 -mr-2">

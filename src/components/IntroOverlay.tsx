@@ -1,10 +1,11 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowRight, X } from 'lucide-react';
-import { useEffect } from 'react';
+import { useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { GUIDE, useOnboarding } from '../store/onboarding';
 import { useStore } from '../store/useStore';
 import { LogoMark } from './Logo';
+import { useDialogKeys } from './ui';
 
 /** Kept for callers that ask whether the welcome has been seen. */
 export function introDismissed(): boolean {
@@ -26,13 +27,8 @@ export function IntroOverlay() {
     setOpen(false);
   };
 
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
+  const panel = useRef<HTMLDivElement>(null);
+  useDialogKeys(open, close, panel);
 
   const first = signup?.name?.split(' ')[0];
 
@@ -48,7 +44,8 @@ export function IntroOverlay() {
             onClick={close}
           />
           <motion.div
-            className="relative w-full max-w-[720px] overflow-hidden rounded-t-[10px] border border-line bg-surface shadow-pop sm:rounded-[10px]"
+            ref={panel}
+            className="relative max-h-[100dvh] w-full max-w-[720px] overflow-y-auto rounded-t-[10px] border border-line bg-surface shadow-pop sm:rounded-[10px]"
             initial={{ opacity: 0, transform: 'translateY(16px) scale(0.98)' }}
             animate={{ opacity: 1, transform: 'translateY(0px) scale(1)' }}
             exit={{ opacity: 0, transform: 'translateY(8px) scale(0.99)', transition: { duration: 0.15 } }}
@@ -89,6 +86,7 @@ export function IntroOverlay() {
                 I'll explore on my own
               </button>
               <button
+                data-autofocus
                 onClick={() => {
                   close();
                   navigate(GUIDE[0].href);

@@ -19,13 +19,13 @@ interface Row {
 }
 
 const ROWS: Row[] = [
-  { label: 'New MRR / month', get: (r) => r.mrr, fmt: (v) => money(v) },
-  { label: 'Paying customers / month', get: (r) => r.customers, fmt: (v) => num(v) },
-  { label: 'Conversion (trial → paid)', get: (r) => r.conversion, fmt: (v) => pct(v) },
-  { label: 'ARPA', get: (r) => r.arpa, fmt: (v) => money(v) },
-  { label: 'Money left on the table', get: (r) => r.leftOnTable.mrr, fmt: (v) => money(v), invert: true, hint: 'MRR from customers who would pay 20%+ more' },
-  { label: 'Downgrades vs baseline', get: (r) => r.cannibalization.customers, fmt: (v) => num(v), invert: true, hint: 'Customers choosing a cheaper tier' },
-  { label: 'Upgrades vs baseline', get: (r) => r.upgrades, fmt: (v) => num(v) },
+  { label: 'New monthly revenue', get: (r) => r.mrr, fmt: (v) => money(v) },
+  { label: 'New customers a month', get: (r) => r.customers, fmt: (v) => num(v) },
+  { label: 'Trial conversion', get: (r) => r.conversion, fmt: (v) => pct(v) },
+  { label: 'Revenue per customer', get: (r) => r.arpa, fmt: (v) => money(v) },
+  { label: 'Money left on the table', get: (r) => r.leftOnTable.mrr, fmt: (v) => money(v), invert: true, hint: 'Monthly revenue from customers who would pay 20% more' },
+  { label: 'Moved to a cheaper plan', get: (r) => r.cannibalization.customers, fmt: (v) => num(v), invert: true, hint: 'Compared with the baseline' },
+  { label: 'Moved to a higher plan', get: (r) => r.upgrades, fmt: (v) => num(v), hint: 'Compared with the baseline' },
 ];
 
 export function ScenariosPage() {
@@ -65,9 +65,9 @@ export function ScenariosPage() {
     <div>
       <PageHeader
         title="Scenarios"
-        description="Saved packaging and pricing setups. Pick up to three to compare against the baseline."
+        description="Pricing setups you saved in the lab. Pick up to three to compare with the baseline."
         actions={
-          <Button variant="primary" icon={<Plus size={15} />} onClick={() => navigate('/lab?save=1')}>
+          <Button variant="primary" icon={<Plus size={15} />} onClick={() => navigate('/lab')}>
             New scenario
           </Button>
         }
@@ -76,7 +76,7 @@ export function ScenariosPage() {
       <div className="grid gap-5 xl:grid-cols-[360px_1fr]">
         <Card pad={false} className="self-start">
           <div className="border-b border-line px-4 py-3 text-[13px] text-muted">
-            {scenarios.length} {scenarios.length === 1 ? 'scenario' : 'scenarios'} · {compared.length}/3 selected
+            {scenarios.length} {scenarios.length === 1 ? 'scenario' : 'scenarios'} · comparing {compared.length} of 3
           </div>
           <ul>
             {scenarios.map((s) => {
@@ -102,7 +102,7 @@ export function ScenariosPage() {
                       {s.tiers.map((t) => `${t.name} ${money(t.price)}`).join(' · ')}
                     </div>
                     <div className="mt-1 flex items-center gap-2 text-[12px] tabular">
-                      <span className="font-medium text-ink-2">{money(r.mrr)} MRR</span>
+                      <span className="font-medium text-ink-2">{money(r.mrr)} a month</span>
                       {!isBase && <Delta value={relChange(r.mrr, baseResult.mrr)} />}
                       <span className="text-faint">· {relativeTime(s.updatedAt)}</span>
                     </div>
@@ -140,7 +140,7 @@ export function ScenariosPage() {
               <EmptyState
                 icon={<GitCompareArrows size={20} />}
                 title="Pick scenarios to compare"
-                body="Select up to three scenarios on the left. Each is compared with the baseline, with deltas in green or red."
+                body="Tick up to three scenarios in the list. Each one is compared with the baseline, line by line."
               />
             </Card>
           ) : (
@@ -188,7 +188,7 @@ export function ScenariosPage() {
                     })}
                     {[0, 1, 2].map((ti) => (
                       <tr key={ti} className="border-b border-line/70 last:border-0">
-                        <td className="px-5 py-3 text-ink-2">{baseline.tiers[ti]?.name ?? `Tier ${ti + 1}`} packaging</td>
+                        <td className="px-5 py-3 text-ink-2">{baseline.tiers[ti]?.name ?? `Plan ${ti + 1}`} plan</td>
                         {columns.map((s) => {
                           const t = s.tiers[ti];
                           const b = baseline.tiers[ti];
@@ -218,14 +218,14 @@ export function ScenariosPage() {
               </Card>
               <div className="grid gap-5 lg:grid-cols-[1fr_300px]">
                 <Card>
-                  <CardHeader title="New MRR by scenario" subtitle="Per monthly cohort of trials" />
+                  <CardHeader title="New monthly revenue by scenario" subtitle="From one month of trials" />
                   <div className="h-[220px]">
                     <ResponsiveContainer>
                       <BarChart data={chartData} margin={{ top: 22, right: 8, left: 0, bottom: 0 }}>
                         <CartesianGrid vertical={false} stroke="#e3eae6" />
                         <XAxis dataKey="name" tick={{ fontSize: 11.5, fill: '#2c4138' }} axisLine={{ stroke: '#b9c7bf' }} tickLine={false} interval={0} />
                         <YAxis tickFormatter={(v) => moneyCompact(v)} tick={{ fontSize: 11, fill: '#50635a' }} axisLine={false} tickLine={false} width={54} />
-                        <Tooltip cursor={{ fill: '#eaf0ec' }} formatter={(v: number) => [money(v), 'New MRR']} contentStyle={{ borderRadius: 8, border: '1px solid #d5ded9', fontSize: 12 }} />
+                        <Tooltip cursor={{ fill: '#eaf0ec' }} formatter={(v: number) => [money(v), 'New monthly revenue']} contentStyle={{ borderRadius: 8, border: '1px solid #d5ded9', fontSize: 12 }} />
                         <Bar dataKey="mrr" radius={[6, 6, 0, 0]} maxBarSize={72} isAnimationActive={false}>
                           {chartData.map((d) => (
                             <Cell key={d.name} fill={d.base ? '#b9c7bf' : '#14532d'} />
@@ -240,7 +240,7 @@ export function ScenariosPage() {
                   <div>
                     <div className="text-[15px] font-semibold">Turn it into a recommendation</div>
                     <p className="mt-1 text-[13px] leading-relaxed text-muted">
-                      Generate a memo with the rationale, risks, an A/B test plan and a rollout checklist, using these numbers.
+                      Get a memo with the reasons, the risks, a test plan and a rollout checklist, built on these numbers.
                     </p>
                   </div>
                   <div className="mt-4 space-y-2">
@@ -262,7 +262,7 @@ export function ScenariosPage() {
         open={!!deleting}
         onClose={() => setDeleting(null)}
         title={`Delete "${deleting?.name ?? ''}"?`}
-        description="This can't be undone. Memos generated from it keep their text."
+        description="This can't be undone. Memos written from it keep their text."
         onConfirm={() => {
           if (!deleting) return;
           deleteScenario(deleting.id);

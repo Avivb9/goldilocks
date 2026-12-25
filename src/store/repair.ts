@@ -1,4 +1,4 @@
-import { SAMPLE_OWNER } from '../data/seed';
+import { SAMPLE_MEMO_ID, SAMPLE_OWNER } from '../data/seed';
 import { separateSampleData } from '../logic/sample';
 import type { Memo, Study } from '../logic/types';
 import type { AppNotification } from '../data/seed';
@@ -29,7 +29,7 @@ export function repairWorkspace<T extends Saved>(saved: T | undefined): Partial<
     );
   if (saved.memos)
     out.memos = saved.memos.map((m) => {
-      const sample = m.id === 'memo-pro99';
+      const sample = m.id === SAMPLE_MEMO_ID;
       const content = m.content.replace(OLD_SIGNATURE, '_');
       return {
         ...m,

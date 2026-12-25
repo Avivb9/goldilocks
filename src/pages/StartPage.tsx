@@ -1,12 +1,13 @@
 import clsx from 'clsx';
 import { ArrowRight, Check, Loader2, MailCheck } from 'lucide-react';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { TRIAL_DAYS, planById } from '../data/pricing';
 import { Logo } from '../components/Logo';
 import { useOnboarding } from '../store/onboarding';
 import { useStore } from '../store/useStore';
 import { signUp, startAccount, useCloud } from '../lib/cloud';
+import { takeReturn } from '../lib/returnTo';
 
 const ROLES = ['Product marketing', 'Product management', 'Founder or CEO', 'Revenue or sales ops', 'Something else'];
 const GOALS = [
@@ -36,10 +37,25 @@ export function StartPage() {
   const [err, setErr] = useState<string | null>(null);
   const [sentTo, setSentTo] = useState<string | null>(null);
   const { session, account, needsProfile } = useCloud();
+  // Back to what they were doing before signing up. Runs once: signing up also fires the effect below.
+  const left = useRef(false);
+  const leave = useCallback(
+    (welcome: boolean) => {
+      if (left.current) return;
+      left.current = true;
+      const to = takeReturn();
+      if (welcome && to === '/studies') {
+        setWelcomed(false);
+        setIntroOpen(true);
+      }
+      navigate(to, { replace: true });
+    },
+    [navigate, setWelcomed, setIntroOpen],
+  );
   // Signed in already (e.g. after confirming the email on this device): skip ahead.
   useEffect(() => {
-    if (session && account) navigate('/studies', { replace: true });
-  }, [session, account, navigate]);
+    if (session && account && !busy) leave(false);
+  }, [session, account, busy, leave]);
   const profileOnly = !!session && needsProfile;
 
   useEffect(() => {
@@ -70,9 +86,7 @@ export function StartPage() {
       }
       setSignup({ name: name.trim(), company: company.trim(), role, goal, plan: plan.id, startedAt: new Date().toISOString() });
       updateSettings('profile', { name: name.trim(), title: role });
-      setWelcomed(false);
-      setIntroOpen(true);
-      navigate('/studies');
+      leave(true);
     } catch (x) {
       setErr(x instanceof Error ? x.message : 'Something went wrong. Try again.');
     } finally {

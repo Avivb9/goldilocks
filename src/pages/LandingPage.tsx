@@ -31,7 +31,7 @@ const h2 = 'font-display text-[clamp(28px,3.4vw,44px)] leading-[1.06] [text-wrap
 const wrap = 'mx-auto max-w-[1280px] px-5 md:px-10';
 
 const STEPS: [string, string][] = [
-  ['Ask your buyers', 'Send a survey link with four price questions, or import answers you already have as a CSV.'],
+  ['Ask your buyers', 'Send a survey link with four price questions, or import answers you already have as a CSV file.'],
   ['See the range', 'Read the lowest and highest price buyers accept, and the one the fewest people object to.'],
   ['Compare packages', 'Change prices, seat limits and features, and see how an example market of 2,000 simulated buyers reacts.'],
   ['Take the recommendation', 'Get a written memo with the reasons, the risks and a price test plan. Edit it, copy it or print it.'],
@@ -71,8 +71,9 @@ const FAQ: [string, string][] = [
   ],
   [
     'Where does my data live?',
-    'Your workspace is saved to your account, so it follows you across devices. Survey answers are stored with the study they belong to, and the people who answer never need an account.',
+    'Until you create an account, your work stays in the browser you are using. With an account, it is saved there and opens on any device. The people who answer your survey never need an account.',
   ],
+  ['Can I invite my team?', 'Not yet. Each account is for one person. You can copy, print or save the memo and send it to anyone.'],
 ];
 
 /** The recommendation a study ends in, built from the sample study and the sample scenario. */
@@ -179,7 +180,7 @@ export function LandingPage() {
                   See a finished example
                 </Link>
               </div>
-              <p className="mt-4 text-[14px] text-muted">Set up in 10 minutes. No card.</p>
+              <p className="mt-4 text-[14px] text-muted">Takes about 10 minutes. Sending it needs a free account, no card.</p>
             </div>
           </div>
           <div className="mt-10 md:mt-14">

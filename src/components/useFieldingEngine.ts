@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { nextRespondent } from '../logic/panel';
 import { canSimulate } from '../logic/sample';
+import { announceProgress } from '../store/progress';
 import { useStore } from '../store/useStore';
 
 /**
@@ -25,28 +26,11 @@ export function useFieldingEngine() {
           st.addResponses(s.id, fresh);
         }
         const total = have + Math.max(0, n);
-        const half = Math.ceil(s.targetResponses / 2);
-        const prefs = st.settings.notifications;
-        if (have < half && total >= half && prefs.milestones) {
-          st.notify({
-            title: `${s.name} is halfway there`,
-            body: `${total} of ${s.targetResponses} responses collected.`,
-            href: `/studies/${s.id}/fielding`,
-            kind: 'study',
-          });
-        }
+        announceProgress(s, have, total);
         if (total >= s.targetResponses) {
           st.completeStudy(s.id);
-          if (prefs.completed) {
-            st.notify({
-              title: `${s.name} reached ${s.targetResponses} responses`,
-              body: 'Sample survey closed. The result is ready.',
-              href: `/studies/${s.id}/analysis`,
-              kind: 'study',
-            });
-          }
-          st.toast(`${s.name} is complete: ${total} responses`, 'success', {
-            label: 'View analysis',
+          st.toast(`${s.name} reached ${total} answers`, 'success', {
+            label: 'See the result',
             href: `/studies/${s.id}/analysis`,
           });
         }

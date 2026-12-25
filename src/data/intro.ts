@@ -21,8 +21,8 @@ export const intro = {
     heading: 'How it works',
     items: [
       'Open the Pro plan pricing study and read the range buyers accept.',
-      "Change a tier's price and features in the Packaging lab and see how modeled revenue changes.",
-      'Save two scenarios, compare them and generate the recommendation memo.',
+      "Change a plan's price and features in the Packaging lab and see how simulated revenue changes.",
+      'Save what you tried as a scenario, compare it with today and generate the memo.',
     ],
   },
 
@@ -42,8 +42,8 @@ export const tourDetail = {
     heading: 'Compared with a spreadsheet',
     rows: [
       ['Where the price comes from', 'Competitor pages and a guess.', 'What your buyers say is too cheap and too expensive.'],
-      ['Seeing the trade-off', 'A tab of guesses nobody updates.', 'Try a price and see modeled revenue and conversion.'],
-      ['Getting agreement', 'A slide that starts a debate.', 'A memo that shows where its numbers came from.'],
+      ['Seeing the trade-off', 'A tab of guesses nobody updates.', 'Try a price and see simulated revenue and customers.'],
+      ['Getting agreement', 'A slide with a number and no source.', 'A memo that shows where its numbers came from.'],
       ['Before you roll it out', 'Hope.', 'A price test plan with a sample size.'],
     ] as [string, string, string][],
   },

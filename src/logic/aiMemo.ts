@@ -1,6 +1,7 @@
 import { FEATURE_NAME } from '../data/features';
 import { money, num, pct, signedPct, relChange } from './format';
-import { memoFacts, type MemoInputs } from './memo';
+import { askedTier, memoFacts, type MemoInputs } from './memo';
+import { studyMoney } from './studyPrice';
 import { SEGMENT_LABEL, SEGMENTS } from './types';
 
 /**
@@ -49,7 +50,8 @@ export function buildAiMemoInputs(inputs: MemoInputs): AiMemoInputs {
   const { scenario, baseline, study } = inputs;
   const f = memoFacts(inputs);
   const { vw, result: r, baseResult: b, focusTier, focusBaseTier } = f;
-  const c = study.currency;
+  // The lab works in dollars. Only the survey figures are in the study's own currency.
+  const c = 'USD';
 
   const figures: Figure[] = [];
   const add = (key: string, label: string, value: number | null, display: string) => {
@@ -58,10 +60,10 @@ export function buildAiMemoInputs(inputs: MemoInputs): AiMemoInputs {
   };
 
   add('study.responses', 'Survey responses analyzed after extreme answers were ignored', vw.n, num(vw.n));
-  add('vw.pmc', 'Bottom of the accepted price range', vw.pmc, money(vw.pmc, c));
-  add('vw.pme', 'Top of the accepted price range', vw.pme, money(vw.pme, c));
-  add('vw.opp', 'Price with the fewest objections in the study', vw.opp, money(vw.opp, c));
-  add('vw.ipp', 'Price most people see as normal in the study', vw.ipp, money(vw.ipp, c));
+  add('vw.pmc', 'Bottom of the accepted price range', vw.pmc, studyMoney(study, vw.pmc));
+  add('vw.pme', 'Top of the accepted price range', vw.pme, studyMoney(study, vw.pme));
+  add('vw.opp', 'Price with the fewest objections in the study', vw.opp, studyMoney(study, vw.opp));
+  add('vw.ipp', 'Price most people see as normal in the study', vw.ipp, studyMoney(study, vw.ipp));
 
   scenario.tiers.forEach((t, i) => {
     const base = baseline.tiers[i];
@@ -127,13 +129,18 @@ export function buildAiMemoInputs(inputs: MemoInputs): AiMemoInputs {
   });
   if (changes.length === 0) changes.push('No packaging changes vs baseline');
 
+  const asked = askedTier(study, scenario.tiers);
+
   return {
-    study: { name: study.name, product: study.product, responses: vw.n, currency: c },
+    study: { name: study.name, product: study.product, responses: vw.n, currency: study.currency },
     scenario: { name: scenario.name, note: scenario.note, tiers: scenario.tiers.map(tierLine) },
     baseline: { name: baseline.name, tiers: baseline.tiers.map(tierLine) },
     changes,
     figures,
     conventions: [
+      ...(study.currency === 'USD' ? [] : [`The survey prices are in ${study.currency} and the plan prices are in USD. Do not compare them directly.`]),
+      ...(study.billing === 'annual' ? ['The survey asked for a yearly price. Plan prices are per month.'] : []),
+      ...(asked ? [`The survey asked about the ${asked.name} plan only. It says nothing about the prices of other plans.`] : []),
       'The price test is a 50/50 split of new trial signups, randomized by account.',
       'Sample size assumes alpha 0.05 (two-sided) and 80% power.',
       'Existing customers keep their current price for 12 months, with 60 days of notice before any change.',

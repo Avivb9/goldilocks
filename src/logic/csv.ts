@@ -16,8 +16,17 @@ export interface CsvParseResult {
   columns: string[];
 }
 
+/** The largest file the import accepts. */
+export const MAX_CSV_ROWS = 10_000;
+
 const REQUIRED = ['toocheap', 'cheap', 'expensive', 'tooexpensive'] as const;
 type Key = (typeof REQUIRED)[number];
+const COLUMN_LABEL: Record<Key, string> = {
+  toocheap: 'Too cheap',
+  cheap: 'Cheap',
+  expensive: 'Expensive',
+  tooexpensive: 'Too expensive',
+};
 
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z]/g, '');
 
@@ -30,12 +39,22 @@ export function normalizeSegment(v: string): Segment | null {
   return null;
 }
 
-function parseMoney(v: unknown): number | null {
+/** Reads a price the way people write it: "$1,200", "39,90 €", "1.234,56", "GBP 45". */
+export function parseMoney(v: unknown): number | null {
   if (v === null || v === undefined) return null;
-  const s = String(v).trim().replace(/[$€£,\s]/g, '');
-  if (s === '') return null;
-  const n = Number(s);
-  return isFinite(n) ? n : null;
+  let s = String(v)
+    .replace(/usd|eur|gbp/gi, '')
+    .replace(/[$€£\s'’]/g, '');
+  const comma = s.lastIndexOf(',');
+  const dot = s.lastIndexOf('.');
+  if (comma >= 0 && dot >= 0) {
+    // Both marks: the last one is the decimal mark, the other groups thousands.
+    s = comma > dot ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');
+  } else if (comma >= 0) {
+    // Only commas: "1,200" is twelve hundred, "39,90" is thirty-nine ninety.
+    s = /^-?\d{1,3}(,\d{3})+$/.test(s) ? s.replace(/,/g, '') : s.replace(',', '.');
+  }
+  return /^-?(\d+\.?\d*|\.\d+)$/.test(s) ? Number(s) : null;
 }
 
 export function parseResponsesCsv(
@@ -61,15 +80,15 @@ export function parseResponsesCsv(
   };
   if (columns.length === 0) return { ...empty, headerError: 'The file is empty or has no header row.' };
   if (missing.length) {
-    const names: Record<Key, string> = {
-      toocheap: 'tooCheap',
-      cheap: 'cheap',
-      expensive: 'expensive',
-      tooexpensive: 'tooExpensive',
-    };
     return {
       ...empty,
-      headerError: `Missing required column${missing.length > 1 ? 's' : ''}: ${missing.map((m) => names[m]).join(', ')}.`,
+      headerError: `The file has no column for ${missing.map((m) => `“${COLUMN_LABEL[m]}”`).join(', ')}. The first row must hold the column names.`,
+    };
+  }
+  if (parsed.data.length > MAX_CSV_ROWS) {
+    return {
+      ...empty,
+      headerError: `This file has ${parsed.data.length.toLocaleString('en-US')} rows. The limit is ${MAX_CSV_ROWS.toLocaleString('en-US')}. Split it into smaller files and import them one after another.`,
     };
   }
 
@@ -79,23 +98,22 @@ export function parseResponsesCsv(
   parsed.data.forEach((raw, i) => {
     const row = i + 1;
     const vals = REQUIRED.map((k) => parseMoney(raw[map.get(k)!]));
-    const labels = ['tooCheap', 'cheap', 'expensive', 'tooExpensive'];
     const bad = vals.findIndex((v) => v === null);
     if (bad >= 0) {
       const rawVal = raw[map.get(REQUIRED[bad])!];
       errors.push({
         row,
-        message: rawVal ? `${labels[bad]} "${rawVal}" is not a number` : `${labels[bad]} is empty`,
+        message: rawVal ? `“${COLUMN_LABEL[REQUIRED[bad]]}” says "${rawVal}", which is not a price.` : `“${COLUMN_LABEL[REQUIRED[bad]]}” is empty.`,
       });
       return;
     }
     const [tc, c, e, te] = vals as number[];
     if ([tc, c, e, te].some((v) => v <= 0)) {
-      errors.push({ row, message: 'Prices must be greater than zero' });
+      errors.push({ row, message: 'Every price must be more than zero.' });
       return;
     }
     if (!(tc < c && c < e && e < te)) {
-      errors.push({ row, message: `Answers out of order (${tc} / ${c} / ${e} / ${te}); expected tooCheap < cheap < expensive < tooExpensive` });
+      errors.push({ row, message: `The prices are out of order (${tc}, ${c}, ${e}, ${te}). Each one should be higher than the one before.` });
       return;
     }
     let segment: Segment = opts.defaultSegment;
@@ -103,7 +121,7 @@ export function parseResponsesCsv(
       const rawSeg = raw[map.get('segment')!] ?? '';
       const s = normalizeSegment(rawSeg);
       if (!s && rawSeg.trim() !== '') {
-        errors.push({ row, message: `Unknown segment "${rawSeg}" (use SMB, Mid-market or Enterprise)` });
+        errors.push({ row, message: `“${rawSeg}” is not a company size we know. Use SMB, Mid-market or Enterprise.` });
         return;
       }
       segment = s ?? opts.defaultSegment;
@@ -120,6 +138,26 @@ export function parseResponsesCsv(
     });
   });
   return { valid, errors, totalRows: parsed.data.length, hasSegment: map.has('segment'), headerError: null, columns };
+}
+
+const signature = (r: VWResponse) => [r.segment, r.tooCheap, r.cheap, r.expensive, r.tooExpensive].join('|');
+
+/**
+ * How many of the new rows are already in the study. Each stored answer can match one new row, so two
+ * people who gave the same four prices in one file are not mistaken for a repeat.
+ */
+export function countAlreadyImported(existing: VWResponse[], incoming: VWResponse[]): number {
+  const left = new Map<string, number>();
+  for (const r of existing) if (r.source === 'import') left.set(signature(r), (left.get(signature(r)) ?? 0) + 1);
+  let same = 0;
+  for (const r of incoming) {
+    const n = left.get(signature(r)) ?? 0;
+    if (n > 0) {
+      same++;
+      left.set(signature(r), n - 1);
+    }
+  }
+  return same;
 }
 
 export function responsesToCsv(responses: VWResponse[]): string {

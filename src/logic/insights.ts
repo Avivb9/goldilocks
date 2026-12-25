@@ -13,7 +13,7 @@ export interface Insight {
 
 function tradeoff(convDelta: number, mrrDelta: number): string {
   const c = Math.abs(convDelta) < 0.005 ? 'keeps conversion flat' : `${convDelta < 0 ? 'lowers' : 'raises'} conversion ${signedPct(Math.abs(convDelta))}`.replace('+', '');
-  const m = Math.abs(mrrDelta) < 0.005 ? 'leaves MRR flat' : `${mrrDelta < 0 ? 'cuts' : 'lifts'} MRR ${signedPct(Math.abs(mrrDelta))}`.replace('+', '');
+  const m = Math.abs(mrrDelta) < 0.005 ? 'leaves revenue flat' : `${mrrDelta < 0 ? 'cuts' : 'lifts'} revenue ${signedPct(Math.abs(mrrDelta))}`.replace('+', '');
   const joiner = (convDelta < 0) === (mrrDelta < 0) ? 'and' : 'but';
   return `${c} ${joiner} ${m}`;
 }
@@ -73,10 +73,10 @@ export function generateInsights(params: {
         title: `Changing ${t.name}'s seat limit from ${fmt(b.seatLimit)} to ${fmt(t.seatLimit)} ${tradeoff(dc, dm)}.`,
         detail:
           r.upgrades > 0.5
-            ? `${num(r.upgrades, 0)} accounts a month are pushed up-tier by the new limit.`
+            ? `${num(r.upgrades, 0)} accounts a month move up a plan because of the new limit.`
             : r.cannibalization.customers > 0.5
-              ? `${num(r.cannibalization.customers, 0)} accounts a month now fit in ${t.name} instead of a higher tier.`
-              : 'Few prospects sit near this limit, so the effect is small.',
+              ? `${num(r.cannibalization.customers, 0)} accounts a month now fit in ${t.name} instead of a higher plan.`
+              : 'Few buyers sit near this limit, so the effect is small.',
       });
     }
   });
@@ -90,8 +90,8 @@ export function generateInsights(params: {
     const dc = relChange(r.conversion, base.conversion);
     const t = tiers[i];
     const moves = adding
-      ? `${num(r.won, 0)} new accounts a month convert; ${num(r.cannibalization.customers, 0)} step down from a higher tier (${money(-r.cannibalization.mrr)} MRR).`
-      : `${num(r.upgrades, 0)} accounts a month are pushed up-tier; ${num(r.lost, 0)} stop buying.`;
+      ? `${num(r.won, 0)} new accounts a month convert; ${num(r.cannibalization.customers, 0)} step down from a higher plan (${money(-r.cannibalization.mrr)} a month).`
+      : `${num(r.upgrades, 0)} accounts a month move up a plan; ${num(r.lost, 0)} stop buying.`;
     out.push({
       id: `feat-${t.id}-${f}`,
       tone: toneFor(dm, dc),
@@ -109,15 +109,15 @@ export function generateInsights(params: {
       out.push({
         id: 'sweep',
         tone: 'up',
-        title: `${t.name}'s revenue-maximizing price is ${money(sweep.optimum.price)}, ${signedPct(gain, 1)} MRR vs ${money(t.price)}.`,
-        detail: `Conversion moves ${signedPct(dc, 1)} at that price, with everything else held constant.`,
+        title: `${t.name} brings in the most at ${money(sweep.optimum.price)}: ${signedPct(gain, 1)} revenue compared with ${money(t.price)}.`,
+        detail: `Conversion moves ${signedPct(dc, 1)} at that price, with everything else unchanged.`,
       });
     } else {
       out.push({
         id: 'sweep',
         tone: 'info',
-        title: `${t.name} at ${money(t.price)} is at or near its revenue-maximizing price.`,
-        detail: 'Moving it in either direction lowers modeled MRR.',
+        title: `${t.name} at ${money(t.price)} is at or near the price that brings in the most.`,
+        detail: 'Moving it either way lowers the simulated revenue.',
       });
     }
   }
@@ -127,8 +127,8 @@ export function generateInsights(params: {
     out.push({
       id: 'left',
       tone: 'warn',
-      title: `${pct(result.leftOnTable.share, 0)} of new customers would still buy their tier at a 20% higher price.`,
-      detail: `That's at least ${money(result.leftOnTable.mrr)} of new MRR a month left on the table; value-based add-ons or a higher tier could capture part of it.`,
+      title: `${pct(result.leftOnTable.share, 0)} of new customers would still buy their plan at a 20% higher price.`,
+      detail: `That's at least ${money(result.leftOnTable.mrr)} of new revenue a month you are not charging for. An add-on or a higher plan could bring in part of it.`,
     });
   }
 
@@ -139,8 +139,8 @@ export function generateInsights(params: {
     out.push({
       id: 'gap',
       tone: 'warn',
-      title: `${num(gap.prospects, 0)} trialists a month need ${FEATURE_NAME[gap.feature]} and can't find it in a tier they fit.`,
-      detail: `Mostly ${SEGMENT_LABEL[topSeg]}. Offering it in a seat-eligible tier would unblock them.`,
+      title: `${num(gap.prospects, 0)} people on a trial each month need ${FEATURE_NAME[gap.feature]} and can't find it in a plan that fits them.`,
+      detail: `Mostly ${SEGMENT_LABEL[topSeg]}. Adding it to a plan with enough seats would win some of them.`,
     });
   }
 
@@ -152,8 +152,8 @@ export function generateInsights(params: {
       out.push({
         id: 'seats',
         tone: 'info',
-        title: `${num(seatEntries[0][1], 0)} prospects a month match ${t.name}'s features but outgrow its ${t.seatLimit}-seat limit.`,
-        detail: 'The limit is doing its job as an upgrade fence; watch for churn to competitors among those who can\'t afford the next tier.',
+        title: `${num(seatEntries[0][1], 0)} buyers a month like ${t.name}'s features but outgrow its ${t.seatLimit}-seat limit.`,
+        detail: 'The limit does its job and moves them up. The ones who can\'t afford the next plan may go to a competitor.',
       });
     }
   }
@@ -166,8 +166,8 @@ export function generateInsights(params: {
     out.push({
       id: 'mix',
       tone: 'info',
-      title: `${skew.t.name} wins ${pct(skew.t.customerShare, 0)} of customers but only ${pct(skew.t.mrrShare, 0)} of MRR.`,
-      detail: 'It works as an acquisition tier; the upgrade path to the next tier matters more than its price.',
+      title: `${skew.t.name} wins ${pct(skew.t.customerShare, 0)} of customers but only ${pct(skew.t.mrrShare, 0)} of revenue.`,
+      detail: 'It brings people in. What moves them to the next plan matters more than its price.',
     });
   }
 
@@ -176,8 +176,8 @@ export function generateInsights(params: {
     out.push({
       id: 'budget',
       tone: 'warn',
-      title: `${num(result.blockers.budget, 0)} trialists a month fit a tier but can't afford it.`,
-      detail: `That's ${pct(result.blockers.budget / result.trials, 0)} of trials. A lower entry price or a seat-based Starter could capture part of this demand.`,
+      title: `${num(result.blockers.budget, 0)} people on a trial each month find a plan that fits but can't afford it.`,
+      detail: `That's ${pct(result.blockers.budget / result.trials, 0)} of trials. A lower entry price could win some of them.`,
     });
   }
 

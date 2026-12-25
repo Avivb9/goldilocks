@@ -37,7 +37,7 @@ export default function App() {
   const setIntroOpen = useStore((s) => s.setIntroOpen);
   const welcomed = useOnboarding((s) => s.welcomed);
   const { pathname } = useLocation();
-  const inApp = !['/', '/pricing', '/start', '/tour', '/about', '/changelog', '/help', '/signin', '/auth/callback', '/billing/done', '/terms', '/privacy'].includes(pathname) && !pathname.startsWith('/s/');
+  const inApp = /^\/(studies|lab|scenarios|memos|settings)(\/|$)/.test(pathname);
   useEffect(() => {
     // People who came for the example or to write a survey get that first, not a welcome.
     if (inApp && !welcomed && !/^\/studies\/(new|.+\/analysis)$/.test(pathname)) setIntroOpen(true);

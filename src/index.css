@@ -213,23 +213,6 @@ input[type='range'].gl-range::-moz-range-thumb {
   padding-left: 0;
 }
 
-.stream-caret::after,
-.memo-prose.streaming > :last-child::after {
-  content: '';
-  display: inline-block;
-  width: 7px;
-  height: 1.05em;
-  margin-left: 2px;
-  vertical-align: text-bottom;
-  background: var(--color-brand-600);
-  animation: caret 1s steps(2) infinite;
-}
-@keyframes caret {
-  50% {
-    opacity: 0;
-  }
-}
-
 @media print {
   @page {
     margin: 18mm 16mm;

@@ -45,13 +45,21 @@ export function SurveyPage() {
   const [done, setDone] = useState(false);
   const [sending, setSending] = useState(false);
   const [sendErr, setSendErr] = useState<string | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (!slug) return;
+    setLoadFailed(false);
+    setRemote(undefined);
     fetchSurvey(slug)
       .then(setRemote)
-      .catch(() => setRemote(null));
-  }, [slug]);
+      .catch(() => {
+        // A lost connection is not a bad link, and people give up if we say it is.
+        setLoadFailed(true);
+        setRemote(null);
+      });
+  }, [slug, attempt]);
 
   // Published surveys come from the cloud; the sample studies answer locally.
   const study = remote
@@ -77,8 +85,20 @@ export function SurveyPage() {
     return (
       <Shell brand={brand}>
         <div className="rounded-[10px] border border-line bg-surface p-8 text-center">
-          <h1 className="text-[18px] font-semibold">This survey link isn't valid</h1>
-          <p className="mt-1 text-[14px] text-muted">Check the link you were sent, or ask the sender for a new one.</p>
+          {loadFailed ? (
+            <>
+              <h1 className="text-[18px] font-semibold">The survey didn’t load</h1>
+              <p className="mt-1 mb-5 text-[14px] text-muted">The link may be fine. Check your connection and try again.</p>
+              <Button variant="primary" onClick={() => setAttempt((n) => n + 1)}>
+                Try again
+              </Button>
+            </>
+          ) : (
+            <>
+              <h1 className="text-[18px] font-semibold">This survey link isn’t valid</h1>
+              <p className="mt-1 text-[14px] text-muted">Check the link you were sent, or ask the sender for a new one.</p>
+            </>
+          )}
         </div>
       </Shell>
     );
@@ -92,7 +112,7 @@ export function SurveyPage() {
         <div className="rounded-[10px] border border-line bg-surface p-8 text-center">
           <Lock className="mx-auto text-muted" size={22} />
           <h1 className="mt-3 text-[18px] font-semibold">This survey is {study.status === 'draft' ? 'not open yet' : 'closed'}</h1>
-          <p className="mt-1 text-[14px] text-muted">Thanks for your interest. {study.status === 'draft' ? 'It will open soon.' : "We've collected all the responses we need."}</p>
+          <p className="mt-1 text-[14px] text-muted">Thanks for your interest. {study.status === 'draft' ? 'It will open soon.' : "We have all the answers we need."}</p>
           {!remote && (
             <Link to={`/studies/${local!.id}`} className="mt-5 inline-block text-[13px] font-medium text-brand-700">
               Study owner? Open it in Goldilocks →
@@ -114,7 +134,11 @@ export function SurveyPage() {
 
   const submit = async () => {
     setTouched(true);
-    if (Object.keys(errs).length) return;
+    if (Object.keys(errs).length) {
+      const first = errs.size ? 'size-smb' : QKEYS.find((k) => errs[k]);
+      if (first) document.getElementById(first)?.focus();
+      return;
+    }
     const answer = { segment: size!, tooCheap: nums[0], cheap: nums[1], expensive: nums[2], tooExpensive: nums[3] };
     if (remote && slug) {
       setSending(true);
@@ -162,15 +186,17 @@ export function SurveyPage() {
         {!remote && local?.sample && <p className="mt-2 text-[13px] text-muted">This is a sample survey. Your answers won't be saved.</p>}
         <h1 className="mt-2 font-display text-[26px] leading-tight">What would you pay for {product}?</h1>
         <p className="mt-2 text-[14px] leading-relaxed text-muted">
-          Four quick questions. There are no right answers; we want your honest sense of value. Prices are {study.billing === 'monthly' ? 'per month' : 'per year'} in {study.currency}.
+          Four quick questions. There are no right answers, only what you think. Prices are {study.billing === 'monthly' ? 'per month' : 'per year'} in {study.currency}.
         </p>
 
         <div className="mt-6">
-          <div className="mb-2 text-[14px] font-medium">How large is your company?</div>
-          <div className="grid gap-2 sm:grid-cols-3">
+          <div id="size-label" className="mb-2 text-[14px] font-medium">How large is your company?</div>
+          <div role="group" aria-labelledby="size-label" className="grid gap-2 sm:grid-cols-3">
             {SIZES.map((s) => (
               <button
                 key={s.seg}
+                id={`size-${s.seg}`}
+                aria-pressed={size === s.seg}
                 onClick={() => setSize(s.seg)}
                 className={`rounded-[10px] border px-3 py-2.5 text-[13px] transition-colors ${size === s.seg ? 'border-brand-600 bg-brand-50 font-medium text-brand-900' : 'border-line-strong hover:border-brand-400'}`}
               >

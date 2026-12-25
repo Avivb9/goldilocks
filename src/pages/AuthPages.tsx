@@ -5,6 +5,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Logo } from '../components/Logo';
 import { planById } from '../data/pricing';
 import { refreshAccount, sendReset, setPassword, signIn, useCloud } from '../lib/cloud';
+import { rememberReturn, safePath, takeReturn } from '../lib/returnTo';
 
 export function AuthShell({ title, children, aside }: { title: string; children: ReactNode; aside?: ReactNode }) {
   useEffect(() => {
@@ -68,7 +69,8 @@ export function FormError({ msg }: { msg: string | null }) {
 export function SignInPage() {
   const nav = useNavigate();
   const [params] = useSearchParams();
-  const next = params.get('next') || '/studies';
+  const wanted = params.get('next');
+  const next = safePath(wanted);
   const session = useCloud((s) => s.session);
   const [email, setEmail] = useState('');
   const [pw, setPw] = useState('');
@@ -77,7 +79,22 @@ export function SignInPage() {
   const [mode, setMode] = useState<'signin' | 'reset' | 'sent'>('signin');
 
   useEffect(() => {
-    if (session && mode === 'signin') nav(next, { replace: true });
+    if (!session || mode !== 'signin') return;
+    takeReturn();
+    // Someone who confirmed an email but never finished the profile has no account yet: finish that first.
+    let gone = false;
+    void refreshAccount()
+      .catch(() => null)
+      .then((account) => {
+        if (gone) return;
+        if (!account && useCloud.getState().needsProfile) {
+          rememberReturn(next);
+          nav('/start', { replace: true });
+        } else nav(next, { replace: true });
+      });
+    return () => {
+      gone = true;
+    };
   }, [session, mode, nav, next]);
 
   const submit = async (e: FormEvent) => {
@@ -144,8 +161,12 @@ export function SignInPage() {
         ) : (
           <>
             New here?{' '}
-            <Link to="/start?plan=team" className="font-semibold text-brand-800 underline underline-offset-2">
-              Start a free trial
+            <Link
+              to="/start?plan=free"
+              onClick={() => wanted && rememberReturn(wanted)}
+              className="font-semibold text-brand-800 underline underline-offset-2"
+            >
+              Create a free account
             </Link>
           </>
         )}
@@ -172,7 +193,10 @@ export function AuthCallbackPage() {
 
   useEffect(() => {
     if (reset || !ready || !session) return;
-    if (account) nav(params.get('next') || '/studies', { replace: true });
+    if (account) {
+      const saved = takeReturn();
+      nav(safePath(params.get('next'), saved), { replace: true });
+    }
     else if (needsProfile) nav('/start', { replace: true });
   }, [reset, ready, session, account, needsProfile, nav, params]);
 

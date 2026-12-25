@@ -4,6 +4,7 @@
  */
 import { useEffect } from 'react';
 import type { Segment, Study, SurveyQuestions, VWResponse } from '../logic/types';
+import { announceProgress } from '../store/progress';
 import { useStore } from '../store/useStore';
 import { supabase, useCloud } from './cloud';
 
@@ -18,6 +19,8 @@ export interface PublicSurvey {
 }
 
 export const ACTIVE_STUDY_LIMIT: Record<string, number> = { free: 1, starter: 2, team: 10 };
+/** Answers a study can collect on each plan. The database enforces the same numbers. */
+export const ANSWER_LIMIT: Record<string, number> = { free: 50, starter: 500, team: 5000 };
 
 async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
   const { data, error } = await supabase.rpc(fn, args);
@@ -25,7 +28,7 @@ async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
   return data as T;
 }
 
-/** Publishes (or re-publishes) a study's survey. Returns the response cap for the plan. */
+/** Publishes (or re-publishes) a study's survey. Returns how many answers the plan allows. */
 export async function publishStudy(study: Study, status: 'fielding' | 'completed'): Promise<number> {
   const acc = useCloud.getState().account;
   const survey: Omit<PublicSurvey, 'status'> = {
@@ -62,7 +65,7 @@ const ridOf = (r: VWResponse) => {
 async function pull(study: Study) {
   const after = study.responses.reduce((m, r) => Math.max(m, ridOf(r)), 0);
   const rows = await rpc<Row[]>('saas_gl_responses', { p_slug: study.slug, p_after: after });
-  if (!rows.length) return;
+  if (!rows.length && study.responses.length < study.targetResponses) return;
   const st = useStore.getState();
   const fresh: VWResponse[] = rows.map((r) => ({
     id: `${study.id}-r${r.rid}`,
@@ -74,14 +77,17 @@ async function pull(study: Study) {
     submittedAt: r.submittedAt,
     source: 'link',
   }));
-  st.addResponses(study.id, fresh);
+  if (fresh.length) st.addResponses(study.id, fresh);
   const total = study.responses.length + fresh.length;
   if (total >= study.targetResponses) {
+    // The public link closes first. If that fails, the study stays open here too and the next check tries again.
+    await publishStudy(study, 'completed');
     st.completeStudy(study.id);
-    void publishStudy(study, 'completed').catch(() => undefined);
-    st.toast(`${study.name} reached ${study.targetResponses} responses`, 'success', { label: 'View analysis', href: `/studies/${study.id}/analysis` });
+    announceProgress(study, Math.min(study.responses.length, study.targetResponses - 1), total);
+    st.toast(`${study.name} reached ${study.targetResponses} answers`, 'success', { label: 'See the result', href: `/studies/${study.id}/analysis` });
   } else {
-    st.toast(`${fresh.length} new ${fresh.length === 1 ? 'response' : 'responses'} on ${study.name}`, 'info', { label: 'Open', href: `/studies/${study.id}/fielding` });
+    announceProgress(study, study.responses.length, total);
+    st.toast(`${fresh.length} new ${fresh.length === 1 ? 'answer' : 'answers'} on ${study.name}`, 'info', { label: 'Open', href: `/studies/${study.id}/fielding` });
   }
 }
 

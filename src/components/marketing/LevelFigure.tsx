@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { seedStudies } from '../../data/seed';
 import { money } from '../../logic/format';
-import { computeVW, trimOutliers, type VWPoint, type VWResult } from '../../logic/vanWestendorp';
+import { computeTrimmed, type VWPoint, type VWResult } from '../../logic/vanWestendorp';
 
 export function useSampleVW(): VWResult {
   return useMemo(() => {
     const study = seedStudies()[0];
-    return computeVW(trimOutliers(study.responses).kept);
+    return computeTrimmed(study.responses);
   }, []);
 }
 
@@ -128,7 +128,7 @@ export function LevelFigure() {
         <span className="absolute -right-[15px] hidden text-muted sm:block">Too expensive</span>
       </div>
       {stats('mt-5 mb-4 flex sm:hidden')}
-      <figcaption className="text-[13.5px] text-muted">Drag to try a price. Sample data, {vw.n} simulated answers.</figcaption>
+      <figcaption className="text-[13.5px] text-muted">Drag to try a price. Sample data, {vw.received} simulated answers.</figcaption>
     </figure>
   );
 }

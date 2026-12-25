@@ -1,6 +1,6 @@
 import { generatePanel } from '../logic/panel';
 import { generateMemo } from '../logic/memo';
-import type { Assumptions, Memo, Scenario, Study, SurveyQuestions, Tier } from '../logic/types';
+import type { Assumptions, BillingPeriod, Memo, Scenario, Study, SurveyQuestions, Tier } from '../logic/types';
 
 const HOUR = 3600_000;
 const DAY = 24 * HOUR;
@@ -10,12 +10,16 @@ export const SAMPLE_COMPANY = 'Tidepool';
 
 export const SAMPLE_OWNER = 'Sample';
 
-export function defaultQuestions(): SurveyQuestions {
+/** Scenarios and the memo that every new workspace starts with. */
+export const DEFAULT_SCENARIO_IDS = ['scn-baseline', 'scn-pro99', 'scn-starter39'];
+export const SAMPLE_MEMO_ID = 'memo-pro99';
+
+export function defaultQuestions(billing: BillingPeriod = 'monthly'): SurveyQuestions {
   return {
-    tooCheap: 'At what monthly price would {product} be so cheap that you would question its quality?',
-    cheap: 'At what monthly price would {product} be a bargain, a great buy for the money?',
-    expensive: 'At what monthly price would {product} start to feel expensive, though you would still consider it?',
-    tooExpensive: 'At what monthly price would {product} be so expensive that you would not consider buying it?',
+    tooCheap: `At what ${billing} price would {product} be so cheap that you would question its quality?`,
+    cheap: `At what ${billing} price would {product} be a bargain, a great buy for the money?`,
+    expensive: `At what ${billing} price would {product} start to feel expensive, though you would still consider it?`,
+    tooExpensive: `At what ${billing} price would {product} be so expensive that you would not consider buying it?`,
   };
 }
 
@@ -169,7 +173,7 @@ export function seedMemos(studies: Study[], scenarios: Scenario[], now = Date.no
   const date = new Date(now - 2 * DAY);
   return [
     {
-      id: 'memo-pro99',
+      id: SAMPLE_MEMO_ID,
       title: `${scenario.name}: pricing recommendation`,
       scenarioId: scenario.id,
       studyId: study.id,

@@ -1,57 +1,4 @@
-import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
-
-/**
- * Reveals text progressively after a "thinking" delay, the way a writing
- * assistant streams tokens. Re-runs whenever `key` changes.
- */
-export function useStreamingText(text: string, opts: { key: string; delay?: number; cps?: number; enabled?: boolean }) {
-  const { key, delay = 900, cps = 420, enabled = true } = opts;
-  const [shown, setShown] = useState(enabled ? '' : text);
-  const [phase, setPhase] = useState<'thinking' | 'streaming' | 'done'>(enabled ? 'thinking' : 'done');
-  const textRef = useRef(text);
-  textRef.current = text;
-
-  useEffect(() => {
-    if (!enabled) {
-      setShown(textRef.current);
-      setPhase('done');
-      return;
-    }
-    setShown('');
-    setPhase('thinking');
-    // timer-driven (not requestAnimationFrame) so it still finishes in a background tab
-    let tick: ReturnType<typeof setInterval> | undefined;
-    const t = setTimeout(() => {
-      setPhase('streaming');
-      const start = Date.now();
-      tick = setInterval(() => {
-        const n = Math.floor(((Date.now() - start) / 1000) * cps);
-        const full = textRef.current;
-        if (n >= full.length) {
-          clearInterval(tick);
-          setShown(full);
-          setPhase('done');
-          return;
-        }
-        // cut on a word boundary so words don't flicker
-        const cut = full.indexOf(' ', n);
-        setShown(full.slice(0, cut === -1 ? n : cut));
-      }, 24);
-    }, delay);
-    return () => {
-      clearTimeout(t);
-      if (tick) clearInterval(tick);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, enabled]);
-
-  // when the source changes after streaming finished, keep it in sync
-  useEffect(() => {
-    if (phase === 'done') setShown(text);
-  }, [text, phase]);
-
-  return { shown, phase, done: phase === 'done' };
-}
+import { Fragment, type ReactNode } from 'react';
 
 function inline(s: string): ReactNode[] {
   // **bold** and _italic_
@@ -72,7 +19,7 @@ function inline(s: string): ReactNode[] {
 }
 
 /** Minimal markdown renderer for memos: headings, paragraphs, lists, checklists, bold, italic. */
-export function Markdown({ source, caret }: { source: string; caret?: boolean }) {
+export function Markdown({ source }: { source: string }) {
   const lines = source.split('\n');
   const blocks: ReactNode[] = [];
   let i = 0;
@@ -143,7 +90,7 @@ export function Markdown({ source, caret }: { source: string; caret?: boolean })
         </ol>,
       );
     } else {
-      // always consume the current line so partial markup (e.g. a lone "#" mid-stream) can't stall the loop
+      // always consume the current line so partial markup (e.g. a lone "#") can't stall the loop
       const para: string[] = [line];
       i++;
       while (i < lines.length && lines[i].trim() && !/^(#{1,3} |- |\d+\. )/.test(lines[i])) {
@@ -154,7 +101,7 @@ export function Markdown({ source, caret }: { source: string; caret?: boolean })
     }
   }
   return (
-    <div className={`memo-prose ${caret ? 'streaming' : ''}`}>
+    <div className="memo-prose">
       {blocks.map((b, j) => (
         <Fragment key={j}>{b}</Fragment>
       ))}

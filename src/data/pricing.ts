@@ -31,7 +31,7 @@ export const PLANS: Plan[] = [
     price: 0,
     unit: 'forever',
     blurb: 'Learn the method on the sample study, then run one small study of your own.',
-    features: ['Sample workspace with a finished study', '1 live study', 'Up to 50 answers per study', 'Packaging lab, scenarios and memos'],
+    features: ['Sample workspace with a finished study', '1 live study', 'Up to 50 answers per study', 'CSV import and export', 'Packaging lab, scenarios and memos'],
     cta: 'Start free',
   },
   {
@@ -61,7 +61,7 @@ export const PLANS: Plan[] = [
     price: null,
     unit: 'price on request',
     blurb: 'For needs that go past the Team plan. Say what you are pricing and we will work out a price.',
-    features: ['More than 10 live studies', 'More than 5,000 answers per study', 'Several products or regions'],
+    features: ['More than 10 live studies', 'More than 5,000 answers per study', 'Everything in Team'],
     cta: 'Contact us',
   },
 ];
@@ -82,11 +82,12 @@ export function planById(id: string | null | undefined): Plan | undefined {
 export const BILLING_FAQ: [string, string][] = [
   [
     'How does the free trial work?',
-    `Starter and Team come with a ${TRIAL_DAYS}-day trial with every feature switched on. No card is needed to start. When the trial ends you choose a plan or drop to Free, and your studies stay put.`,
+    `Starter and Team come with a ${TRIAL_DAYS}-day trial with the full limits of the plan. No card is needed to start. When the trial ends you choose a plan or drop to Free, and your studies stay put.`,
   ],
   ['Can I cancel anytime?', 'Yes. Monthly plans stop at the end of the month you cancel in. Annual plans run to the end of the year you paid for.'],
   ['What counts as a live study?', 'A study whose survey link is open and taking answers. Drafts, closed studies and the sample studies don’t count.'],
   ['Do the people who answer cost anything?', 'No. They never need an account. Your plan sets how many answers each study can collect.'],
   ['Is there a discount for paying yearly?', 'Yes. Paying yearly saves 20% on Starter and Team.'],
+  ['Can several people share a plan?', 'Not yet. Each account is for one person. You can copy, print or save a memo and send it to anyone.'],
   ['Can I try it with my own data?', 'Yes. Free runs one live study of up to 50 answers. You can also import a CSV of answers you already have.'],
 ];

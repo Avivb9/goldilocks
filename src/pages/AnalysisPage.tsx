@@ -9,7 +9,7 @@ import { VWChart } from '../components/VWChart';
 import { downloadText, responsesToCsv } from '../logic/csv';
 import { money, num, relativeTime, slugify } from '../logic/format';
 import { SEGMENT_LABEL, SEGMENTS, type Segment } from '../logic/types';
-import { computeVW, filterSegment, MIN_ANSWERS, trimOutliers, type VWResult } from '../logic/vanWestendorp';
+import { computeTrimmed, computeVW, filterSegment, hasEnough, MIN_ANSWERS, trimOutliers, type VWResult } from '../logic/vanWestendorp';
 import { vwSummary } from '../logic/vwSummary';
 import { useStore } from '../store/useStore';
 import { NotFoundPage } from './NotFoundPage';
@@ -17,7 +17,7 @@ import { NotFoundPage } from './NotFoundPage';
 const PAGE = 10;
 const pc = (v: number) => `${Math.round(v * 100)}%`;
 const hasRange = (r: VWResult) => r.pmc !== null && r.pme !== null && r.opp !== null;
-const recommends = (r: VWResult) => r.n >= MIN_ANSWERS && hasRange(r);
+const recommends = (r: VWResult) => hasEnough(r) && hasRange(r);
 
 const h2 = 'font-display text-[22px] leading-tight';
 const panel = 'rounded-[10px] border border-line bg-surface p-5 md:p-6';
@@ -51,9 +51,9 @@ export function AnalysisPage() {
     const bySegment: Partial<Record<Segment, VWResult>> = {};
     for (const s of SEGMENTS) {
       const sr = filterSegment(responses, s);
-      bySegment[s] = computeVW(trim ? trimOutliers(sr).kept : sr);
+      bySegment[s] = trim ? computeTrimmed(sr) : computeVW(sr);
     }
-    const without = computeVW(kept);
+    const without = computeVW(kept, undefined, seg.length);
     const withAll = removed.length ? computeVW(seg) : without;
     return { r: trim ? without : withAll, other: trim ? withAll : without, removed, bySegment };
   }, [responses, segment, trim]);
@@ -66,7 +66,7 @@ export function AnalysisPage() {
   const per = study.billing === 'monthly' ? 'a month' : 'a year';
   const ok = recommends(r);
   const who = segment === 'all' ? 'Buyers' : `${SEGMENT_LABEL[segment]} buyers`;
-  const answersWord = study.sample ? 'simulated answers' : r.n === 1 ? 'answer' : 'answers';
+  const answersWord = study.sample ? 'simulated answers' : r.received === 1 ? 'answer' : 'answers';
   const range = (v: VWResult) => `${money(v.pmc, c)} to ${money(v.pme, c)}`;
   // The lab opens on sample plans, so its prices say nothing about a study of your own.
   const matchedTier = study.sample ? labTiers.find((t) => study.product.toLowerCase().includes(t.name.toLowerCase())) : undefined;
@@ -89,7 +89,7 @@ export function AnalysisPage() {
   };
 
   const usable = SEGMENTS.filter((s) => recommends(bySegment[s]!));
-  const thin = SEGMENTS.filter((s) => !recommends(bySegment[s]!) && bySegment[s]!.n > 0);
+  const thin = SEGMENTS.filter((s) => !recommends(bySegment[s]!) && bySegment[s]!.received > 0);
 
   return (
     <div>
@@ -118,7 +118,7 @@ export function AnalysisPage() {
               {who} accept {range(r)} {per}. Start at {money(r.opp, c)}.
             </h1>
             <p className="mt-3 text-[16px] text-muted">
-              Based on {num(r.n)} {r.n === 1 ? 'answer' : 'answers'}.{study.sample ? ' Sample data.' : ''}
+              Based on {num(r.received)} answers{r.received > r.n ? `, ${num(r.received - r.n)} of them left out as extreme` : ''}.{study.sample ? ' Sample data.' : ''}
               {study.status === 'fielding' && ` Still collecting: ${num(responses.length)} of ${num(study.targetResponses)}, so this can move.`}
             </p>
           </>
@@ -126,9 +126,9 @@ export function AnalysisPage() {
           <>
             <h1 className="font-display text-[clamp(30px,3.6vw,48px)] leading-[1.1] tracking-[-0.03em]">Not enough answers yet</h1>
             <p className="mt-3 max-w-[60ch] text-[16px] leading-relaxed text-muted">
-              {r.n >= MIN_ANSWERS
-                ? `There are ${num(r.n)} answers, but they do not form a clear range. Check that the prices were entered in the right order.`
-                : `${segment === 'all' ? 'This study has' : `${SEGMENT_LABEL[segment]} has`} ${num(r.n)} ${answersWord}. Goldilocks waits for ${MIN_ANSWERS} before it recommends a price, because a handful of people can move the result a lot.`}
+              {hasEnough(r)
+                ? `There are ${num(r.received)} answers, but they do not form a clear range. Check that the prices were entered in the right order.`
+                : `${segment === 'all' ? 'This study has' : `${SEGMENT_LABEL[segment]} has`} ${num(r.received)} ${answersWord}. Goldilocks waits for ${MIN_ANSWERS} before it recommends a price, because a handful of people can move the result a lot.`}
             </p>
           </>
         )}
@@ -225,7 +225,7 @@ export function AnalysisPage() {
                   )}
                   {thin.length > 0 && (
                     <p className={usable.length ? 'mt-1.5' : ''}>
-                      Too few answers for a separate price: {thin.map((s) => `${SEGMENT_LABEL[s]} (${num(bySegment[s]!.n)} of ${MIN_ANSWERS})`).join(', ')}.
+                      Too few answers for a separate price: {thin.map((s) => `${SEGMENT_LABEL[s]} (${num(bySegment[s]!.received)} of ${MIN_ANSWERS})`).join(', ')}.
                     </p>
                   )}
                 </>
@@ -282,7 +282,7 @@ export function AnalysisPage() {
                 </div>
                 {hasRange(r) ? (
                   <>
-                    {!ok && <p className="mt-4 text-[14.5px] font-semibold">Early curves from {num(r.n)} {answersWord}. They will move, so do not set a price from them.</p>}
+                    {!ok && <p className="mt-4 text-[14.5px] font-semibold">Early curves from {num(r.received)} {answersWord}. They will move, so do not set a price from them.</p>}
                     <div className="mt-5 grid gap-6 xl:grid-cols-[minmax(0,1fr)_300px]">
                       <VWChart r={r} currency={c} height={380} />
                       <ol className="space-y-4 text-[14px]">

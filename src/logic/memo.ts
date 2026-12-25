@@ -1,7 +1,8 @@
 import { FEATURE_NAME } from '../data/features';
 import { priceSweep, simulate, type SimResult } from './choiceModel';
 import { money, num, pct, relChange, shortDate, signedPct } from './format';
-import { computeVW, trimOutliers, type VWResult } from './vanWestendorp';
+import { labPrice, sameCurrencyAsLab, studyMoney, studyRange } from './studyPrice';
+import { computeTrimmed, type VWResult } from './vanWestendorp';
 import type { Scenario, Study, Tier } from './types';
 
 /** Two-proportion z-test sample size per arm (alpha 0.05 two-sided, power 0.80). */
@@ -32,6 +33,20 @@ export interface MemoFacts {
   weeks: number;
 }
 
+const words = (s: string) => ` ${s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()} `;
+
+/**
+ * The plan a study asked about, found by its name in the product or study title ("Tidepool Pro plan" is Pro).
+ * Null when no plan, or more than one, is named: the range then can't be tied to a plan with certainty.
+ */
+export function askedTier(study: Pick<Study, 'name' | 'product'>, tiers: Tier[]): Tier | null {
+  const named = (text: string) => tiers.filter((t) => t.name.trim() && words(text).includes(words(t.name)));
+  const byProduct = named(study.product);
+  if (byProduct.length) return byProduct.length === 1 ? byProduct[0] : null;
+  const byName = named(study.name);
+  return byName.length === 1 ? byName[0] : null;
+}
+
 function tierLine(t: Tier, base?: Tier): string {
   const seats = t.seatLimit === null ? 'unlimited seats' : `up to ${t.seatLimit} seats`;
   const priceChange = base && base.price !== t.price ? ` (from ${money(base.price)})` : '';
@@ -43,11 +58,11 @@ function tierLine(t: Tier, base?: Tier): string {
     ...(base && base.seatLimit !== t.seatLimit ? [`seat limit ${base.seatLimit ?? 'unlimited'} → ${t.seatLimit ?? 'unlimited'}`] : []),
   ];
   const feats = t.features.map((f) => FEATURE_NAME[f]).join(', ');
-  return `- **${t.name}: ${money(t.price)}/mo**${priceChange}, ${seats}. Includes ${feats || 'core features only'}.${changes.length ? ` _Change: ${changes.join('; ')}._` : ''}`;
+  return `- **${t.name}: ${money(t.price)} a month**${priceChange}, ${seats}. Includes ${feats || 'the core product only'}.${changes.length ? ` _Change: ${changes.join('; ')}._` : ''}`;
 }
 
 export function memoFacts({ scenario, baseline, study }: MemoInputs): MemoFacts {
-  const vw = computeVW(trimOutliers(study.responses).kept);
+  const vw = computeTrimmed(study.responses);
   const baseResult = simulate(baseline.tiers, baseline.assumptions);
   const result = simulate(scenario.tiers, scenario.assumptions, undefined, baseResult.choices, baseline.tiers);
   // Focus tier: the tier with the biggest price move, else the middle tier
@@ -83,38 +98,59 @@ export function generateMemo(inputs: MemoInputs): string {
   const dArpa = relChange(r.arpa, b.arpa);
   const focusIdx = scenario.tiers.indexOf(focusTier);
   const sweep = priceSweep(scenario.tiers, focusIdx, scenario.assumptions);
-  const inRange = vw.pmc !== null && vw.pme !== null && focusTier.price >= vw.pmc && focusTier.price <= vw.pme;
-  const vsIpp = vw.ipp ? relChange(focusTier.price, vw.ipp) : 0;
+  // Plan prices are dollars a month. The survey may have asked for a yearly price, or in another currency.
+  const crosses = vw.pmc !== null && vw.pme !== null;
+  const comparable = sameCurrencyAsLab(study) && crosses;
+  const lo = labPrice(study, vw.pmc) ?? 0;
+  const hi = labPrice(study, vw.pme) ?? 0;
+  // The range belongs to the plan the survey asked about, which is not always the plan that changes most.
+  const asked = askedTier(study, scenario.tiers);
+  const judged = asked ?? focusTier;
+  const inRange = comparable && judged.price >= lo && judged.price <= hi;
+  const oppMonthly = labPrice(study, vw.opp);
+  const ippMonthly = labPrice(study, vw.ipp);
+  const vsIpp = ippMonthly ? relChange(judged.price, ippMonthly) : 0;
   const recommend = dMrr > 0.005;
   const an = /^(8|11|18)$/.test(String(f.weeks)) || String(f.weeks).startsWith('8') ? 'an' : 'a';
-  const verdict =
-    dMrr > 0.005
-      ? `lifts modeled new MRR by ${pct(dMrr, 1)} (${money(b.mrr)} → ${money(r.mrr)} per monthly cohort)`
-      : `changes modeled new MRR ${signedPct(dMrr, 1)} (${money(b.mrr)} → ${money(r.mrr)})`;
-  const rangeTxt =
-    vw.pmc !== null && vw.pme !== null
-      ? `${money(vw.pmc)}–${money(vw.pme)}`
-      : 'not yet defined';
+  const trials =
+    Math.abs(dConv) < 0.0005 ? 'About as many trials turn into customers' : `${pct(Math.abs(dConv), 1)} ${dConv < 0 ? 'fewer' : 'more'} trials turn into customers`;
+  const rangeTxt = studyRange(study, vw);
+  const perMonth = study.billing === 'annual' && comparable ? ` That is ${money(lo)} to ${money(hi)} a month.` : '';
+  const placed = !comparable
+    ? `The survey was priced in ${study.currency} and the plans below are in USD, so this memo does not say whether ${judged.name} at ${money(judged.price)} is inside the range. Convert one of them before you decide.`
+    : `${judged.name} at ${money(judged.price)} is ${inRange ? 'inside' : 'outside'} that range${asked ? '' : ', if that is the plan the survey asked about'}. It is ${Math.abs(vsIpp) < 0.01 ? 'right at the price seen as normal' : `${pct(Math.abs(vsIpp), 0)} ${vsIpp > 0 ? 'above' : 'below'} the price seen as normal`}.` +
+      (inRange && oppMonthly !== null && judged.price > oppMonthly * 1.1
+        ? ` The survey alone would start at ${money(oppMonthly)}, where the fewest people object. This option is priced higher, so expect more objections, and let the test below decide.`
+        : '') +
+      (asked && asked !== focusTier ? ` The survey did not ask about ${focusTier.name}, so nothing in it supports or rules out ${money(focusTier.price)}.` : '');
+
+  const said = crosses
+    ? `People in "${study.name}" accept ${rangeTxt}.${perMonth} The fewest people object at ${studyMoney(study, vw.opp)}, and ${studyMoney(study, vw.ipp)} is the price they see as normal. ${placed}`
+    : `The answers in "${study.name}" do not meet at one price, so the study gives no accepted range. Everything below rests on the simulated market alone.`;
 
   const risks: string[] = [];
   if (dConv < -0.02)
     risks.push(
-      `**Lower conversion.** Trial-to-paid drops ${signedPct(dConv, 1)} (${pct(b.conversion)} → ${pct(r.conversion)}). Mitigation: keep the current price live for in-flight trials and watch week-one activation.`,
+      `**Fewer trials turn into customers.** The share falls from ${pct(b.conversion)} to ${pct(r.conversion)}. What to do: keep today's price for people already on a trial, and watch how many stay active in their first week.`,
     );
   if (r.cannibalization.customers >= 1)
     risks.push(
-      `**Cannibalization.** About ${num(r.cannibalization.customers, 0)} accounts a month step down to a cheaper tier (${money(r.cannibalization.mrr)} MRR). Mitigation: keep one clear upgrade trigger per tier and review the feature fence after 30 days.`,
+      `**Some customers pick a cheaper plan.** About ${num(r.cannibalization.customers, 0)} accounts a month step down, which costs ${money(Math.abs(r.cannibalization.mrr))} a month. What to do: give each plan one clear reason to upgrade, and check after 30 days whether it works.`,
     );
-  if (!inRange && vw.pmc !== null && vw.pme !== null)
+  if (comparable && !inRange)
     risks.push(
-      `**Outside the accepted range.** ${focusTier.name} at ${money(focusTier.price)} sits outside the ${rangeTxt} range people accepted in the survey. Mitigation: lead with the new value in-product before the price appears, and test before a full rollout.`,
+      `**Outside the accepted range.** ${judged.name} at ${money(judged.price)} is outside the range people accepted in the survey, ${rangeTxt}. What to do: show what is new before people see the price, and test before a full rollout.`,
+    );
+  if (comparable && asked && asked !== focusTier)
+    risks.push(
+      `**No survey behind the ${focusTier.name} price.** The study asked about ${asked.name}. What to do: run a short study on ${focusTier.name} before you change its price.`,
     );
   risks.push(
-    `**Model risk.** The revenue figures come from a simulated market of example buyers, not from the ${num(vw.n)} people who answered the survey. What people say they would pay also tends to run high. Mitigation: the A/B test below is the decision gate, not this memo.`,
+    `**The revenue figures are simulated.** They come from a market of example buyers, not from the survey answers. What people say they would pay also differs from what they do. What to do: decide on the price test below, not on this memo.`,
   );
   if (r.leftOnTable.share > 0.3)
     risks.push(
-      `**Still under-monetized.** ${pct(r.leftOnTable.share, 0)} of new customers would pay 20%+ more for their tier. Mitigation: evaluate usage-based add-ons for the heaviest accounts next quarter.`,
+      `**Some customers would pay more.** ${pct(r.leftOnTable.share, 0)} of new customers would still buy their plan at a 20% higher price. What to do: look at add-ons for the heaviest users once this change has settled.`,
     );
 
   const trialsMonth = scenario.assumptions.leads * scenario.assumptions.trialRate;
@@ -122,56 +158,56 @@ export function generateMemo(inputs: MemoInputs): string {
 
   return `# ${scenario.name}: pricing recommendation
 
-_${inputs.author ? `Prepared by ${inputs.author} · ` : ''}${shortDate(date.toISOString())} · Sources: "${study.name}" (n=${num(vw.n)} after extreme answers were ignored) and Packaging lab scenario "${scenario.name}" vs "${baseline.name}"_
+_${inputs.author ? `Prepared by ${inputs.author} · ` : ''}${shortDate(date.toISOString())} · Sources: "${study.name}" (${num(vw.received)} ${study.sample ? 'simulated ' : ''}answers${vw.received > vw.n ? `, ${num(vw.received - vw.n)} left out as extreme` : ''}) and the scenario "${scenario.name}" compared with "${baseline.name}"_
 
-## TL;DR
+## Summary
 
-${recommend ? 'We recommend moving to the packaging below.' : 'We do not recommend shipping this packaging as modeled.'} It ${verdict}, with trial-to-paid conversion ${signedPct(dConv, 1)} and ARPA ${signedPct(dArpa, 1)} (${money(b.arpa)} → ${money(r.arpa)}). ${recommend ? `We should confirm it with ${an} ${f.weeks}-week A/B price test before a full rollout.` : `If we want to pursue it for strategic reasons, ${an} ${f.weeks}-week A/B test would show whether the model is too pessimistic.`}
+${recommend ? 'We recommend moving to the plans below.' : 'We do not recommend these plans as they stand.'} In the simulated market, new monthly revenue goes from ${money(b.mrr)} to ${money(r.mrr)} (${signedPct(dMrr, 1)}). ${trials}, and average revenue per customer goes from ${money(b.arpa)} to ${money(r.arpa)} (${signedPct(dArpa, 1)}). ${recommend ? `Confirm it with ${an} ${f.weeks}-week price test before rolling it out to everyone.` : `If there is another reason to go ahead, ${an} ${f.weeks}-week price test would show whether the simulation is too pessimistic.`}
 
-## ${recommend ? 'Recommended packaging' : 'Packaging evaluated'}
+## ${recommend ? 'Recommended plans' : 'Plans we looked at'}
 
 ${scenario.tiers.map((t, i) => tierLine(t, baseline.tiers[i])).join('\n')}
 
-Annual billing stays at a ${pct(scenario.assumptions.annualDiscount, 0)} discount; the model expects ${pct(r.annualShare, 0)} of new accounts to take it.
+Annual billing has a ${pct(scenario.assumptions.annualDiscount, 0)} discount. The simulation expects ${pct(r.annualShare, 0)} of new customers to take it.
 
-## Rationale
+## Why
 
-1. **Survey range.** Respondents in "${study.name}" accepted ${rangeTxt}. The fewest people object at ${money(vw.opp)}, and ${money(vw.ipp)} is the price most see as normal. ${focusTier.name} at ${money(focusTier.price)} is ${inRange ? 'inside that range' : 'outside that range'}, ${Math.abs(vsIpp) < 0.01 ? 'right at the price seen as normal' : `${pct(Math.abs(vsIpp), 0)} ${vsIpp > 0 ? 'above' : 'below'} the price seen as normal`}.
-2. **Revenue.** New MRR per monthly cohort moves from ${money(b.mrr)} to ${money(r.mrr)} (${signedPct(dMrr, 1)}) on ${num(trialsMonth)} trials a month. Paying customers go from ${num(b.customers)} to ${num(r.customers)}.
-3. **Mix.** ${r.tiers.map((t) => `${t.name} ${pct(t.customerShare, 0)} of customers / ${pct(t.mrrShare, 0)} of MRR`).join('; ')}.
-4. **Headroom.** The revenue-maximizing price for ${focusTier.name} in the model is ${money(sweep.optimum.price)}${sweep.optimum.price === focusTier.price ? ', which is where we are recommending it' : ` (${signedPct(relChange(sweep.optimum.mrr, sweep.current.mrr), 1)} MRR vs ${money(focusTier.price)})`}. We are deliberately ${focusTier.price < sweep.optimum.price ? 'staying below it to protect conversion and leave room for a second step' : focusTier.price > sweep.optimum.price ? 'above it because the survey range supports it and it sets up the tier above' : 'taking it'}.
-5. **Upgrade path.** ${num(r.upgrades, 0)} accounts a month move up a tier and ${num(r.won, 0)} newly convert, against ${num(r.cannibalization.customers, 0)} stepping down and ${num(r.lost, 0)} lost.
+1. **What buyers said.** ${said}
+2. **Revenue.** With ${num(trialsMonth)} trials a month, new monthly revenue goes from ${money(b.mrr)} to ${money(r.mrr)} (${signedPct(dMrr, 1)}). New customers go from ${num(b.customers)} to ${num(r.customers)} a month.
+3. **Who buys what.** ${r.tiers.map((t) => `${t.name}: ${pct(t.customerShare, 0)} of new customers, ${pct(t.mrrShare, 0)} of new revenue`).join('. ')}.
+4. **Room to move.** In the simulation, ${focusTier.name} brings in the most at ${money(sweep.optimum.price)}${sweep.optimum.price === focusTier.price ? ', the price proposed here' : ` (${signedPct(relChange(sweep.optimum.mrr, sweep.current.mrr), 1)} revenue compared with ${money(focusTier.price)})`}.${focusTier.price < sweep.optimum.price ? ' Staying below it keeps more customers and leaves room for a second step.' : focusTier.price > sweep.optimum.price ? ` This option goes above it.${inRange && judged === focusTier ? ' The survey range allows that, but the simulation brings in less.' : ' The simulation brings in less there.'}` : ''}
+5. **Who moves.** Compared with "${baseline.name}", ${num(r.upgrades, 0)} accounts a month pick a higher plan and ${num(r.won, 0)} buy who did not before. ${num(r.cannibalization.customers, 0)} pick a cheaper plan and ${num(r.lost, 0)} no longer buy.
 
-## Risks and mitigations
+## Risks, and what to do about them
 
 ${risks.map((x) => `- ${x}`).join('\n')}
 
-## A/B price test plan
+## Price test plan
 
-- **Hypothesis:** ${focusTier.name} at ${money(focusTier.price)} (from ${money(focusBaseTier.price)}) increases new MRR per trial without lowering trial-to-paid conversion by more than ${(f.mde * 100).toFixed(1)} percentage points.
-- **Design:** 50/50 split of new trial signups at the pricing page, randomized by account. Existing customers are excluded.
-- **Primary metric:** new MRR per trial. **Secondary:** trial-to-paid conversion (baseline ${pct(b.conversion)}), tier mix, annual-plan take rate.
-- **Sample size:** ${perArmTxt} trials per arm to detect a ${(f.mde * 100).toFixed(1)}-point change in conversion (alpha 0.05, power 0.80). At ${num(trialsMonth)} trials a month that is about **${f.weeks} weeks**. Smaller effects won't be detectable at our volume, so treat the MRR-per-trial readout as directional.
-- **Guardrails:** stop early if conversion falls more than 2× the minimum detectable effect, or if sales-assisted discount requests rise more than 20%.
-- **Decision rule:** ship if new MRR per trial is up and conversion stays within the guardrail; otherwise roll back and re-run the Packaging lab with the observed elasticity.
+- **What we test:** whether ${focusTier.name} at ${money(focusTier.price)}${focusBaseTier.price !== focusTier.price ? ` (today ${money(focusBaseTier.price)})` : ''} brings in more revenue per trial, while the share of trials that turn into customers falls by no more than ${(f.mde * 100).toFixed(1)} percentage points.
+- **How it runs:** half of new trials see today's plans and half see the new ones, chosen at random by account. Existing customers are not part of it.
+- **What decides it:** new monthly revenue per trial. **Also watch:** the share of trials that turn into customers (${pct(b.conversion)} today), which plans people pick, and how many choose annual billing.
+- **How many trials:** ${perArmTxt} in each half, enough to detect a change of ${(f.mde * 100).toFixed(1)} percentage points (alpha 0.05, power 0.80). At ${num(trialsMonth)} trials a month that takes about **${f.weeks} weeks**. A smaller change would not show up, so read revenue per trial as a direction, not a precise number.
+- **When to stop early:** the share of trials that turn into customers falls by more than ${(f.mde * 200).toFixed(1)} percentage points, or requests for a discount rise by more than 20%.
+- **How to decide:** roll out if revenue per trial is up and neither stop rule was met. If not, go back to today's plans and try another option.
 
-## Grandfathering and rollout
+## Suggested rollout
 
 - **Existing customers** keep their current price for 12 months, then move with 60 days' notice and a one-time 20% first-year discount on annual plans.
-- **Week 0:** internal enablement (sales, CS, support) and pricing page staged behind a flag.
-- **Weeks 1–${f.weeks}:** A/B test on new trials only.
-- **Week ${f.weeks + 1}:** readout and decision. If we ship, move 100% of new signups in one step.
-- **Week ${f.weeks + 5}:** first renewal notices to affected existing customers.
+- **Week 0:** brief sales, customer success and support. Prepare the new pricing page without publishing it.
+- **Weeks 1–${f.weeks}:** run the price test on new trials only.
+- **Week ${f.weeks + 1}:** read the result and decide. If it goes ahead, move all new signups in one step.
+- **Week ${f.weeks + 5}:** send the first notices to existing customers whose price will change.
 
-## Comms checklist
+## Checklist before launch
 
-- [ ] Pricing page copy and tier comparison table updated (${scenario.tiers.map((t) => t.name).join(', ')})
-- [ ] Sales one-pager: what changed, who it affects, and objection handling
-- [ ] CS macro for existing customers asking about the change
-- [ ] In-app upgrade prompts updated to the new feature fences
-- [ ] Customer email for grandfathered accounts (60-day notice)
-- [ ] Billing system: new plan IDs, annual discount at ${pct(scenario.assumptions.annualDiscount, 0)}
-- [ ] Finance: revenue forecast updated with the modeled ${signedPct(dMrr, 1)} MRR change
-- [ ] Changelog and help-center articles
+- [ ] Pricing page and plan comparison updated (${scenario.tiers.map((t) => t.name).join(', ')})
+- [ ] One page for sales: what changed, who it affects and answers to likely objections
+- [ ] Support reply for existing customers who ask about the change
+- [ ] Upgrade messages in the product match the new plans
+- [ ] Email to existing customers (60 days' notice)
+- [ ] Billing system: new plans added, annual discount at ${pct(scenario.assumptions.annualDiscount, 0)}
+- [ ] Revenue forecast updated after the test, not from the simulated ${signedPct(dMrr, 1)}
+- [ ] Help articles and changelog updated
 `;
 }

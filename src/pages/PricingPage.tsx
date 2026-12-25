@@ -16,7 +16,7 @@ export function PricingPage() {
     <div className="min-h-screen bg-canvas text-ink">
       <SiteHeader />
       <section className="mx-auto max-w-[1280px] px-5 pt-16 pb-10 md:px-10">
-        <h1 className="max-w-[20ch] font-display text-[clamp(42px,5.4vw,76px)] leading-[0.98] text-brand-900 [text-wrap:balance]">
+        <h1 className="max-w-[20ch] font-display text-[clamp(36px,4.9vw,68px)] leading-[1.03] tracking-[-0.035em] text-ink [text-wrap:balance]">
           Your first study is free. Plans start at $10 a month.
         </h1>
         <p className="mt-5 max-w-[58ch] text-[17px] leading-relaxed text-ink-2">
@@ -40,12 +40,12 @@ export function PricingPage() {
 
       <section className="border-y border-line bg-surface">
         <div className="mx-auto max-w-[1280px] px-5 py-16 md:px-10 md:py-20">
-          <h2 className="font-display text-[clamp(28px,3vw,40px)] leading-tight text-brand-900">Which plan is right for me?</h2>
+          <h2 className="font-display text-[clamp(28px,3vw,40px)] leading-tight text-ink">Which plan is right for me?</h2>
           <div className="mt-8 grid gap-8 md:grid-cols-3">
             {[
               ['You’re pricing one product, mostly alone.', 'Starter. Two studies at a time is enough to test a price, then a revised one.'],
               ['You’re pricing several plans or products.', 'Team. Ten studies can be live at once, with up to 5,000 answers in each.'],
-              ['You’re learning the method first.', 'Free. The sample workspace has a finished study, two scenarios and a memo to look through.'],
+              ['You’re learning the method first.', 'Free. The sample workspace has a finished study, three scenarios and a memo to look through.'],
             ].map(([q, a]) => (
               <div key={q} className="border-t border-line-strong pt-4">
                 <h3 className="text-[19px] leading-snug text-ink">{q}</h3>
@@ -58,7 +58,7 @@ export function PricingPage() {
 
       <section className="mx-auto grid max-w-[1280px] gap-12 px-5 py-16 md:px-10 md:py-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
         <div>
-          <h2 className="font-display text-[clamp(28px,3vw,40px)] leading-tight text-brand-900">Billing questions</h2>
+          <h2 className="font-display text-[clamp(28px,3vw,40px)] leading-tight text-ink">Billing questions</h2>
           <p className="mt-3 max-w-[36ch] text-[15px] leading-relaxed text-ink-2">
             Something else? Write to{' '}
             <a className="font-semibold text-brand-800 underline" href="mailto:hello@avivbraun.com?subject=Goldilocks%20billing">

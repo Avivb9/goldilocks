@@ -160,7 +160,7 @@ function Sidebar() {
                 'ml-auto h-1.5 w-1.5 shrink-0 rounded-full',
                 s.status === 'completed' ? 'bg-brand-200' : s.status === 'fielding' ? 'ring-1 ring-brand-200' : 'bg-brand-600',
               )}
-              title={s.status}
+              title={s.status === 'completed' ? 'Closed' : s.status === 'fielding' ? 'Collecting answers' : 'Draft'}
             />
           </NavLink>
         ))}
@@ -387,8 +387,8 @@ function AccountBar() {
   let text: string;
   let action: { label: string; to: string };
   if (!session) {
-    text = 'You’re exploring the sample workspace. Changes stay in this browser until you start a trial.';
-    action = { label: 'Start free trial', to: '/start?plan=team' };
+    text = 'Your work is saved in this browser only.';
+    action = { label: 'Create a free account', to: '/start?plan=free' };
   } else {
     const sum = planSummary(account, (id) => planById(id)?.name ?? id);
     if (!sum) return null;
@@ -452,7 +452,7 @@ function useGlobalShortcuts() {
       const t = e.target as HTMLElement;
       if (t.closest('input, textarea, select, [contenteditable="true"]') || e.metaKey || e.ctrlKey || e.altKey) return;
       const st = useStore.getState();
-      if (st.paletteOpen || st.introOpen) return;
+      if (st.paletteOpen || st.introOpen || document.querySelector('[role="dialog"]')) return;
       const k = e.key.toLowerCase();
       if (e.key === '?') {
         setShortcutsOpen(true);

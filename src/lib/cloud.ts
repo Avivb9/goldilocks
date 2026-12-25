@@ -149,7 +149,7 @@ export async function signIn(email: string, password: string) {
   if (error) throw new Error(friendly(error.message));
 }
 
-export async function signInWithGitHub(next = '/app', scopes = 'read:user user:email') {
+export async function signInWithGitHub(next = '/studies', scopes = 'read:user user:email') {
   const { error } = await supabase.auth.signInWithOAuth({ provider: 'github', options: { redirectTo: callback(`?next=${encodeURIComponent(next)}`), scopes } });
   if (error) throw new Error(friendly(error.message));
 }
@@ -203,6 +203,8 @@ function friendly(msg: string): string {
 interface SyncStore {
   key: string;
   store: { subscribe: (fn: () => void) => () => void; persist: { rehydrate: () => Promise<void> | void } };
+  /** Adds work made in this browser before signing in to the account's copy. */
+  merge?: (remote: string, local: string | null) => string;
 }
 const SYNC_AT = `${PRODUCT}-sync-at`;
 let syncStores: SyncStore[] = [];
@@ -247,18 +249,26 @@ function stopSync() {
   unsubs = [];
 }
 
+let leaving = false;
 async function startSync() {
   if (!syncStores.length || unsubs.length) return;
   try {
     const remote = await rpc<{ state: Record<string, string>; updatedAt: string } | null>('saas_ws_get', { p_product: PRODUCT });
     const localAt = localStorage.getItem(SYNC_AT);
     if (remote?.state && (!localAt || new Date(remote.updatedAt) > new Date(localAt))) {
+      // No sync time means this browser was used without an account. Whatever was made here comes along.
+      let added = false;
       for (const s of syncStores) {
-        if (remote.state[s.key]) localStorage.setItem(s.key, remote.state[s.key]);
+        const theirs = remote.state[s.key];
+        if (!theirs) continue;
+        const next = !localAt && s.merge ? s.merge(theirs, localStorage.getItem(s.key)) : theirs;
+        if (next !== theirs) added = true;
+        localStorage.setItem(s.key, next);
       }
       localStorage.setItem(SYNC_AT, remote.updatedAt);
-      lastSent = JSON.stringify(collect());
+      lastSent = added ? '' : JSON.stringify(collect());
       await Promise.all(syncStores.map((s) => s.store.persist.rehydrate()));
+      if (added) await push();
     } else {
       await push();
     }
@@ -271,7 +281,10 @@ async function startSync() {
       timer = window.setTimeout(() => void push(), 2500);
     }),
   );
-  window.addEventListener('pagehide', () => void flushSync());
+  if (!leaving) {
+    leaving = true;
+    window.addEventListener('pagehide', () => void flushSync());
+  }
 }
 
 // ── Billing ──

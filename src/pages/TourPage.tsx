@@ -84,11 +84,8 @@ export function TourPage() {
         <div className="grid items-center gap-10 pt-12 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
           <div>
             <motion.h1 variants={item} className="font-display text-[clamp(38px,4.8vw,64px)] leading-[1.04] tracking-[-0.03em] [text-wrap:balance]">
-              {intro.title}
-            </motion.h1>
-            <motion.p variants={item} className="mt-5 max-w-[30ch] text-[clamp(20px,2.2vw,26px)] leading-snug text-ink-2">
               {intro.tagline}
-            </motion.p>
+            </motion.h1>
             <motion.div variants={item} className="mt-8 max-w-xl border-t border-line-strong pt-4">
               <h2 className="text-[15px] font-semibold text-ink">{intro.what.heading}</h2>
               <p className="mt-2 text-[17px] leading-relaxed text-ink-2">{intro.what.body}</p>

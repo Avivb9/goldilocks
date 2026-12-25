@@ -9,7 +9,7 @@ const SECTIONS = [
     title: 'How the accepted range is worked out',
     body: [
       'The survey uses the Van Westendorp method. Each person names four prices: too cheap (they doubt the quality), cheap (a bargain), expensive (they would still consider it) and too expensive (they would walk away).',
-      'We plot the cumulative share at every price. "Too cheap" and "cheap" fall as price rises; "expensive" and "too expensive" climb. "Not cheap" and "not expensive" are their complements.',
+      'For every price we count the share of people who gave each answer. "Too cheap" and "cheap" fall as the price rises. "Expensive" and "too expensive" climb. "Not cheap" and "not expensive" are the people left over.',
       'The accepted range runs from the point where "too cheap" crosses "not cheap" to the point where "too expensive" crosses "not expensive". Fewest objections is where "too cheap" crosses "too expensive". Seen as normal is where "cheap" crosses "expensive". Research papers call these four points PMC, PME, OPP and IPP.',
       'Ignore extreme answers leaves out anyone whose prices sit far from everyone else\'s (Tukey fences on the log of each answer, 1.5× IQR). You can switch it off. Crossings are found by linear interpolation on a 240-point price grid.',
       'Goldilocks recommends a price once a study has 50 answers. That is our own floor, not a guarantee: more answers, from people who would really buy, make the range steadier.',
@@ -20,18 +20,18 @@ const SECTIONS = [
     icon: SlidersHorizontal,
     title: 'How the Packaging lab works',
     body: [
-      'The lab runs on 2,000 simulated buyers, split evenly across SMB, Mid-market and Enterprise. Each has seats needed, must-have features, a value for every nice-to-have, a value for the product and a budget. They are an example market, not your customers, and your survey answers do not change them.',
-      'A buyer can buy a tier only if their seats fit, every must-have is included and the effective price is within budget. Among eligible tiers they pick the highest positive utility (value minus price), or buy nothing.',
-      'Results are reweighted by your segment mix and scaled to monthly trials (qualified leads × trial rate). Annual billing lowers the effective price for the share of accounts that choose it.',
-      '"Money left on the table" counts customers who would still buy the same tier at a 20% higher price. "Cannibalization" counts customers who move to a cheaper tier than they chose in the baseline scenario.',
+      'The lab runs on 2,000 simulated buyers, split evenly across SMB, Mid-market and Enterprise. Each one needs a number of seats, has must-have and nice-to-have features, puts a value on the product and has a budget. They are an example market, not your customers, and your survey answers do not change them.',
+      'A buyer considers a plan only if it has enough seats, includes every must-have and fits their budget. Of the plans that qualify, they pick the one worth the most to them after paying for it, or buy nothing.',
+      'Results are weighted by the company sizes you set and scaled to your monthly trials (qualified leads × trial rate). Annual billing lowers the price for the share of accounts that choose it.',
+      '"Money left on the table" is about customers who would still buy the same plan at a 20% higher price. "Moved to a cheaper plan" counts customers who now pick a cheaper plan than in the baseline. Pricing teams call that cannibalization. New monthly revenue is what they call new MRR, and revenue per customer is ARPA.',
     ],
   },
   {
     icon: GitCompareArrows,
     title: 'Scenarios and memos',
     body: [
-      'A scenario is a saved snapshot of tiers and market assumptions. Every comparison is recomputed live against the baseline.',
-      'Memos combine a scenario with a study. The numbers are computed from those two sources. The A/B test size uses a two-proportion z-test at alpha 0.05 and 80% power.',
+      'A scenario is a saved copy of the plans and market assumptions. The baseline is the one you compare with, usually what you sell today. Set another one as the baseline and every comparison follows.',
+      'A memo combines one scenario with one study, and every number in it comes from those two. The size of the price test uses a two-proportion z-test at alpha 0.05 and 80% power.',
     ],
   },
 ];

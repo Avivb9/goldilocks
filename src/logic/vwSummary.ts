@@ -1,6 +1,6 @@
 import { money, num, pct } from './format';
 import { SEGMENT_LABEL, type Currency, type Segment } from './types';
-import { MIN_ANSWERS, type VWResult } from './vanWestendorp';
+import { hasEnough, MIN_ANSWERS, type VWResult } from './vanWestendorp';
 
 /** Plain-language read of a Van Westendorp result, built only from computed numbers. */
 export function vwSummary(params: {
@@ -13,8 +13,11 @@ export function vwSummary(params: {
   currentPrice?: number;
 }): string {
   const { r, currency: c, segment, trimmed, product, bySegment, currentPrice } = params;
-  if (r.n < MIN_ANSWERS || r.pmc === null || r.pme === null) {
-    return `There are ${num(r.n)} answers in this view. Goldilocks waits for ${MIN_ANSWERS} before it recommends a price.`;
+  if (!hasEnough(r)) {
+    return `There ${r.received === 1 ? 'is 1 answer' : `are ${num(r.received)} answers`} in this view. Goldilocks waits for ${MIN_ANSWERS} before it recommends a price.`;
+  }
+  if (r.pmc === null || r.pme === null) {
+    return 'These answers do not cross at one price, so there is no accepted range to report. Check that the prices are all in the same currency and for the same period.';
   }
   const who = segment === 'all' ? 'Buyers' : `${SEGMENT_LABEL[segment]} buyers`;
   const width = (r.pme - r.pmc) / ((r.pme + r.pmc) / 2);
@@ -43,7 +46,7 @@ export function vwSummary(params: {
     parts.push(`Today's price of ${money(currentPrice, c)} is ${where}.`);
   }
   if (segment === 'all') {
-    const segs = (Object.entries(bySegment) as [Segment, VWResult][]).filter(([, v]) => v.n >= MIN_ANSWERS && v.opp !== null);
+    const segs = (Object.entries(bySegment) as [Segment, VWResult][]).filter(([, v]) => hasEnough(v) && v.opp !== null);
     if (segs.length >= 2) {
       const lo = segs.reduce((a, b) => (a[1].opp! < b[1].opp! ? a : b));
       const hi = segs.reduce((a, b) => (a[1].opp! > b[1].opp! ? a : b));
