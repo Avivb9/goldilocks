@@ -1,7 +1,8 @@
+import { projectHref } from '../logic/project';
 import type { Study } from '../logic/types';
 import { useStore } from './useStore';
 
-/** Leaves a note under the bell when a study passes half its target or reaches it, if the person wants those. */
+/** Leaves a note under the bell when a project passes half its target or reaches it, if the person wants those. */
 export function announceProgress(study: Study, before: number, total: number) {
   const st = useStore.getState();
   const prefs = st.settings.notifications;
@@ -10,7 +11,7 @@ export function announceProgress(study: Study, before: number, total: number) {
     st.notify({
       title: `${study.name} is halfway there`,
       body: `${total} of ${study.targetResponses} answers collected.`,
-      href: `/studies/${study.id}/fielding`,
+      href: projectHref(study.id, 'ask'),
       kind: 'study',
     });
   }
@@ -18,7 +19,7 @@ export function announceProgress(study: Study, before: number, total: number) {
     st.notify({
       title: `${study.name} reached ${study.targetResponses} answers`,
       body: `${study.sample ? 'Sample survey' : 'Survey'} closed. The result is ready.`,
-      href: `/studies/${study.id}/analysis`,
+      href: projectHref(study.id, 'range'),
       kind: 'study',
     });
   }

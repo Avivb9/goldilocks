@@ -233,6 +233,15 @@ input[type='range'].gl-range::-moz-range-thumb {
     padding: 0 !important;
     max-width: none !important;
   }
+  .print-exact,
+  .print-exact * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .print-area h2,
+  .print-area li {
+    break-inside: avoid;
+  }
   .print-shell,
   .print-shell main {
     display: block !important;

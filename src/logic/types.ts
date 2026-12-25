@@ -36,6 +36,21 @@ export interface SurveyQuestions {
   tooExpensive: string;
 }
 
+/** What a person can set on a recommendation. Saved with the project. */
+export interface RecommendationInputs {
+  /** A price they chose instead of the calculated one. */
+  price?: number;
+  /** What they charge today. Empty for something new. */
+  currentPrice?: number;
+  /** People who reach the point of buying in a month. */
+  buyers?: number;
+  /** Share of them who become customers today, 0 to 1. */
+  buyRate?: number;
+  /** Their own words, shown under the price. */
+  note?: string;
+}
+
+/** One pricing project: the survey, its answers and the recommendation made from them. */
 export interface Study {
   id: string;
   slug: string;
@@ -60,6 +75,11 @@ export interface Study {
   live?: boolean;
   /** Ships with the app. Its answers are simulated and never mix with real ones. */
   sample?: boolean;
+  rec?: RecommendationInputs;
+  /** One line about the product, shown to buyers above the questions. */
+  about?: string;
+  /** The name buyers see at the top of the survey. Empty means the company in the account, or the product. */
+  brand?: string;
 }
 
 export type FeatureId =

@@ -1,18 +1,20 @@
 import clsx from 'clsx';
-import { ArrowRight, ChevronDown, ChevronLeft, ChevronRight, Download, FileUp, SlidersHorizontal } from 'lucide-react';
+import { ArrowRight, ChevronDown, ChevronLeft, ChevronRight, Download, FileUp } from 'lucide-react';
 import { useMemo, useState, type ReactNode } from 'react';
-import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { AcceptanceChart } from '../components/AcceptanceChart';
-import { ImportCsvModal, StudyTabs } from '../components/study';
+import { StageTeaser, useProject } from '../components/project';
+import { ImportCsvModal } from '../components/study';
 import { Button, IconButton, Switch } from '../components/ui';
 import { VWChart } from '../components/VWChart';
 import { downloadText, responsesToCsv } from '../logic/csv';
 import { money, num, relativeTime, slugify } from '../logic/format';
-import { SEGMENT_LABEL, SEGMENTS, type Segment } from '../logic/types';
+import { NEW_PROJECT, projectHref, rangeOf } from '../logic/project';
+import { SEGMENT_LABEL, SEGMENTS, type Segment, type Study } from '../logic/types';
 import { computeTrimmed, computeVW, filterSegment, hasEnough, MIN_ANSWERS, trimOutliers, type VWResult } from '../logic/vanWestendorp';
 import { vwSummary } from '../logic/vwSummary';
+import { seedStudies } from '../data/seed';
 import { useStore } from '../store/useStore';
-import { NotFoundPage } from './NotFoundPage';
 
 const PAGE = 10;
 const pc = (v: number) => `${Math.round(v * 100)}%`;
@@ -31,20 +33,69 @@ function Factor({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-export function AnalysisPage() {
-  const { id } = useParams();
-  const study = useStore((s) => s.studies.find((x) => x.id === id));
+/** The sample result, used to show what an empty stage will look like. */
+let example: Study | null = null;
+export const exampleStudy = () => (example ??= seedStudies()[0]);
+
+function EmptyRange({ study }: { study: Study | undefined }) {
+  const navigate = useNavigate();
+  const [importing, setImporting] = useState(false);
+  const live = study?.status === 'fielding';
+  const ex = exampleStudy();
+  return (
+    <>
+      <StageTeaser
+        title={live ? 'No answers yet' : 'Your price range goes here'}
+        body={
+          <>
+            <p>
+              This is where you see what buyers accept and where to start. The early curves show from the first answers, and at {MIN_ANSWERS} Goldilocks recommends a price.
+            </p>
+          </>
+        }
+        action={
+          <div className="flex flex-wrap gap-3">
+            <Button variant="primary" size="lg" onClick={() => navigate(study ? projectHref(study.id, 'ask') : NEW_PROJECT)}>
+              {live ? 'Send the survey' : 'Finish the survey'}
+            </Button>
+            {study && (
+              <Button size="lg" icon={<FileUp size={16} />} onClick={() => setImporting(true)}>
+                Import answers (CSV)
+              </Button>
+            )}
+          </div>
+        }
+        exampleTo={projectHref(ex.id, 'range')}
+      >
+        <p className="mb-4 font-display text-[24px] leading-tight">
+          Buyers accept {money(rangeOf(ex).pmc, ex.currency)} to {money(rangeOf(ex).pme, ex.currency)} a month. Start at {money(rangeOf(ex).opp, ex.currency)}.
+        </p>
+        <AcceptanceChart r={rangeOf(ex)} currency={ex.currency} height={260} />
+      </StageTeaser>
+      {study && <ImportCsvModal study={study} open={importing} onClose={() => setImporting(false)} />}
+    </>
+  );
+}
+
+export function RangePage() {
+  const study = useProject();
+  if (!study || study.responses.length === 0) return <EmptyRange study={study} />;
+  return <Range key={study.id} study={study} />;
+}
+
+function Range({ study }: { study: Study }) {
   const labTiers = useStore((s) => s.lab.tiers);
   const trimDefault = useStore((s) => s.settings.defaults.trimOutliers);
   const toast = useStore((s) => s.toast);
   const navigate = useNavigate();
+  const [params] = useSearchParams();
   const [segment, setSegment] = useState<Segment | 'all'>('all');
   const [trim, setTrim] = useState(trimDefault);
   const [page, setPage] = useState(0);
   const [importOpen, setImportOpen] = useState(false);
-  const [method, setMethod] = useState(false);
+  const [method, setMethod] = useState(params.has('method'));
 
-  const responses = study?.responses ?? [];
+  const { responses } = study;
   const analysis = useMemo(() => {
     const seg = filterSegment(responses, segment);
     const { kept, removed } = trimOutliers(seg);
@@ -57,9 +108,6 @@ export function AnalysisPage() {
     const withAll = removed.length ? computeVW(seg) : without;
     return { r: trim ? without : withAll, other: trim ? withAll : without, removed, bySegment };
   }, [responses, segment, trim]);
-
-  if (!study) return <NotFoundPage what="study" />;
-  if (study.status === 'draft') return <Navigate to={`/studies/new?draft=${study.id}`} replace />;
 
   const { r, other, removed, bySegment } = analysis;
   const c = study.currency;
@@ -93,25 +141,7 @@ export function AnalysisPage() {
 
   return (
     <div>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-[14px] text-muted">
-          <Link to="/studies" className="underline-offset-4 hover:text-ink hover:underline">
-            Studies
-          </Link>
-          <span aria-hidden> / </span>
-          <span className="font-semibold text-ink">{study.name}</span>
-        </p>
-        <div className="flex flex-wrap gap-2">
-          <Button size="sm" icon={<FileUp size={14} />} onClick={() => setImportOpen(true)}>
-            Import CSV
-          </Button>
-          <Button size="sm" icon={<Download size={14} />} onClick={exportCsv} disabled={!cut.length}>
-            Export CSV
-          </Button>
-        </div>
-      </div>
-
-      <section className="mt-7 mb-8" aria-live="polite">
+      <section className="mb-9" aria-live="polite">
         {ok ? (
           <>
             <h1 className="max-w-[24ch] font-display text-[clamp(30px,3.6vw,48px)] leading-[1.1] tracking-[-0.03em]">
@@ -128,37 +158,28 @@ export function AnalysisPage() {
             <p className="mt-3 max-w-[60ch] text-[16px] leading-relaxed text-muted">
               {hasEnough(r)
                 ? `There are ${num(r.received)} answers, but they do not form a clear range. Check that the prices were entered in the right order.`
-                : `${segment === 'all' ? 'This study has' : `${SEGMENT_LABEL[segment]} has`} ${num(r.received)} ${answersWord}. Goldilocks waits for ${MIN_ANSWERS} before it recommends a price, because a handful of people can move the result a lot.`}
+                : `${segment === 'all' ? 'You have' : `${SEGMENT_LABEL[segment]} has`} ${num(r.received)} ${answersWord}. Goldilocks waits for ${MIN_ANSWERS} before it recommends a price, because a handful of people can move the result a lot.`}
             </p>
           </>
         )}
         <div className="mt-6 flex flex-wrap items-center gap-3">
-          {study.sample ? (
+          {ok ? (
             <>
-              <Button variant="primary" size="lg" iconRight={<ArrowRight size={16} />} onClick={() => navigate('/studies/new')}>
-                Create my price survey
+              <Button variant="primary" size="lg" iconRight={<ArrowRight size={16} />} onClick={() => navigate(projectHref(study.id, 'recommendation'))}>
+                See the recommendation
               </Button>
-              {!ok && segment !== 'all' && (
-                <Button size="lg" onClick={() => pick('all')}>
-                  Show all buyers
-                </Button>
-              )}
-              {ok && (
-                <Button size="lg" icon={<SlidersHorizontal size={16} />} onClick={() => navigate(`/lab?prefill=${study.id}`)}>
-                  Try these prices in the lab
+              {study.sample && (
+                <Button size="lg" onClick={() => navigate(NEW_PROJECT)}>
+                  Start my own project
                 </Button>
               )}
             </>
-          ) : ok ? (
-            <Button variant="primary" size="lg" icon={<SlidersHorizontal size={16} />} onClick={() => navigate(`/lab?prefill=${study.id}`)}>
-              Try these prices in the lab
-            </Button>
           ) : segment !== 'all' ? (
             <Button variant="primary" size="lg" onClick={() => pick('all')}>
               Show all buyers
             </Button>
           ) : study.status === 'fielding' ? (
-            <Button variant="primary" size="lg" onClick={() => navigate(`/studies/${study.id}/fielding`)}>
+            <Button variant="primary" size="lg" onClick={() => navigate(projectHref(study.id, 'ask'))}>
               Get more answers
             </Button>
           ) : (
@@ -168,8 +189,6 @@ export function AnalysisPage() {
           )}
         </div>
       </section>
-
-      <StudyTabs study={study} />
 
       <div role="group" aria-label="Show answers from" className="mb-4 flex flex-wrap gap-2">
         {(['all', ...SEGMENTS] as const).map((s) => (
@@ -239,10 +258,22 @@ export function AnalysisPage() {
                   : `${num(removed.length)} ${removed.length === 1 ? 'answer sits' : 'answers sit'} far from everyone else’s. Without ${removed.length === 1 ? 'it' : 'them'}, the range is ${range(other)} and the start price ${money(other.opp, c)}.`}
             </Factor>
             <Factor title="Asking is not selling">
-              People told you what they think of a price. They have not paid it. Test {money(r.opp, c)} with real buyers before you roll it out. The memo includes a test plan.
+              People told you what they think of a price. They have not paid it. Test {money(r.opp, c)} with real buyers before you roll it out.{' '}
+              <Link to={projectHref(study.id, 'recommendation')} className="font-semibold text-pine underline underline-offset-4">
+                See the test plan
+              </Link>
             </Factor>
           </ul>
         </section>
+      )}
+
+      {ok && (
+        <p className="mt-6 text-[15px] leading-relaxed text-ink-2">
+          <span className="font-semibold text-ink">Changing plans too?</span> Compare what each plan costs and includes before you decide.{' '}
+          <Link to={projectHref(study.id, 'packages')} className="font-semibold text-pine underline underline-offset-4">
+            Try your plans
+          </Link>
+        </p>
       )}
 
       {responses.length > 0 && (
@@ -358,7 +389,10 @@ export function AnalysisPage() {
                       {trim && removed.length ? '. The ones we ignored are marked.' : '.'}
                     </p>
                   </div>
-                  <div className="flex items-center gap-1 text-[13.5px] text-muted tabular">
+                  <div className="flex flex-wrap items-center gap-1 text-[13.5px] text-muted tabular">
+                    <Button size="sm" className="mr-2" icon={<Download size={14} />} onClick={exportCsv} disabled={!cut.length}>
+                      Export CSV
+                    </Button>
                     Page {page + 1} of {pages}
                     <IconButton label="Previous page" disabled={page === 0} onClick={() => setPage((p) => Math.max(0, p - 1))}>
                       <ChevronLeft size={16} />

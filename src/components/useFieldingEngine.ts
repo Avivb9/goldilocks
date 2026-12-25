@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { nextRespondent } from '../logic/panel';
+import { projectHref } from '../logic/project';
 import { canSimulate } from '../logic/sample';
 import { announceProgress } from '../store/progress';
 import { useStore } from '../store/useStore';
@@ -31,7 +32,7 @@ export function useFieldingEngine() {
           st.completeStudy(s.id);
           st.toast(`${s.name} reached ${total} answers`, 'success', {
             label: 'See the result',
-            href: `/studies/${s.id}/analysis`,
+            href: projectHref(s.id, 'range'),
           });
         }
       }

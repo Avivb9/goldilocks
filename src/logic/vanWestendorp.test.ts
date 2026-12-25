@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { computeVW, trimOutliers } from './vanWestendorp';
 import { parseResponsesCsv } from './csv';
 import { simulate, priceSweep } from './choiceModel';
-import { sampleSizePerArm } from './memo';
+import { sampleSizePerArm } from './recommendation';
 import type { Tier, VWResponse } from './types';
 
 /**

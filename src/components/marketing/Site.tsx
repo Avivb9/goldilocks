@@ -31,7 +31,7 @@ export function PrimaryLink({ to, children, size = 'md', className }: { to: stri
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
   const signedIn = useCloud((s) => !!s.session);
-  const account = { to: signedIn ? '/studies' : '/signin', label: signedIn ? 'Open your studies' : 'Sign in' };
+  const account = { to: signedIn ? '/projects' : '/signin', label: signedIn ? 'Open your projects' : 'Sign in' };
   return (
     <header className="relative z-20 border-b border-line bg-canvas text-ink">
       <div className="mx-auto flex h-[72px] max-w-[1280px] items-center gap-8 px-5 md:px-10">
@@ -49,7 +49,7 @@ export function SiteHeader() {
           <Link to={account.to} className="text-[15px] font-semibold text-ink hover:text-pine">
             {account.label}
           </Link>
-          <Link to="/start?plan=team" className="press inline-flex h-10 items-center rounded-[10px] border border-line-strong bg-surface px-4 text-[14.5px] font-semibold text-ink hover:border-ink">
+          <Link to="/start?plan=free" className="press inline-flex h-10 items-center rounded-[10px] border border-line-strong bg-surface px-4 text-[14.5px] font-semibold text-ink hover:border-ink">
             Start free
           </Link>
         </div>
@@ -64,8 +64,8 @@ export function SiteHeader() {
               {l.label}
             </Link>
           ))}
-          <PrimaryLink to="/start?plan=team" className="mt-4 w-full">
-            Start free trial <ArrowRight size={15} />
+          <PrimaryLink to="/start?plan=free" className="mt-4 w-full">
+            Start free <ArrowRight size={15} />
           </PrimaryLink>
         </div>
       )}
@@ -90,7 +90,7 @@ export function SiteFooter() {
             <li><Link className="hover:text-white" to="/#method">How it works</Link></li>
             <li><Link className="hover:text-white" to="/pricing">Pricing</Link></li>
             <li><Link className="hover:text-white" to="/help">Help and method</Link></li>
-            <li><Link className="hover:text-white" to="/studies">Open the sample workspace</Link></li>
+            <li><Link className="hover:text-white" to="/example">See the example</Link></li>
           </ul>
         </div>
         <div>
@@ -110,7 +110,7 @@ export function SiteFooter() {
             <span>© {new Date().getFullYear()} Goldilocks</span>
             <Link className="hover:text-white" to="/about">Made by Aviv Braun</Link>
           </span>
-          <span>Every number in the sample workspace is simulated.</span>
+          <span>Every number in the example is simulated.</span>
         </div>
       </div>
     </footer>

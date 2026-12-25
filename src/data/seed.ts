@@ -1,5 +1,5 @@
 import { generatePanel } from '../logic/panel';
-import { generateMemo } from '../logic/memo';
+import { recommend, recommendationToMarkdown } from '../logic/recommendation';
 import type { Assumptions, BillingPeriod, Memo, Scenario, Study, SurveyQuestions, Tier } from '../logic/types';
 
 const HOUR = 3600_000;
@@ -167,17 +167,17 @@ export function seedScenarios(now = Date.now()): Scenario[] {
   return [baseline, s2, s3];
 }
 
-export function seedMemos(studies: Study[], scenarios: Scenario[], now = Date.now()): Memo[] {
-  const scenario = scenarios[1];
+export function seedMemos(studies: Study[], now = Date.now()): Memo[] {
   const study = studies[0];
   const date = new Date(now - 2 * DAY);
+  const r = recommend(study)!;
   return [
     {
       id: SAMPLE_MEMO_ID,
-      title: `${scenario.name}: pricing recommendation`,
-      scenarioId: scenario.id,
+      title: r.title,
+      scenarioId: '',
       studyId: study.id,
-      content: generateMemo({ scenario, baseline: scenarios[0], study, date }),
+      content: recommendationToMarkdown(r, undefined, date),
       createdAt: date.toISOString(),
       updatedAt: date.toISOString(),
       author: SAMPLE_OWNER,
@@ -196,25 +196,4 @@ export interface AppNotification {
   kind: 'study' | 'memo';
 }
 
-export function seedNotifications(now = Date.now()): AppNotification[] {
-  return [
-    {
-      id: 'n1',
-      title: 'Sample: Enterprise add-ons reached 100 answers',
-      body: 'Simulated answers. An early result is ready to look at.',
-      at: new Date(now - 2 * HOUR).toISOString(),
-      read: false,
-      href: '/studies/ent-addons/fielding',
-      kind: 'study',
-    },
-    {
-      id: 'n4',
-      title: 'Sample: Pro plan pricing, Q3 is ready',
-      body: '212 simulated answers. See what a finished result looks like.',
-      at: new Date(now - 9 * DAY).toISOString(),
-      read: true,
-      href: '/studies/pro-q3/analysis',
-      kind: 'study',
-    },
-  ];
-}
+

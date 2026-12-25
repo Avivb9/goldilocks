@@ -79,7 +79,7 @@ function ProfileTab() {
   };
   return (
     <Card className="p-6">
-      <CardHeader title="Profile" subtitle="How you appear on studies, scenarios and memos." />
+      <CardHeader title="Profile" subtitle="The name that signs your recommendations." />
       <div className="mb-6 flex items-center gap-4">
         <Avatar name={form.name || 'A'} size={56} />
       </div>
@@ -113,19 +113,19 @@ function WorkspaceTab() {
   return (
     <>
       <Card className="p-6">
-        <CardHeader title="Sample data" subtitle="Puts the sample studies, scenarios and memo back. Your own work and settings stay." />
-        <Button onClick={() => setResetOpen(true)}>Restore sample data</Button>
+        <CardHeader title="Example" subtitle="Puts the example back as it was. Your own projects and settings stay." />
+        <Button onClick={() => setResetOpen(true)}>Restore the example</Button>
       </Card>
       <ConfirmModal
         open={resetOpen}
         onClose={() => setResetOpen(false)}
         danger={false}
-        title="Restore the sample data?"
-        description="Any changes you made to the samples are undone. Your own work and settings stay."
+        title="Restore the example?"
+        description="Any changes you made to the example are undone. Your own projects and settings stay."
         confirmLabel="Restore"
         onConfirm={() => {
           resetSampleData();
-          toast('Sample data restored');
+          toast('Example restored');
         }}
       />
     </>
@@ -140,7 +140,7 @@ function DefaultsTab() {
   const bad = !(form.targetResponses >= 50 && form.targetResponses <= 5000);
   return (
     <Card className="p-6">
-      <CardHeader title="Defaults" subtitle="Applied to new studies and analyses." />
+      <CardHeader title="Defaults" subtitle="Used for every new project." />
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <Label htmlFor="dcur">Currency</Label>
@@ -192,8 +192,8 @@ function NotificationsTab() {
   const update = useStore((s) => s.updateSettings);
   const toast = useStore((s) => s.toast);
   const rows: [keyof Settings['notifications'], string, string][] = [
-    ['milestones', 'Survey progress', 'When a study reaches 50% of its target'],
-    ['completed', 'Study completed', 'When a study reaches its target and analysis is ready'],
+    ['milestones', 'Survey progress', 'When a survey reaches half of its target'],
+    ['completed', 'Survey finished', 'When a survey reaches its target'],
   ];
   const set = (k: keyof Settings['notifications'], v: boolean) => {
     update('notifications', { [k]: v });
@@ -236,7 +236,7 @@ function BillingTab() {
   if (!session || !account) {
     return (
       <Card className="p-6">
-        <CardHeader title="Plan and billing" subtitle="You’re exploring the sample workspace without an account." />
+        <CardHeader title="Plan and billing" subtitle="You are working without an account. Your projects are saved in this browser only." />
         <p className="max-w-[60ch] text-[14px] leading-relaxed text-ink-2">
           Start a {TRIAL_DAYS}-day trial to save your work to an account and send real surveys. No card needed for the trial.
         </p>
@@ -255,7 +255,7 @@ function BillingTab() {
   const limits = LIMITS[effective.id] ?? LIMITS.free;
   const summary = planSummary(account, (id) => planById(id)?.name ?? id);
   const subscribed = account.hasBilling && ['active', 'past_due', 'trialing'].includes(account.status);
-  // Limits apply to live survey links and to each study on its own. Sample studies never count.
+  // Limits apply to live survey links and to each project on its own. Samples never count.
   const own = studies.filter((x) => !x.sample);
   const liveStudies = own.filter((x) => x.live && x.status === 'fielding').length;
   const largest = own.reduce((n, x) => Math.max(n, x.responses.length), 0);
@@ -309,8 +309,8 @@ function BillingTab() {
         <div className="mt-6 grid gap-5 border-t border-line pt-5 sm:grid-cols-2">
           {(
             [
-              ['Live studies', liveStudies, limits.studies],
-              ['Answers in your largest study', largest, limits.answers],
+              ['Live surveys', liveStudies, limits.studies],
+              ['Answers in your largest project', largest, limits.answers],
             ] as const
           ).map(([label, used, cap]) => (
             <div key={label}>
@@ -324,7 +324,7 @@ function BillingTab() {
             </div>
           ))}
         </div>
-        <p className="mt-3 text-[12px] text-faint">The answer limit applies to each study. Sample studies never count.</p>
+        <p className="mt-3 text-[12px] text-faint">The answer limit applies to each project. The example never counts.</p>
         {account.hasBilling && (
           <p className="mt-4 border-t border-line pt-4 text-[13px] text-muted">Card, invoices, plan changes and cancellation are all in the billing portal, run by Stripe.</p>
         )}

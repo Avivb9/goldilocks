@@ -9,11 +9,11 @@ export function NotFoundPage({ what }: { what?: string }) {
       <EmptyState
         as="h1"
         icon={<Compass size={20} />}
-        title={what ? `We couldn't find that ${what}` : "This page doesn't exist"}
-        body={what ? `It may have been deleted or the link is out of date.` : 'Check the address, or head back to your studies.'}
+        title={what ? `We couldn’t find that ${what}` : 'This page doesn’t exist'}
+        body={what ? `It may have been deleted or the link is out of date.` : 'Check the address, or go back to your projects.'}
         action={
-          <Button variant="primary" onClick={() => navigate('/studies')}>
-            Back to Studies
+          <Button variant="primary" onClick={() => navigate('/projects')}>
+            Go to my projects
           </Button>
         }
       />

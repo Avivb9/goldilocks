@@ -1,0 +1,139 @@
+import { ChevronDown } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
+import { num, shortDate } from '../logic/format';
+import type { Fact, FactKind, Line, Recommendation } from '../logic/recommendation';
+import type { Currency } from '../logic/types';
+import { FactLine, FactTable } from './facts';
+import { RangeStrip } from './RangeStrip';
+
+/** Everything the page shows. The same shape is drawn in the app and on a shared link. */
+export interface RecommendationView {
+  r: Pick<Recommendation, 'title' | 'price' | 'range' | 'sample' | 'summary' | 'why' | 'risks' | 'test' | 'limits' | 'facts' | 'segments' | 'answers'>;
+  currency: Currency;
+  today: number | null;
+  note: string;
+  from: string;
+  date: string;
+  collecting?: string;
+}
+
+/** Adds something under a line, such as comments. The id is stable for one version of the page. */
+export type LineExtras = (id: string, text: Line) => ReactNode;
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="grid gap-x-8 gap-y-3 border-t border-line-strong py-7 md:grid-cols-[168px_minmax(0,1fr)] print:grid-cols-[34mm_minmax(0,1fr)] print:py-3.5">
+      <h2 className="font-display text-[19px] leading-snug print:text-[13px]">{title}</h2>
+      <div className="min-w-0 text-[16px] leading-[1.65] text-ink-2 print:text-[12px] print:leading-[1.5]">{children}</div>
+    </section>
+  );
+}
+
+function Lines({ id, lines, extras }: { id: string; lines: Line[]; extras?: LineExtras }) {
+  return (
+    <ul className="space-y-3 print:space-y-1.5">
+      {lines.map((l, i) => (
+        <li key={i} className="max-w-[64ch] print:max-w-none">
+          <FactLine line={l} />
+          {extras?.(`${id}.${i}`, l)}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+const count = (facts: Fact[], kind: FactKind) => facts.filter((f) => f.kind === kind).length;
+
+/** One page: the price, the reason, the risk, how to test it, and where every number came from. */
+export function RecommendationDoc({ view, extras }: { view: RecommendationView; extras?: LineExtras }) {
+  const { r, currency, today, note, from, date, collecting } = view;
+  const [sources, setSources] = useState(false);
+  const kinds = [
+    [count(r.facts, 'measured'), 'measured'],
+    [count(r.facts, 'estimated'), 'estimated'],
+    [count(r.facts, 'entered'), 'typed in'],
+    [count(r.facts, 'assumed'), 'assumed'],
+  ].filter(([n]) => (n as number) > 0) as [number, string][];
+
+  return (
+    <article className="print-area rounded-[10px] border border-line bg-surface px-5 pt-7 pb-4 sm:px-8 md:px-12 md:pt-11">
+      <p className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 text-[14px] text-muted print:text-[11px]">
+        <span>
+          Pricing recommendation{from && `, ${from}`}
+        </span>
+        <span>
+          {shortDate(date)}
+          {r.sample && <span className="font-semibold text-ink"> · Sample data, simulated answers</span>}
+        </span>
+      </p>
+      <h1 className="mt-4 max-w-[17ch] font-display text-[clamp(36px,4.9vw,64px)] leading-[1.02] tracking-[-0.035em] text-balance print:mt-2 print:max-w-none print:text-[32px]">{r.title}</h1>
+      <p className="mt-4 max-w-[52ch] text-[clamp(17px,1.4vw,20px)] leading-relaxed text-ink-2 print:mt-2 print:text-[13px]">
+        <FactLine line={r.summary} />
+        {collecting && ` ${collecting}`}
+      </p>
+      {extras?.('summary', r.summary)}
+      {note.trim() && <p className="mt-5 max-w-[60ch] border-t border-line pt-5 text-[16px] leading-relaxed whitespace-pre-line text-ink print:mt-2 print:pt-2 print:text-[12px]">{note.trim()}</p>}
+
+      <RangeStrip
+        className="mt-9 mb-10 print:mt-4 print:mb-4"
+        currency={currency}
+        price={r.price}
+        today={today}
+        rows={[{ label: 'All buyers', low: r.range[0], high: r.range[1], best: r.price }, ...r.segments]}
+      />
+
+      <Section title="Why this price">
+        <Lines id="why" lines={r.why} extras={extras} />
+      </Section>
+      <Section title="What could go wrong">
+        <Lines id="risk" lines={r.risks} extras={extras} />
+      </Section>
+      <Section title="How to test it">
+        <p className="max-w-[64ch] print:max-w-none">
+          <FactLine line={r.test.intro} />
+        </p>
+        {extras?.('test.intro', r.test.intro)}
+        <ol className="mt-4 space-y-3 print:mt-2 print:space-y-1.5">
+          {r.test.steps.map((l, i) => (
+            <li key={i} className="grid max-w-[64ch] grid-cols-[28px_minmax(0,1fr)] print:max-w-none print:grid-cols-[18px_minmax(0,1fr)]">
+              <span aria-hidden className="font-semibold text-ink tabular">
+                {i + 1}
+              </span>
+              <div>
+                <FactLine line={l} />
+                {extras?.(`test.${i}`, l)}
+              </div>
+            </li>
+          ))}
+        </ol>
+      </Section>
+      <Section title="What this can’t tell you">
+        <Lines id="limit" lines={r.limits} extras={extras} />
+      </Section>
+
+      <div className="border-t border-line-strong py-4 print:py-2">
+        <button
+          type="button"
+          aria-expanded={sources}
+          aria-controls="fact-table"
+          onClick={() => setSources((v) => !v)}
+          className="flex min-h-11 w-full items-center justify-between gap-4 text-left text-[15px] font-semibold no-print"
+        >
+          <span>
+            Where every number comes from
+            <span className="mt-0.5 block text-[14px] font-normal text-muted">{kinds.map(([n, k]) => `${num(n)} ${k}`).join(', ')}</span>
+          </span>
+          <ChevronDown size={18} aria-hidden className={`shrink-0 transition-transform duration-200 ${sources ? 'rotate-180' : ''}`} />
+        </button>
+        <p className="hidden text-[11px] text-muted print:block">
+          Numbers on this page: {kinds.map(([n, k]) => `${num(n)} ${k}`).join(', ')}. Made with Goldilocks from the project’s own survey answers.
+        </p>
+        {sources && (
+          <div id="fact-table" className="mt-4 pb-3">
+            <FactTable facts={r.facts} />
+          </div>
+        )}
+      </div>
+    </article>
+  );
+}

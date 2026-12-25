@@ -4,7 +4,6 @@ import {
   DEFAULT_ASSUMPTIONS,
   DEFAULT_TIERS,
   seedMemos,
-  seedNotifications,
   seedScenarios,
   seedStudies,
   type AppNotification,
@@ -18,6 +17,7 @@ import type {
   Currency,
   FeatureId,
   Memo,
+  RecommendationInputs,
   Scenario,
   Study,
   Tier,
@@ -65,6 +65,8 @@ interface State {
   // studies
   addStudy: (s: Study) => void;
   updateStudy: (id: string, patch: Partial<Study>) => void;
+  /** Changes what the recommendation is worked out with. A value of undefined clears it. */
+  updateRecommendation: (id: string, patch: RecommendationInputs) => void;
   deleteStudy: (id: string) => void;
   duplicateStudy: (id: string) => string | null;
   /** Returns false, and changes nothing, when simulated and real answers would mix. */
@@ -147,8 +149,8 @@ function initialData() {
   return {
     studies,
     scenarios,
-    memos: seedMemos(studies, scenarios, now),
-    notifications: seedNotifications(now),
+    memos: seedMemos(studies, now),
+    notifications: [] as AppNotification[],
     lab: {
       tiers: cloneTiers(DEFAULT_TIERS),
       assumptions: { ...DEFAULT_ASSUMPTIONS, mix: { ...DEFAULT_ASSUMPTIONS.mix } },
@@ -180,6 +182,10 @@ export const useStore = create<State>()(
         set((st) => ({
           studies: st.studies.map((s) => (s.id === id ? { ...s, ...patch, updatedAt: new Date().toISOString() } : s)),
         })),
+      updateRecommendation: (id, patch) =>
+        set((st) => ({
+          studies: st.studies.map((s) => (s.id === id ? { ...s, rec: { ...s.rec, ...patch }, updatedAt: new Date().toISOString() } : s)),
+        })),
       deleteStudy: (id) => set((st) => ({ studies: st.studies.filter((s) => s.id !== id) })),
       duplicateStudy: (id) => {
         const src = get().studies.find((s) => s.id === id);
@@ -200,6 +206,8 @@ export const useStore = create<State>()(
           owner: get().settings.profile.name,
           sample: false,
           live: false,
+          // What you charge and sell stays true. The price and the note belonged to the old answers.
+          rec: src.rec ? { ...src.rec, price: undefined, note: undefined } : undefined,
         };
         set((st) => ({ studies: [copy, ...st.studies] }));
         return nid;
@@ -361,7 +369,6 @@ export const useStore = create<State>()(
             studies: [...ownStudies, ...own(fresh.studies, ownStudies)],
             scenarios: [...fresh.scenarios.map((s) => (ownBaseline ? { ...s, isBaseline: false } : s)), ...ownScenarios],
             memos: [...own(st.memos, fresh.memos), ...fresh.memos],
-            notifications: [...own(st.notifications, fresh.notifications), ...fresh.notifications],
           };
         }),
 

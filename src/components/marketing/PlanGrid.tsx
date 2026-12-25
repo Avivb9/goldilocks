@@ -97,10 +97,10 @@ export function PlanGrid({ billing }: { billing: Billing }) {
                 <BuyButton plan={p.id} billing={billing} featured={p.featured} label={p.name} />
               ) : hasAccount && p.id === 'free' ? (
                 <Link
-                  to="/studies"
+                  to="/projects"
                   className="press flex h-11 items-center justify-center rounded-[10px] border border-line-strong bg-surface text-[14.5px] font-semibold text-ink hover:border-ink"
                 >
-                  Open your studies
+                  Open your projects
                 </Link>
               ) : p.featured ? (
                 <PrimaryLink to={to} className="w-full">

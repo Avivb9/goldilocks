@@ -1,26 +1,14 @@
 import clsx from 'clsx';
-import {
-  Bell,
-  BookOpen,
-  Check,
-  ChevronsUpDown,
-  CircleHelp,
-  FileText,
-  FlaskConical,
-  GitCompareArrows,
-  Keyboard,
-  LogOut,
-  Search,
-  Settings,
-  SlidersHorizontal,
-  User,
-} from 'lucide-react';
-import { useEffect, useState } from 'react';
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Bell, BookOpen, Check, ChevronsUpDown, CircleHelp, FolderKanban, Keyboard, LogOut, Search, Settings, User, X } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { planById } from '../data/pricing';
 import { planSummary, signOut as cloudSignOut, useCloud } from '../lib/cloud';
 import { num, relativeTime } from '../logic/format';
-import { GUIDE, useOnboarding } from '../store/onboarding';
+import { hasRange, NEW_PROJECT, projectHref, projectStatus, STAGES } from '../logic/project';
+import type { Study } from '../logic/types';
+import { MIN_ANSWERS } from '../logic/vanWestendorp';
+import { useOnboarding } from '../store/onboarding';
 import { useStore } from '../store/useStore';
 import { CommandPalette } from './CommandPalette';
 import { Logo, LogoMark } from './Logo';
@@ -30,181 +18,150 @@ import { useFieldingEngine } from './useFieldingEngine';
 import { useLiveResponses } from '../lib/surveys';
 
 const NAV = [
-  { to: '/studies', label: 'Studies', icon: FlaskConical, end: true, match: (p: string) => p.startsWith('/studies') },
-  { to: '/lab', label: 'Packaging lab', short: 'Packaging', icon: SlidersHorizontal, match: (p: string) => p.startsWith('/lab') },
-  { to: '/scenarios', label: 'Scenarios', icon: GitCompareArrows, match: (p: string) => p.startsWith('/scenarios') },
-  { to: '/memos', label: 'Memos', icon: FileText, match: (p: string) => p.startsWith('/memos') },
-  { to: '/settings/profile', label: 'Settings', icon: Settings, match: (p: string) => p.startsWith('/settings') },
-];
+  { to: '/projects', label: 'Projects', icon: FolderKanban },
+  { to: '/example', label: 'Example', icon: BookOpen },
+  { to: '/settings/profile', label: 'Settings', icon: Settings },
+  { to: '/help', label: 'Help', icon: CircleHelp },
+] as const;
 
-/** Marks guide steps done as the user reaches each part of the workflow. */
-function useGuideProgress() {
+/** Which menu item the open page belongs to. Sample projects live under the example. */
+function useSection() {
   const { pathname } = useLocation();
-  const complete = useOnboarding((s) => s.complete);
-  const studyName = useStore((s) => s.studies.find((x) => x.id === pathname.split('/')[2])?.name);
-  useEffect(() => {
-    const section = NAV.find((n) => n.match(pathname))?.label ?? (pathname.startsWith('/help') ? 'Help' : 'Page not found');
-    document.title = `${pathname === '/studies/new' ? 'New study' : (studyName ?? section)} | Goldilocks`;
-  }, [pathname, studyName]);
-  useEffect(() => {
-    if (/^\/studies\/[^/]+\/analysis/.test(pathname)) complete('estimate');
-    if (pathname.startsWith('/scenarios')) complete('scenario');
-    if (/^\/memos\/[^/]+/.test(pathname)) complete('memo');
-  }, [pathname, complete]);
+  const [, area, id] = pathname.split('/');
+  const study = useStore((s) => (area === 'projects' ? s.studies.find((x) => x.id === id) : undefined));
+  const section = area === 'example' || study?.sample ? 'Example' : area === 'projects' || area === 'texts' ? 'Projects' : area === 'settings' ? 'Settings' : area === 'help' ? 'Help' : null;
+  return { section, study, pathname };
 }
 
-function GuideCard() {
-  const done = useOnboarding((s) => s.done);
+function usePageTitle() {
+  const { section, study, pathname } = useSection();
+  const stage = STAGES.find((s) => s.id === pathname.split('/')[3])?.label;
+  const title = study ? `${study.name}${stage ? `, ${stage}` : ''}` : pathname.startsWith('/projects/new') ? 'New project' : (section ?? 'Page not found');
+  useEffect(() => {
+    document.title = `${title} | Goldilocks`;
+  }, [title]);
+}
+
+const byNewest = (a: Study, b: Study) => b.updatedAt.localeCompare(a.updatedAt);
+
+/** The way to a first recommendation, read from the person's own latest project. */
+function FirstProject() {
+  const studies = useStore((s) => s.studies);
+  const opened = useOnboarding((s) => s.done.includes('memo'));
+  const complete = useOnboarding((s) => s.complete);
   const hidden = useOnboarding((s) => s.guideHidden);
   const setHidden = useOnboarding((s) => s.setGuideHidden);
-  const next = GUIDE.find((g) => !done.includes(g.id));
-  if (hidden) return null;
-  const count = GUIDE.filter((g) => done.includes(g.id)).length;
+  const { study: current, pathname } = useSection();
+  const study = useMemo(() => studies.filter((s) => !s.sample).sort(byNewest)[0], [studies]);
+  const ready = !!study && hasRange(study);
+  const reading = !!current && !current.sample && pathname.endsWith('/recommendation') && hasRange(current);
+  useEffect(() => {
+    if (reading) complete('memo');
+  }, [reading, complete]);
+  if (hidden || (ready && opened)) return null;
+  const n = study?.responses.length ?? 0;
+  const steps = [
+    { title: 'Create a survey or import answers', done: !!study && study.status !== 'draft', to: study ? projectHref(study.id, 'ask') : NEW_PROJECT },
+    { title: n > 0 && n < MIN_ANSWERS ? `Get ${MIN_ANSWERS} answers, ${num(n)} so far` : `Get ${MIN_ANSWERS} answers`, done: n >= MIN_ANSWERS, to: study ? projectHref(study.id, 'ask') : NEW_PROJECT },
+    { title: 'Read your range', done: ready, to: study ? projectHref(study.id, 'range') : NEW_PROJECT },
+    { title: 'Share the recommendation', done: false, to: study ? projectHref(study.id, 'recommendation') : NEW_PROJECT },
+  ];
+  const next = steps.findIndex((s) => !s.done);
   return (
-    <div className="rounded-[10px] border border-white/10 bg-white/[0.04] p-3">
-      <div className="flex items-baseline justify-between">
-        <span className="text-[14px] text-white">{next ? 'Getting started' : 'You know the method'}</span>
-        <span className="text-[11.5px] text-brand-200 tabular">
-          {count} of {GUIDE.length}
-        </span>
-      </div>
-      <ol className="mt-2.5 space-y-1">
-        {GUIDE.map((g, i) => {
-          const isDone = done.includes(g.id);
-          const isNext = next?.id === g.id;
-          return (
-            <li key={g.id}>
-              <NavLink
-                to={g.href}
-                className={clsx(
-                  'flex items-center gap-2 rounded-[10px] px-1.5 py-1 text-[12.5px] transition-colors',
-                  isNext ? 'bg-white/10 text-white' : 'text-brand-200 hover:text-white',
-                )}
-              >
-                <span
-                  className={clsx(
-                    'flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[9.5px] font-bold',
-                    isDone ? 'bg-brand-200 text-brand-950' : isNext ? 'ring-1 ring-white text-white' : 'ring-1 ring-white/25 text-brand-200',
-                  )}
-                >
-                  {isDone ? <Check size={10} strokeWidth={3} /> : i + 1}
-                </span>
-                <span className={clsx(isDone && 'line-through decoration-white/30')}>{g.title}</span>
-              </NavLink>
-            </li>
-          );
-        })}
-      </ol>
-      {next ? (
-        <p className="mt-2.5 text-[12px] leading-snug text-brand-200">{next.body}</p>
-      ) : (
-        <button onClick={() => setHidden(true)} className="mt-2.5 text-[12px] font-semibold text-white underline hover:text-brand-200">
-          Hide this guide
+    <section className="rounded-[10px] border border-white/15 p-3" aria-label="Your first project">
+      <div className="flex items-center justify-between">
+        <h2 className="text-[14px] font-semibold text-white">Your first project</h2>
+        <button onClick={() => setHidden(true)} aria-label="Hide these steps" className="-mr-1.5 flex h-7 w-7 items-center justify-center rounded-[8px] text-brand-200 hover:bg-white/10 hover:text-white">
+          <X size={14} />
         </button>
-      )}
-    </div>
+      </div>
+      <ol className="mt-1.5">
+        {steps.map((s, i) => (
+          <li key={i}>
+            <Link to={s.to} aria-current={i === next ? 'step' : undefined} className={clsx('flex items-start gap-2 rounded-[8px] px-1.5 py-1.5 text-[13px] leading-snug transition-colors hover:bg-white/[0.06]', i === next ? 'font-semibold text-white' : 'text-brand-200')}>
+              <span className="flex h-[18px] w-4 shrink-0 items-center justify-center tabular">{s.done ? <Check size={14} strokeWidth={2.5} aria-label="Done" /> : i + 1}</span>
+              {s.title}
+            </Link>
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }
 
 function Sidebar() {
-  const { pathname } = useLocation();
+  const { section } = useSection();
   const studies = useStore((s) => s.studies);
-  const scenarios = useStore((s) => s.scenarios);
-  const memos = useStore((s) => s.memos);
-  const fielding = studies.filter((s) => s.status === 'fielding');
-  const counts: Record<string, number> = {
-    Studies: studies.length,
-    Scenarios: scenarios.length,
-    Memos: memos.length,
-  };
+  const own = useMemo(() => studies.filter((s) => !s.sample).sort(byNewest), [studies]);
   return (
     <aside className="hidden w-[244px] shrink-0 flex-col overflow-x-hidden overflow-y-auto bg-brand-900 text-white scrollbar-thin [scrollbar-color:rgb(255_255_255/0.28)_transparent] md:flex no-print [&>*]:shrink-0">
       <div className="flex h-16 items-center px-5">
-        <NavLink to="/studies" aria-label="Goldilocks, your studies">
+        <Link to="/projects" aria-label="Goldilocks, your projects">
           <Logo inverse />
-        </NavLink>
+        </Link>
       </div>
       <nav className="mt-3 flex flex-col px-3 short:mt-0" aria-label="Main">
         {NAV.map((n) => {
-          const active = n.match(pathname);
+          const active = section === n.label;
           return (
-            <NavLink
+            <Link
               key={n.to}
               to={n.to}
+              aria-current={active ? 'true' : undefined}
               className={clsx(
-                'group relative flex items-center gap-3 rounded-[10px] px-3 py-2 text-[14px] transition-colors short:py-1.5',
+                'group flex min-h-10 items-center gap-3 rounded-[10px] px-3 text-[14.5px] font-medium transition-colors short:min-h-9',
                 active ? 'bg-white/[0.13] text-white' : 'text-brand-200 hover:bg-white/[0.06] hover:text-white',
               )}
             >
-              <n.icon size={16} strokeWidth={1.75} className={active ? 'text-white' : 'text-brand-300 group-hover:text-white'} />
-              <span className="flex-1 font-medium">{n.label}</span>
-              {counts[n.label] !== undefined && <span className={clsx('text-[12px] font-semibold tabular', active ? 'text-white' : 'text-brand-300')}>{counts[n.label]}</span>}
-            </NavLink>
+              <n.icon size={17} strokeWidth={1.75} aria-hidden />
+              {n.label}
+            </Link>
           );
         })}
       </nav>
 
-      <div className="mt-7 px-5 text-[12px] text-brand-300 short:mt-3">Recent studies</div>
-      <div className="mt-1.5 flex flex-col px-3">
-        {studies.slice(0, 4).map((s, i) => (
-          <NavLink
-            key={s.id}
-            to={s.status === 'draft' ? `/studies/new?draft=${s.id}` : s.status === 'fielding' ? `/studies/${s.id}/fielding` : `/studies/${s.id}/analysis`}
-            className="flex items-center gap-2.5 truncate rounded-[10px] px-2.5 py-1.5 text-[13px] text-brand-200 short:py-1 hover:bg-white/[0.04] hover:text-white"
-          >
-            <span className="w-4 shrink-0 text-right text-[12px] text-brand-300 tabular">{i + 1}</span>
-            <span className="truncate">{s.name}</span>
-            <span
-              className={clsx(
-                'ml-auto h-1.5 w-1.5 shrink-0 rounded-full',
-                s.status === 'completed' ? 'bg-brand-200' : s.status === 'fielding' ? 'ring-1 ring-brand-200' : 'bg-brand-600',
-              )}
-              title={s.status === 'completed' ? 'Closed' : s.status === 'fielding' ? 'Collecting answers' : 'Draft'}
-            />
-          </NavLink>
-        ))}
-      </div>
+      {own.length > 0 && (
+        <nav aria-label="Recent projects" className="mt-7 px-3 short:mt-4">
+          <h2 className="px-3 text-[13px] text-brand-200">Recent projects</h2>
+          <ul className="mt-1">
+            {own.slice(0, 5).map((s) => (
+              <li key={s.id}>
+                <NavLink
+                  to={projectHref(s.id)}
+                  className={({ isActive }) => clsx('block rounded-[10px] px-3 py-1.5 transition-colors hover:bg-white/[0.06]', isActive ? 'bg-white/[0.08]' : '')}
+                >
+                  <span className="block truncate text-[14px] text-white">{s.name}</span>
+                  <span className="block truncate text-[12.5px] text-brand-200 tabular">{projectStatus(s)}</span>
+                </NavLink>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
 
-      <div className="mt-auto space-y-3 p-3 short:space-y-2">
-        <GuideCard />
-        {fielding[0] ? (
-          <NavLink to={`/studies/${fielding[0].id}/fielding`} className="block rounded-[10px] border border-white/10 p-3 transition-colors hover:bg-white/[0.04]">
-            <div className="flex items-center gap-1.5 text-[12px] font-semibold text-brand-200">
-              <span className="relative flex h-1.5 w-1.5">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand-200 opacity-60" />
-                <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-brand-200" />
-              </span>
-              {fielding[0].sample ? 'Sample survey' : 'Collecting answers'}
-            </div>
-            <div className="mt-1 truncate text-[13px] font-medium text-white">{fielding[0].name}</div>
-            <div className="mt-2 h-1 overflow-hidden rounded-[1px] bg-white/10">
-              <div className="h-full bg-brand-200" style={{ width: `${Math.min(100, (fielding[0].responses.length / fielding[0].targetResponses) * 100)}%` }} />
-            </div>
-            <div className="mt-1.5 text-[11.5px] text-brand-200 tabular">
-              {num(fielding[0].responses.length)} of {num(fielding[0].targetResponses)} {fielding[0].sample ? 'simulated answers' : 'answers'}
-            </div>
-          </NavLink>
-        ) : null}
+      <div className="mt-auto p-3">
+        <FirstProject />
       </div>
     </aside>
   );
 }
 
 function MobileNav() {
-  const { pathname } = useLocation();
+  const { section } = useSection();
   return (
-    <nav className="grid grid-cols-5 gap-1 bg-brand-900 px-2 py-1.5 md:hidden no-print" aria-label="Main">
+    <nav className="grid grid-cols-4 gap-1 bg-brand-900 px-2 py-1.5 md:hidden no-print" aria-label="Main">
       {NAV.map((n) => (
-        <NavLink
+        <Link
           key={n.to}
           to={n.to}
+          aria-current={section === n.label ? 'true' : undefined}
           className={clsx(
-            'flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-[8px] text-[12px] font-medium',
-            n.match(pathname) ? 'bg-white/10 text-white' : 'text-brand-200',
+            'flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-[8px] text-[12.5px] font-medium',
+            section === n.label ? 'bg-white/[0.13] text-white' : 'text-brand-200',
           )}
         >
-          <n.icon size={16} aria-hidden /> {n.short ?? n.label}
-        </NavLink>
+          <n.icon size={16} aria-hidden /> {n.label}
+        </Link>
       ))}
     </nav>
   );
@@ -212,10 +169,12 @@ function MobileNav() {
 
 function WorkspaceSwitcher() {
   const navigate = useNavigate();
-  const toast = useStore((s) => s.toast);
+  const { section } = useSection();
   const account = useCloud((s) => s.account);
-  const wsName = account ? account.company || `${account.name.split(' ')[0]}’s workspace` : 'Sample workspace';
-  const wsPlan = account ? (planById(account.effective)?.name ?? 'Free') : 'Sample';
+  const own = account?.company || 'My workspace';
+  const inExample = section === 'Example';
+  const wsName = inExample ? 'Example workspace' : own;
+  const wsPlan = inExample ? 'Sample data' : account ? (planById(account.effective)?.name ?? 'Free') : null;
   return (
     <>
       <Menu
@@ -229,13 +188,13 @@ function WorkspaceSwitcher() {
           >
             <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand-100 text-[12px] text-brand-800">{wsName.charAt(0).toUpperCase()}</span>
             <span className="max-w-[16ch] truncate">{wsName}</span>
-            <span className="hidden rounded bg-sunken px-1.5 py-0.5 text-[10.5px] font-medium whitespace-nowrap text-muted ring-1 ring-line xl:inline">{wsPlan}</span>
+            {wsPlan && <span className="hidden rounded-[6px] bg-sunken px-1.5 py-0.5 text-[12px] font-medium whitespace-nowrap text-ink-2 xl:inline">{wsPlan}</span>}
             <ChevronsUpDown size={14} className="text-faint" />
           </button>
         )}
-        header={<div className="px-2.5 pt-1.5 pb-1 text-[11px] font-semibold tracking-wide text-faint uppercase">Workspaces</div>}
         items={[
-          { label: wsName, icon: <Check size={14} className="text-brand-700" />, hint: 'Current', onSelect: () => toast(`You are already in ${wsName}`, 'info') },
+          { label: own, icon: <Check size={14} className={inExample ? 'invisible' : 'text-brand-700'} />, hint: inExample ? undefined : 'Open now', onSelect: () => navigate('/projects') },
+          { label: 'Example workspace', icon: <Check size={14} className={inExample ? 'text-brand-700' : 'invisible'} />, hint: inExample ? 'Open now' : undefined, onSelect: () => navigate('/example') },
           'divider',
           { label: 'Workspace settings', icon: <Settings size={14} />, onSelect: () => navigate('/settings/workspace') },
         ]}
@@ -287,7 +246,7 @@ function Notifications() {
             </button>
           </div>
           <div className="max-h-[380px] overflow-y-auto scrollbar-thin">
-            {notifications.length === 0 && <p className="px-4 py-6 text-center text-[13px] text-muted">Nothing yet. You will see a note here when a study gets answers or reaches its target.</p>}
+            {notifications.length === 0 && <p className="px-4 py-6 text-center text-[13px] text-muted">Nothing yet. You will see a note here when a survey gets answers or reaches its target.</p>}
             {notifications.map((n) => (
               <button
                 key={n.id}
@@ -331,7 +290,7 @@ function UserMenu() {
   const account = useCloud((s) => s.account);
   const [signOut, setSignOut] = useState(false);
   const name = account?.name || profile.name || 'Guest';
-  const email = session?.user.email ?? 'Sample workspace, not signed in';
+  const email = session?.user.email ?? 'Not signed in';
   return (
     <>
       <Menu
@@ -341,7 +300,7 @@ function UserMenu() {
             <Avatar name={name} size={28} />
             <span className="hidden text-left leading-tight whitespace-nowrap xl:block">
               <span className="block text-[13px] font-semibold text-ink">{name}</span>
-              <span className="block text-[11px] text-muted">{account ? (planById(account.effective)?.name ?? 'Free') + ' plan' : 'Exploring the sample'}</span>
+              <span className="block text-[11px] text-muted">{account ? (planById(account.effective)?.name ?? 'Free') + ' plan' : 'Saved in this browser'}</span>
             </span>
           </button>
         )}
@@ -356,8 +315,8 @@ function UserMenu() {
           { label: 'Plan and billing', icon: <Settings size={14} />, onSelect: () => navigate('/settings/billing') },
           { label: 'Keyboard shortcuts', icon: <Keyboard size={14} />, hint: '?', onSelect: () => setShortcutsOpen(true) },
           'divider',
-          { label: 'Show the welcome', icon: <BookOpen size={14} />, onSelect: () => setIntroOpen(true) },
-          { label: 'Help & methodology', icon: <CircleHelp size={14} />, onSelect: () => navigate('/help') },
+          { label: 'How a project works', icon: <BookOpen size={14} />, onSelect: () => setIntroOpen(true) },
+          { label: 'Help and method', icon: <CircleHelp size={14} />, onSelect: () => navigate('/help') },
           'divider',
           session
             ? { label: 'Sign out', icon: <LogOut size={14} />, onSelect: () => setSignOut(true) }
@@ -369,7 +328,7 @@ function UserMenu() {
         onClose={() => setSignOut(false)}
         onConfirm={() => void cloudSignOut()}
         title="Sign out of Goldilocks?"
-        description="Your studies, scenarios and memos are saved to your account. Sign in on any browser to pick up where you left off."
+        description="Your projects are saved to your account. Sign in on any browser to pick up where you left off."
         confirmLabel="Sign out"
         danger={false}
       />
@@ -415,13 +374,14 @@ function ShortcutsModal() {
   const open = useStore((s) => s.shortcutsOpen);
   const setOpen = useStore((s) => s.setShortcutsOpen);
   const rows: [string[], string][] = [
-    [['Ctrl', 'K'], 'Open the command palette'],
+    [['Ctrl', 'K'], 'Search projects and actions'],
+    [['N'], 'New project'],
     [['?'], 'Show keyboard shortcuts'],
-    [['G', 'S'], 'Go to Studies'],
-    [['G', 'L'], 'Go to Packaging lab'],
-    [['G', 'C'], 'Go to Scenarios'],
-    [['G', 'M'], 'Go to Memos'],
-    [['N'], 'New study'],
+    [['1', '4'], 'Open stage 1 to 4 of this project'],
+    [['G', 'P'], 'Go to Projects'],
+    [['G', 'E'], 'Go to the example'],
+    [['G', 'S'], 'Go to Settings'],
+    [['G', 'H'], 'Go to Help'],
     [['Esc'], 'Close dialogs and menus'],
   ];
   return (
@@ -462,12 +422,16 @@ function useGlobalShortcuts() {
         return;
       }
       if (Date.now() - lastG < 900) {
-        const map: Record<string, string> = { s: '/studies', l: '/lab', c: '/scenarios', m: '/memos' };
+        const map: Record<string, string> = { p: '/projects', e: '/example', s: '/settings/profile', h: '/help' };
         if (map[k]) navigate(map[k]);
         lastG = 0;
         return;
       }
-      if (k === 'n') navigate('/studies/new');
+      if (k === 'n') navigate(NEW_PROJECT);
+      // The stages are numbered steps, so 1 to 4 open them.
+      const [, area, id] = window.location.pathname.split('/');
+      const stage = STAGES[Number(k) - 1];
+      if (stage && area === 'projects' && id && id !== 'new') navigate(projectHref(id, stage.id));
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -480,7 +444,7 @@ export function Layout() {
   useFieldingEngine();
   useLiveResponses();
   useGlobalShortcuts();
-  useGuideProgress();
+  usePageTitle();
   useEffect(() => {
     document.querySelector('main')?.scrollTo({ top: 0 });
   }, [pathname]);
@@ -502,7 +466,7 @@ export function Layout() {
             className="mx-auto flex h-9 w-9 min-w-0 shrink-0 items-center justify-center sm:w-full sm:max-w-md sm:shrink sm:justify-start gap-2 rounded-[10px] border border-line bg-canvas px-0 sm:px-3 text-[13px] text-faint transition-colors hover:border-line-strong"
           >
             <Search size={15} />
-            <span className="hidden flex-1 truncate text-left sm:block">Search studies, scenarios, memos…</span>
+            <span className="hidden flex-1 truncate text-left sm:block">Search projects</span>
             <span className="hidden gap-0.5 sm:flex">
               <Kbd>Ctrl</Kbd>
               <Kbd>K</Kbd>

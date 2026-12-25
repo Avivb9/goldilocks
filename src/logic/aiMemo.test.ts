@@ -1,65 +1,54 @@
 import { describe, expect, it, vi } from 'vitest';
 import { aiMemoToMarkdown, buildAiMemoInputs, checkGrounding, type AiMemo } from './aiMemo';
-import { DEFAULT_TIERS, seedScenarios, seedStudies } from '../data/seed';
+import { seedStudies } from '../data/seed';
+import { recommend } from './recommendation';
 
-const studies = seedStudies(Date.parse('2026-09-21T09:00:00Z'));
-const scenarios = seedScenarios(Date.parse('2026-09-21T09:00:00Z'));
-const inputs = buildAiMemoInputs({ scenario: scenarios[1], baseline: scenarios[0], study: studies[0] });
+const study = seedStudies(Date.parse('2026-09-21T09:00:00Z'))[0];
+const inputs = buildAiMemoInputs(study, recommend(study, { currentPrice: 59 })!);
 
 describe('AI memo inputs', () => {
   it('collects the figures the model is allowed to cite', () => {
-    expect(inputs.figures.length).toBeGreaterThan(25);
-    expect(inputs.figures.every((f) => isFinite(f.value) && f.display.length > 0)).toBe(true);
-    expect(inputs.figures.find((f) => f.key === 'vw.pmc')).toBeTruthy();
-    expect(inputs.figures.find((f) => f.key === 'model.mrrChangePct')).toBeTruthy();
-    expect(inputs.changes.join(' ')).toContain('Pro');
-    expect(inputs.scenario.tiers).toHaveLength(DEFAULT_TIERS.length);
+    expect(inputs.figures.length).toBeGreaterThan(12);
+    expect(inputs.figures.every((f) => isFinite(f.value) && f.display.length > 0 && f.basis.length > 0)).toBe(true);
+    expect(inputs.figures.find((f) => f.key === 'range.low')).toBeTruthy();
+    expect(inputs.findings.why.length).toBeGreaterThan(1);
+  });
+
+  it('sends no raw answers, and nothing from a simulated market', () => {
+    const sent = JSON.stringify(inputs);
+    expect(sent).not.toMatch(/submittedAt|segment"|responses|MRR|scenario/);
+    expect(inputs.conventions.join(' ')).toMatch(/simulated answers/);
   });
 });
 
 describe('grounding check', () => {
   const figure = (key: string) => inputs.figures.find((f) => f.key === key)!;
 
-  it('traces numbers that came from the inputs', () => {
-    const memo: AiMemo = {
-      recommendation: `Ship it: new MRR moves to ${figure('model.mrr').display} (${figure('model.mrrChangePct').display}).`,
-      rationale: [`Respondents accept ${figure('vw.pmc').display} to ${figure('vw.pme').display}.`],
-      risks: [`Conversion lands at ${figure('model.conversion').display}.`],
-      priceTestPlan: [`Run ${figure('test.weeks').display} on a 50/50 split at alpha 0.05.`],
-    };
-    const g = checkGrounding(memo, inputs);
+  it('traces every number in our own findings', () => {
+    const f = inputs.findings;
+    const g = checkGrounding({ recommendation: f.summary, rationale: f.why, risks: f.risks, priceTestPlan: f.test }, inputs);
     expect(g.untraced).toEqual([]);
-    expect(g.traced).toBe(g.total);
-    expect(g.total).toBeGreaterThan(5);
+    expect(g.total).toBeGreaterThan(10);
   });
 
   it('flags a number that is not in the inputs', () => {
     const memo: AiMemo = {
-      recommendation: `New MRR moves to ${figure('model.mrr').display}.`,
+      recommendation: `Buyers accept ${figure('range.low').display} to ${figure('range.high').display}.`,
       rationale: ['Churn improves by 31.7% and 412 accounts asked for it.'],
       risks: [],
       priceTestPlan: [],
     };
     const g = checkGrounding(memo, inputs);
     expect(g.untraced.map((h) => h.text)).toEqual(['31.7%', '412']);
-    expect(g.traced).toBe(g.total - 2);
+    expect(g.traced).toBe(2);
   });
 
-  it('accepts rounding within tolerance but not a different figure', () => {
-    const mrr = figure('model.mrr').value;
-    const rounded = `$${Math.round(mrr / 10) * 10}`;
-    const wrong = `$${Math.round(mrr * 1.4)}`;
-    const g = checkGrounding({ recommendation: `${rounded} vs ${wrong}`, rationale: [], risks: [], priceTestPlan: [] }, inputs);
-    expect(g.hits.find((h) => h.text === rounded)?.traced).toBe(true);
+  it('accepts the figure as shown but not a different one', () => {
+    const shown = figure('range.high').display;
+    const wrong = `$${Math.round(figure('range.high').value * 1.4)}`;
+    const g = checkGrounding({ recommendation: `${shown} vs ${wrong}`, rationale: [], risks: [], priceTestPlan: [] }, inputs);
+    expect(g.hits.find((h) => h.text === shown)?.traced).toBe(true);
     expect(g.hits.find((h) => h.text === wrong)?.traced).toBe(false);
-  });
-
-  it('traces a figure written the way the app displays it', () => {
-    // model.downgrades is 4.92 internally but Goldilocks prints it as 5
-    const downgrades = figure('model.downgrades');
-    expect(downgrades.display).toBe('5');
-    const g = checkGrounding({ recommendation: 'About 5 accounts a month step down.', rationale: [], risks: [], priceTestPlan: [] }, inputs);
-    expect(g.untraced).toEqual([]);
   });
 
   it('renders the structured fields as memo markdown', () => {
@@ -71,7 +60,7 @@ describe('grounding check', () => {
     expect(md).toContain('## Recommendation');
     expect(md).toContain('1. One');
     expect(md).toContain('- A risk');
-    expect(md).toContain('## Price-test plan');
+    expect(md).toContain('## How to test it');
   });
 });
 

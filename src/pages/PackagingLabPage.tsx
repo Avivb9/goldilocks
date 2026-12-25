@@ -34,9 +34,9 @@ import { priceSweep, simulate } from '../logic/choiceModel';
 import { money, moneyCompact, startingPrices, num, pct, relChange } from '../logic/format';
 import { generateInsights, type Insight } from '../logic/insights';
 import { SEGMENT_LABEL, SEGMENTS, type Segment, type SegmentMix, type Tier } from '../logic/types';
+import { projectHref } from '../logic/project';
 import { labPrice, sameCurrencyAsLab, studyMoney, studyRange } from '../logic/studyPrice';
 import { computeTrimmed, hasEnough, MIN_ANSWERS } from '../logic/vanWestendorp';
-import { useOnboarding } from '../store/onboarding';
 import { useBaseline, useStore } from '../store/useStore';
 
 export const TIER_COLORS = ['#9cc2ab', '#4b8f68', '#14532d'];
@@ -60,11 +60,12 @@ function sameTiers(a: Tier[], b: Tier[]) {
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
-export function PackagingLabPage() {
+const optionsHref = (projectId: string) => `${projectHref(projectId, 'packages')}?view=compare`;
+
+export function PackagingLabPage({ projectId }: { projectId: string }) {
   const lab = useStore((s) => s.lab);
   const scenarios = useStore((s) => s.scenarios);
   const updateTier = useStore((s) => s.updateTier);
-  const completeGuide = useOnboarding((s) => s.complete);
   const toggleFeature = useStore((s) => s.toggleFeature);
   const setAssumptions = useStore((s) => s.setAssumptions);
   const selectTier = useStore((s) => s.selectTier);
@@ -113,10 +114,6 @@ export function PackagingLabPage() {
   const bestSpot = (sweep.optimum.price - firstPrice) / Math.max(1, sweep.points[sweep.points.length - 1].price - firstPrice);
 
   const loaded = scenarios.find((s) => s.id === lab.loadedScenarioId);
-  const moved = !!loaded && tiers.some((t, i) => t.price !== loaded.tiers[i]?.price);
-  useEffect(() => {
-    if (moved) completeGuide('lab');
-  }, [moved, completeGuide]);
   const dirty = !loaded || !sameTiers(loaded.tiers, tiers) || JSON.stringify(loaded.assumptions) !== JSON.stringify(a);
 
   const mixData = [
@@ -132,18 +129,18 @@ export function PackagingLabPage() {
   return (
     <div>
       <PageHeader
-        title="Packaging lab"
-        description="Change plan prices, seat limits and features, and see what 2,000 simulated buyers would do. This is an example market, not your customers."
+        title="Changing plans too?"
+        description="Change a price, a seat limit or what a plan includes, and see which plan the invented buyers would pick."
         actions={
           <>
-            <Button icon={<Wand2 size={15} />} onClick={() => setPrefillOpen('pick')}>
-              Prefill from study
+            <Button icon={<Wand2 size={15} />} onClick={() => setPrefillOpen(projectId)}>
+              Use this project’s range
             </Button>
             <Button icon={<RotateCcw size={14} />} onClick={() => { resetLab(); toast(`Reset to ${baseline.name}`, 'info'); }}>
               Reset
             </Button>
             <Button variant="primary" icon={<Save size={15} />} onClick={() => setSaveOpen(true)}>
-              Save as scenario
+              Save as an option
             </Button>
           </>
         }
@@ -174,7 +171,9 @@ export function PackagingLabPage() {
       </div>
 
       {/* KPI strip */}
-      <Card className="mb-5 grid grid-cols-2 gap-x-6 gap-y-5 p-5 md:grid-cols-3 xl:grid-cols-6">
+      <Card className="mb-5">
+        <CardHeader title="What the invented buyers would do" />
+        <div className="grid grid-cols-2 gap-x-6 gap-y-5 md:grid-cols-3 xl:grid-cols-6">
         <Kpi label="New customers a month" value={num(result.customers)} delta={relChange(result.customers, baseResult.customers)} />
         <Kpi label="Trial conversion" value={pct(result.conversion)} delta={relChange(result.conversion, baseResult.conversion)} />
         <Kpi label="New monthly revenue" value={money(result.mrr)} delta={relChange(result.mrr, baseResult.mrr)} strong />
@@ -191,6 +190,7 @@ export function PackagingLabPage() {
           value={num(result.cannibalization.customers)}
           sub={result.cannibalization.customers > 0.5 ? `costs ${money(Math.abs(result.cannibalization.mrr))} a month vs baseline` : 'vs baseline'}
         />
+        </div>
       </Card>
 
       <div className="grid gap-5 xl:grid-cols-[1fr_280px] min-[87.5rem]:grid-cols-[1fr_320px]">
@@ -437,7 +437,7 @@ export function PackagingLabPage() {
         </div>
       </div>
 
-      <SaveScenarioModal open={saveOpen} onClose={() => setSaveOpen(false)} />
+      <SaveScenarioModal projectId={projectId} open={saveOpen} onClose={() => setSaveOpen(false)} />
       <PrefillModal open={prefillOpen} onClose={() => setPrefillOpen(null)} />
     </div>
   );
@@ -660,7 +660,7 @@ function InsightRow({ ins }: { ins: Insight }) {
   );
 }
 
-function SaveScenarioModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+function SaveScenarioModal({ projectId, open, onClose }: { projectId: string; open: boolean; onClose: () => void }) {
   const scenarios = useStore((s) => s.scenarios);
   const saveScenario = useStore((s) => s.saveScenario);
   const toast = useStore((s) => s.toast);
@@ -677,23 +677,23 @@ function SaveScenarioModal({ open, onClose }: { open: boolean; onClose: () => vo
     }
   }, [open, tiers]);
   const err = !name.trim()
-    ? 'Name the scenario.'
+    ? 'Name the option.'
     : scenarios.some((s) => s.name.toLowerCase() === name.trim().toLowerCase())
-      ? 'A scenario with this name already exists.'
+      ? 'An option with this name already exists.'
       : undefined;
   const save = () => {
     setTouched(true);
     if (err) return;
     saveScenario(name.trim(), note.trim());
-    toast(`Saved "${name.trim()}"`, 'success', { label: 'Compare scenarios', href: '/scenarios' });
+    toast(`Saved "${name.trim()}"`, 'success', { label: 'Compare options', href: optionsHref(projectId) });
     onClose();
   };
   return (
     <Modal
       open={open}
       onClose={onClose}
-      title="Save as scenario"
-      description="Keeps these plans and market assumptions. Compare up to three scenarios with the baseline."
+      title="Save as an option"
+      description="Keeps these plans and market assumptions. Compare up to three options with the baseline."
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>
@@ -705,13 +705,13 @@ function SaveScenarioModal({ open, onClose }: { open: boolean; onClose: () => vo
               if (err) return;
               saveScenario(name.trim(), note.trim());
               onClose();
-              navigate('/scenarios');
+              navigate(optionsHref(projectId));
             }}
           >
             Save and compare
           </Button>
           <Button variant="primary" onClick={save}>
-            Save scenario
+            Save option
           </Button>
         </>
       }
@@ -759,7 +759,7 @@ function PrefillModal({ open, onClose }: { open: string | null; onClose: () => v
     <Modal
       open={!!open}
       onClose={onClose}
-      title="Prefill plan prices from a study"
+      title="Set plan prices from a range"
       description="A starting point, not a rule. The middle plan goes where buyers object least, the entry plan at half the lowest accepted price, and the top plan at about twice the highest."
       footer={
         <>
@@ -782,11 +782,11 @@ function PrefillModal({ open, onClose }: { open: string | null; onClose: () => v
       }
     >
       {usable.length === 0 ? (
-        <p className="text-[13px] text-muted">No study has {MIN_ANSWERS} answers yet. Prices can be prefilled once one does.</p>
+        <p className="text-[13px] text-muted">No project has {MIN_ANSWERS} answers yet. Once one does, its range can set these prices.</p>
       ) : (
         <div className="space-y-4">
           <div>
-            <Label htmlFor="prefill-study">Study</Label>
+            <Label htmlFor="prefill-study">Project</Label>
             <Select id="prefill-study" value={studyId} onChange={(e) => setStudyId(e.target.value)}>
               {usable.map((s) => (
                 <option key={s.id} value={s.id}>
@@ -824,11 +824,11 @@ function PrefillModal({ open, onClose }: { open: string | null; onClose: () => v
             </div>
           )}
           {study && vw && !proposal && (
-            <p className="text-[13px] text-ink-2">This study has no recommended price yet, so there is nothing to prefill from. Open its result to see why.</p>
+            <p className="text-[13px] text-ink-2">This project has no clear range yet, so there are no prices to use. Its Range page says why.</p>
           )}
           <p className="text-[12.5px] leading-relaxed text-muted">
-            {study?.billing === 'annual' && 'The study asked for yearly prices. The plans above show them per month. '}
-            {study && !sameCurrencyAsLab(study) && `The lab works in dollars and the study is in ${study.currency}. The numbers are copied, not converted. `}
+            {study?.billing === 'annual' && 'The survey asked for yearly prices. The plans above show them per month. '}
+            {study && !sameCurrencyAsLab(study) && `This page works in dollars and the project is in ${study.currency}. The numbers are copied, not converted. `}
             Prices are rounded. Features and seat limits stay as they are.
           </p>
         </div>

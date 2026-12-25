@@ -17,11 +17,11 @@ export function PricingPage() {
       <SiteHeader />
       <section className="mx-auto max-w-[1280px] px-5 pt-16 pb-10 md:px-10">
         <h1 className="max-w-[20ch] font-display text-[clamp(36px,4.9vw,68px)] leading-[1.03] tracking-[-0.035em] text-ink [text-wrap:balance]">
-          Your first study is free. Plans start at $10 a month.
+          Your first survey is free. Plans start at $10 a month.
         </h1>
         <p className="mt-5 max-w-[58ch] text-[17px] leading-relaxed text-ink-2">
-          Try Starter or Team free for {TRIAL_DAYS} days, no card needed. Every plan includes the survey, the result, the packaging lab and the memo.
-          Pick by how many studies you run at once and how many answers each one needs.
+          Try Starter or Team free for {TRIAL_DAYS} days, no card needed. Every plan takes you from survey to recommendation.
+          Pick by how many surveys you run at once and how many answers each one needs.
         </p>
         {SHOW_PLACEHOLDER_NOTICE && (
           <p className="mt-5 inline-flex items-center gap-2 rounded-[10px] bg-sunken px-3 py-1.5 text-[13px] text-pine ring-1 ring-line-strong ring-inset">
@@ -43,9 +43,9 @@ export function PricingPage() {
           <h2 className="font-display text-[clamp(28px,3vw,40px)] leading-tight text-ink">Which plan is right for me?</h2>
           <div className="mt-8 grid gap-8 md:grid-cols-3">
             {[
-              ['You’re pricing one product, mostly alone.', 'Starter. Two studies at a time is enough to test a price, then a revised one.'],
-              ['You’re pricing several plans or products.', 'Team. Ten studies can be live at once, with up to 5,000 answers in each.'],
-              ['You’re learning the method first.', 'Free. The sample workspace has a finished study, three scenarios and a memo to look through.'],
+              ['You’re pricing one product, mostly alone.', 'Starter. Two surveys at a time is enough to test a price, then a revised one.'],
+              ['You’re pricing several plans or products.', 'Team. Ten surveys can be live at once, with up to 5,000 answers in each.'],
+              ['You’re learning the method first.', 'Free. The example is a finished project you can look through and change.'],
             ].map(([q, a]) => (
               <div key={q} className="border-t border-line-strong pt-4">
                 <h3 className="text-[19px] leading-snug text-ink">{q}</h3>

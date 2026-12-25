@@ -61,7 +61,7 @@ export function AboutPage() {
         </p>
       </section>
       <p>
-        <Link className={a} to="/studies/pro-q3/analysis">
+        <Link className={a} to="/projects/pro-q3/range">
           See a finished example
         </Link>
       </p>

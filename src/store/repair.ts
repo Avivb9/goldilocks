@@ -1,4 +1,4 @@
-import { SAMPLE_MEMO_ID, SAMPLE_OWNER } from '../data/seed';
+import { SAMPLE_MEMO_ID, SAMPLE_OWNER, seedMemos } from '../data/seed';
 import { separateSampleData } from '../logic/sample';
 import type { Memo, Study } from '../logic/types';
 import type { AppNotification } from '../data/seed';
@@ -15,7 +15,15 @@ interface Saved {
 const OLD_NAME = 'Aviv Braun';
 const OLD_EMAIL = 'aviv@tidepool.io';
 const OLD_SIGNATURE = `_Prepared by ${OLD_NAME}, Product Marketing · `;
-const OLD_NOTIFICATIONS = ['n2', 'n3'];
+/** News about the samples, which every new workspace used to start with. */
+const OLD_NOTIFICATIONS = ['n1', 'n2', 'n3', 'n4'];
+/** Pages moved when the survey, the range and the recommendation became stages of one project. */
+const newAddress = (href: string) =>
+  href
+    .replace(/^\/studies\/([^/]+)\/analysis$/, '/projects/$1/range')
+    .replace(/^\/studies\/([^/]+)\/fielding$/, '/projects/$1/ask')
+    .replace(/^\/studies(\/new)?.*$/, '/projects$1')
+    .replace(/^\/memos.*$/, '/projects');
 const OLD_TARGET = / (That clears our \+10% MRR target\.|That is below our \+10% MRR target, so we should treat it as a first step rather than the end state\.)/;
 
 /** Brings a saved workspace up to date without dropping anything a person made. Safe to repeat. */
@@ -27,8 +35,14 @@ export function repairWorkspace<T extends Saved>(saved: T | undefined): Partial<
     out.studies = separateSampleData(saved.studies).map((s) =>
       s.sample ? { ...s, owner: SAMPLE_OWNER } : placeholder && s.owner === OLD_NAME ? { ...s, owner: '' } : s,
     );
+  const sampleStudies = (out.studies ?? []).filter((s) => s.sample && s.responses.length > 0);
   if (saved.memos)
     out.memos = saved.memos.map((m) => {
+      // The sample text used to quote revenue from an invented market. If nobody has edited it, write it again from the answers.
+      if (m.id === SAMPLE_MEMO_ID && m.scenarioId && m.updatedAt === m.createdAt) {
+        const source = sampleStudies.find((s) => s.id === m.studyId);
+        if (source) return { ...seedMemos([source])[0], createdAt: m.createdAt, updatedAt: m.updatedAt };
+      }
       const sample = m.id === SAMPLE_MEMO_ID;
       const content = m.content.replace(OLD_SIGNATURE, '_');
       return {
@@ -39,7 +53,7 @@ export function repairWorkspace<T extends Saved>(saved: T | undefined): Partial<
         status: 'draft',
       };
     });
-  if (saved.notifications) out.notifications = saved.notifications.filter((n) => !OLD_NOTIFICATIONS.includes(n.id));
+  if (saved.notifications) out.notifications = saved.notifications.filter((n) => !OLD_NOTIFICATIONS.includes(n.id)).map((n) => ({ ...n, href: newAddress(n.href) }));
   if (saved.settings && placeholder) {
     const p = saved.settings.profile;
     const untouched = p.name === OLD_NAME;

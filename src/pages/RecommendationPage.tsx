@@ -1,0 +1,289 @@
+import { ArrowRight, Check, Copy, FilePenLine, Printer } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { StageTeaser, useProject } from '../components/project';
+import { RangeStrip } from '../components/RangeStrip';
+import { RecommendationDoc, type RecommendationView } from '../components/RecommendationDoc';
+import { Button, FieldError, Input, Label, Slider, Textarea } from '../components/ui';
+import { useAuthor } from '../lib/author';
+import { copyFormatted } from '../lib/copy';
+import { currencySymbol, money, num, relativeTime, uid } from '../logic/format';
+import { memoToHtml, memoToText } from '../logic/memoFormat';
+import { hasRange, memosOf, NEW_PROJECT, projectHref } from '../logic/project';
+import { DEFAULT_TEST, plain, recommend, recommendationToMarkdown, type Recommendation } from '../logic/recommendation';
+import type { Study } from '../logic/types';
+import { MIN_ANSWERS } from '../logic/vanWestendorp';
+import { useStore } from '../store/useStore';
+import { exampleStudy } from './RangePage';
+
+export const textHref = (projectId: string, textId: string) => `${projectHref(projectId, 'recommendation')}/text/${textId}`;
+
+/** The project's recommendation. The note is left out so typing it does not redo the maths. */
+export function useRecommendation(study: Study | undefined): Recommendation | null {
+  const trim = useStore((s) => s.settings.defaults.trimOutliers);
+  const { price, currentPrice, buyers, buyRate } = study?.rec ?? {};
+  return useMemo(
+    () => (study && hasRange(study) ? recommend(study, { price, currentPrice, buyers, buyRate }, trim) : null),
+    // Only these parts of the project change the result.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [study?.id, study?.responses, study?.product, study?.name, study?.currency, study?.billing, price, currentPrice, buyers, buyRate, trim],
+  );
+}
+
+export function RecommendationPage() {
+  const study = useProject();
+  const r = useRecommendation(study);
+  if (!study || !r) return <EmptyRecommendation study={study} />;
+  return <Ready key={study.id} study={study} r={r} />;
+}
+
+function EmptyRecommendation({ study }: { study: Study | undefined }) {
+  const navigate = useNavigate();
+  const ex = exampleStudy();
+  const r = useMemo(() => recommend(ex)!, [ex]);
+  const n = study?.responses.length ?? 0;
+  const unclear = n >= MIN_ANSWERS;
+  return (
+    <StageTeaser
+      title="Your recommendation goes here"
+      body={
+        unclear
+          ? `You have ${num(n)} answers, but they do not form a clear range, so there is no price to recommend yet. The range page shows what is off.`
+          : `One page with the price, the reason, the risk and how to test it, ready to share. It appears at ${MIN_ANSWERS} answers.${n ? ` You have ${num(n)}.` : ''}`
+      }
+      action={
+        <Button variant="primary" size="lg" onClick={() => navigate(study ? projectHref(study.id, unclear ? 'range' : 'ask') : NEW_PROJECT)}>
+          {unclear ? 'See the range' : study && study.status !== 'draft' ? 'Get more answers' : 'Finish the survey'}
+        </Button>
+      }
+      exampleTo={projectHref(ex.id, 'recommendation')}
+    >
+      <p className="font-display text-[clamp(24px,2.4vw,32px)] leading-tight">{r.title}</p>
+      <p className="mt-2 text-[15px] text-ink-2">{plain(r.summary)}</p>
+      <RangeStrip className="mt-6" currency={ex.currency} price={r.price} rows={[{ label: 'All buyers', low: r.range[0], high: r.range[1], best: r.price }]} />
+      <p className="mt-6 border-t border-line pt-4 text-[15px] leading-relaxed text-ink-2">{plain(r.why[1])}</p>
+    </StageTeaser>
+  );
+}
+
+function Ready({ study, r }: { study: Study; r: Recommendation }) {
+  const addMemo = useStore((s) => s.addMemo);
+  const allMemos = useStore((s) => s.memos);
+  const texts = useMemo(() => memosOf(allMemos, study.id), [allMemos, study.id]);
+  const toast = useStore((s) => s.toast);
+  const navigate = useNavigate();
+  const author = useAuthor();
+  const [copied, setCopied] = useState(false);
+  const timer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+
+  const note = study.rec?.note ?? '';
+  const today = study.rec?.currentPrice ?? null;
+  const live = study.status === 'fielding';
+  const view: RecommendationView = {
+    r,
+    currency: study.currency,
+    today,
+    note,
+    from: study.name,
+    date: new Date().toISOString(),
+    collecting: live && !study.sample ? 'Answers are still coming in, so this can move.' : undefined,
+  };
+
+  const copy = async () => {
+    const md = recommendationToMarkdown(r, note);
+    if (!(await copyFormatted(memoToHtml(md), memoToText(md)))) {
+      toast('Your browser blocked the copy. Choose Edit the text, then select it and copy it from there.', 'error');
+      return;
+    }
+    setCopied(true);
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => setCopied(false), 1800);
+  };
+  const edit = () => {
+    const at = new Date().toISOString();
+    const id = uid('memo');
+    addMemo({ id, title: r.title, scenarioId: '', studyId: study.id, content: recommendationToMarkdown(r, note), createdAt: at, updatedAt: at, author, status: 'draft' });
+    navigate(textHref(study.id, id));
+  };
+
+  return (
+    <div className="grid gap-x-10 gap-y-10 xl:grid-cols-[minmax(0,1fr)_288px] print:block">
+      <div className="min-w-0">
+        <div className="mb-4 flex flex-wrap items-center gap-2.5 no-print">
+          <Button variant="primary" size="lg" icon={<Printer size={16} />} onClick={() => window.print()}>
+            Print or save as PDF
+          </Button>
+          <Button size="lg" icon={copied ? <Check size={16} /> : <Copy size={16} />} onClick={copy}>
+            {copied ? 'Copied' : 'Copy the text'}
+          </Button>
+          <Button size="lg" variant="ghost" icon={<FilePenLine size={16} />} onClick={edit}>
+            Edit the text
+          </Button>
+        </div>
+        <RecommendationDoc view={view} />
+      </div>
+      <aside className="space-y-9 no-print xl:sticky xl:top-6 xl:self-start">
+        <Settings study={study} r={r} />
+        {texts.length > 0 && (
+          <section>
+            <h2 className="text-[16px] font-semibold">Versions you edited</h2>
+            <ul className="mt-2 border-b border-line">
+              {texts.map((t) => (
+                <li key={t.id} className="border-t border-line">
+                  <Link to={textHref(study.id, t.id)} className="block py-2.5 text-[14.5px] leading-snug font-medium underline-offset-4 hover:underline">
+                    {t.title}
+                    <span className="block text-[13px] font-normal text-muted">Edited {relativeTime(t.updatedAt)}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        {study.sample && (
+          <p className="border-t border-line pt-5 text-[14.5px] leading-relaxed text-ink-2">
+            This is what you get at the end.{' '}
+            <Link to={NEW_PROJECT} className="inline-flex items-center gap-1 font-semibold text-pine underline underline-offset-4">
+              Start my own <ArrowRight size={14} aria-hidden />
+            </Link>
+          </p>
+        )}
+      </aside>
+    </div>
+  );
+}
+
+/** A number that can be left empty. Only sensible values are saved. */
+function NumberField({
+  id,
+  label,
+  hint,
+  value,
+  placeholder,
+  prefix,
+  suffix,
+  min,
+  max,
+  error,
+  onCommit,
+}: {
+  id: string;
+  label: string;
+  hint?: string;
+  value: number | undefined;
+  placeholder?: string;
+  prefix?: string;
+  suffix?: string;
+  min: number;
+  max: number;
+  error: string;
+  onCommit: (v: number | undefined) => void;
+}) {
+  const shown = value === undefined ? '' : String(value);
+  const [text, setText] = useState(shown);
+  const [editing, setEditing] = useState(false);
+  const n = Number(text);
+  const bad = text.trim() !== '' && !(Number.isFinite(n) && n >= min && n <= max);
+  return (
+    <div>
+      <Label htmlFor={id} hint={hint}>
+        {label}
+      </Label>
+      <Input
+        id={id}
+        type="number"
+        inputMode="decimal"
+        className="h-10 text-[15px] tabular"
+        min={min}
+        max={max}
+        prefix={prefix}
+        suffix={suffix}
+        placeholder={placeholder}
+        value={editing ? text : shown}
+        invalid={editing && bad}
+        onFocus={() => {
+          setText(shown);
+          setEditing(true);
+        }}
+        onBlur={() => setEditing(false)}
+        onChange={(e) => {
+          setText(e.target.value);
+          const v = Number(e.target.value);
+          if (e.target.value.trim() === '') onCommit(undefined);
+          else if (Number.isFinite(v) && v >= min && v <= max) onCommit(v);
+        }}
+      />
+      <FieldError>{editing && bad ? error : undefined}</FieldError>
+    </div>
+  );
+}
+
+function Settings({ study, r }: { study: Study; r: Recommendation }) {
+  const update = useStore((s) => s.updateRecommendation);
+  const rec = study.rec ?? {};
+  const best = r.vw.opp!;
+  const small = best < 10;
+  const top = Math.ceil(r.range[1] * 1.3);
+  const bestText = money(best, study.currency, small && best % 1 !== 0 ? 2 : 0);
+  const per = study.billing === 'annual' ? '/ year' : '/ month';
+  const set = (v: number | undefined) => update(study.id, { price: v === undefined || v === Math.round(best) ? undefined : v });
+  return (
+    <section>
+      <h2 className="font-display text-[20px] leading-tight">Make it fit your business</h2>
+      <p className="mt-1.5 text-[14.5px] leading-relaxed text-muted">The page updates as you type.</p>
+      <div className="mt-5 space-y-5">
+        <div>
+          <NumberField id="rec-price" label="Price to recommend" value={r.price} prefix={currencySymbol(study.currency)} suffix={per} min={0.01} max={1_000_000} error="Enter a price above zero." onCommit={set} />
+          {!small && (
+            <div className="mt-2">
+              <Slider label="Price to recommend" min={Math.max(1, Math.floor(r.range[0] * 0.6))} max={top} step={1} value={Math.min(top, r.price)} onChange={set} />
+            </div>
+          )}
+          <p className="mt-1 text-[14px] leading-relaxed text-muted">
+            {r.custom ? (
+              <>
+                The answers point to {bestText}.{' '}
+                <button type="button" className="font-semibold text-pine underline underline-offset-4" onClick={() => set(undefined)}>
+                  Use {bestText}
+                </button>
+              </>
+            ) : (
+              'Where the fewest buyers object.'
+            )}
+          </p>
+        </div>
+        <NumberField id="rec-today" label="What you charge today" hint="Optional" value={rec.currentPrice} prefix={currencySymbol(study.currency)} suffix={per} min={0.01} max={1_000_000} error="Enter a price above zero." onCommit={(v) => update(study.id, { currentPrice: v })} />
+        <NumberField
+          id="rec-buyers"
+          label="New buyers a month"
+          hint={rec.buyers === undefined ? `Assumed ${num(DEFAULT_TEST.buyers)}` : undefined}
+          placeholder={String(DEFAULT_TEST.buyers)}
+          value={rec.buyers}
+          min={1}
+          max={1_000_000}
+          error="Enter 1 or more."
+          onCommit={(v) => update(study.id, { buyers: v })}
+        />
+        <NumberField
+          id="rec-rate"
+          label="Share who become customers"
+          hint={rec.buyRate === undefined ? `Assumed ${Math.round(DEFAULT_TEST.buyRate * 100)}%` : undefined}
+          placeholder={String(DEFAULT_TEST.buyRate * 100)}
+          value={rec.buyRate === undefined ? undefined : Math.round(rec.buyRate * 1000) / 10}
+          suffix="%"
+          min={0.1}
+          max={99}
+          error="Enter a share between 0.1 and 99."
+          onCommit={(v) => update(study.id, { buyRate: v === undefined ? undefined : v / 100 })}
+        />
+        <p className="-mt-2 text-[13.5px] leading-relaxed text-muted">New buyers are people who start a trial, book a demo or ask for a quote. Both numbers set how long the price test takes.</p>
+        <div>
+          <Label htmlFor="rec-note" hint="Optional">
+            Your note at the top
+          </Label>
+          <Textarea id="rec-note" rows={3} className="text-[15px]" placeholder="What are you asking the reader to decide?" value={rec.note ?? ''} onChange={(e) => update(study.id, { note: e.target.value || undefined })} />
+        </div>
+      </div>
+    </section>
+  );
+}

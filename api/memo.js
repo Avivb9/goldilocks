@@ -34,7 +34,7 @@ const MEMO_TOOL = {
       recommendation: {
         type: 'string',
         description:
-          'Two or three sentences: what to ship, and the headline revenue and conversion effect. Cite figures from the list.',
+          'Two or three sentences: the price, the range buyers accept, and the main reason. Cite figures from the list.',
       },
       rationale: {
         type: 'array',
@@ -55,7 +55,7 @@ const MEMO_TOOL = {
         minItems: 3,
         maxItems: 5,
         items: { type: 'string' },
-        description: 'Hypothesis, metrics, sample size and duration, and a decision rule. Use the test figures provided.',
+        description: 'The steps of the price test, in order, ending with the rule for keeping or dropping the price. Use the test figures provided.',
       },
     },
     required: ['recommendation', 'rationale', 'risks', 'priceTestPlan'],
@@ -65,9 +65,11 @@ const MEMO_TOOL = {
 const SYSTEM = `You are a pricing analyst writing an internal recommendation memo for a B2B SaaS product marketing team.
 
 Rules:
-- Every number you write MUST come from the "figures" list in the user message. Write each one exactly as its "display" field shows it (for example "$20,549", "+8.5%", "33.0%").
+- Every number you write MUST come from the "figures" list in the user message. Write each one exactly as its "display" field shows it (for example "$75", "81%", "15.7%").
 - Do not calculate, estimate, combine or round figures into new numbers. If a number is not in the list, describe it in words instead.
-- The figures are modeled from a survey and a market model, not observed results. Say so where it matters, and treat the price test as the decision gate.
+- The figures come from a survey. Each has a "basis": measured in the answers, estimated from them, entered by the person, or assumed. Say which one where it matters. People have not paid these prices yet, so the price test decides.
+- Do not promise or predict revenue. Nothing in the input supports it.
+- Keep the conclusions in "findings". You may reorder and reword them, not change them.
 - Be specific and plain. No preamble, no marketing language, no bullet padding. Write for a product leader who will decide this week.
 - Call the submit_memo tool exactly once.`;
 
@@ -122,7 +124,7 @@ export default async function handler(req, res) {
   const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {};
   const inputs = body.inputs;
   if (!inputs || !Array.isArray(inputs.figures) || inputs.figures.length === 0) {
-    return res.status(400).json({ error: 'Missing simulation inputs.' });
+    return res.status(400).json({ error: 'There is nothing to write from yet. Open a recommendation first.' });
   }
 
   try {
@@ -144,12 +146,11 @@ export default async function handler(req, res) {
             role: 'user',
             content: `Write the memo from these inputs.\n\n${JSON.stringify(
               {
-                study: inputs.study,
-                recommendedPackaging: inputs.scenario,
-                currentPackaging: inputs.baseline,
-                changes: inputs.changes,
+                project: inputs.project,
+                title: inputs.title,
+                findings: inputs.findings,
                 conventions: inputs.conventions,
-                figures: inputs.figures.map((f) => ({ label: f.label, display: f.display })),
+                figures: inputs.figures.map((f) => ({ label: f.label, display: f.display, basis: f.basis })),
               },
               null,
               1,

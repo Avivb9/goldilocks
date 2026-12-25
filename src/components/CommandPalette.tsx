@@ -1,22 +1,14 @@
 import clsx from 'clsx';
 import { AnimatePresence, motion } from 'framer-motion';
-import {
-  BookOpen,
-  CornerDownLeft,
-  FileText,
-  FlaskConical,
-  GitCompareArrows,
-  Keyboard,
-  Plus,
-  Search,
-  Settings,
-  SlidersHorizontal,
-  type LucideIcon,
-} from 'lucide-react';
+import { BookOpen, CircleHelp, CornerDownLeft, FileText, FolderKanban, Keyboard, MessageSquareText, Plus, Ruler, Search, Settings, SlidersHorizontal, type LucideIcon } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { money } from '../logic/format';
+import { hasRange, NEW_PROJECT, projectHref, projectStatus, rangeOf, STAGES, type StageId } from '../logic/project';
 import { useStore } from '../store/useStore';
 import { Kbd } from './ui';
+
+const STAGE_ICON: Record<StageId, LucideIcon> = { ask: MessageSquareText, range: Ruler, packages: SlidersHorizontal, recommendation: FileText };
 
 interface Cmd {
   id: string;
@@ -63,39 +55,55 @@ export function CommandPalette() {
 
   const commands = useMemo<Cmd[]>(() => {
     const go = (path: string) => () => navigate(path);
+    // Newest first, and the person's own projects before the examples.
+    const projects = [...studies].sort((a, b) => Number(!!a.sample) - Number(!!b.sample) || b.updatedAt.localeCompare(a.updatedAt));
+    const here = studies.find((s) => s.id === window.location.pathname.split('/')[2]) ?? projects[0];
     return [
-      { id: 'nav-studies', group: 'Go to', label: 'Studies', icon: FlaskConical, run: go('/studies') },
-      { id: 'nav-lab', group: 'Go to', label: 'Packaging lab', icon: SlidersHorizontal, run: go('/lab') },
-      { id: 'nav-scn', group: 'Go to', label: 'Scenarios', icon: GitCompareArrows, run: go('/scenarios') },
-      { id: 'nav-memos', group: 'Go to', label: 'Memos', icon: FileText, run: go('/memos') },
-      { id: 'nav-settings', group: 'Go to', label: 'Settings', icon: Settings, run: go('/settings/profile') },
-      { id: 'new-study', group: 'Actions', label: 'New study', hint: 'N', icon: Plus, run: go('/studies/new') },
-      { id: 'new-memo', group: 'Actions', label: 'Generate a memo', icon: FileText, run: go('/memos?new=1') },
-      { id: 'save-scn', group: 'Actions', label: 'Save current lab setup as scenario', icon: GitCompareArrows, run: go('/lab?save=1') },
-      { id: 'prefill', group: 'Actions', label: 'Prefill tier prices from a study', icon: SlidersHorizontal, run: go('/lab?prefill=1') },
-      { id: 'about', group: 'Actions', label: 'About Goldilocks', icon: BookOpen, run: () => setIntroOpen(true) },
-      { id: 'keys', group: 'Actions', label: 'Keyboard shortcuts', hint: '?', icon: Keyboard, run: () => setShortcutsOpen(true) },
-      ...studies.map((s) => ({
-        id: `study-${s.id}`,
-        group: 'Studies',
+      { id: 'new', group: 'Actions', label: 'New project', hint: 'N', icon: Plus, run: go(NEW_PROJECT) },
+      ...(here
+        ? STAGES.map((st, i) => ({ id: `stage-${st.id}`, group: here.name, label: st.label, hint: String(i + 1), icon: STAGE_ICON[st.id], run: go(projectHref(here.id, st.id)) }))
+        : []),
+      ...projects.map((s) => ({
+        id: `project-${s.id}`,
+        group: s.sample ? 'Example projects' : 'Projects',
         label: s.name,
-        hint: s.status === 'completed' ? 'Analysis' : s.status === 'fielding' ? 'Fielding' : 'Draft',
-        icon: FlaskConical,
-        run: go(s.status === 'draft' ? `/studies/new?draft=${s.id}` : s.status === 'fielding' ? `/studies/${s.id}/fielding` : `/studies/${s.id}/analysis`),
+        hint: projectStatus(s),
+        icon: FolderKanban,
+        run: go(projectHref(s.id)),
       })),
-      ...scenarios.map((s) => ({
-        id: `scn-${s.id}`,
-        group: 'Scenarios',
-        label: `Open "${s.name}" in the lab`,
-        icon: GitCompareArrows,
-        run: () => {
-          loadScenario(s.id);
-          navigate('/lab');
-        },
+      ...projects
+        .filter((s) => hasRange(s))
+        .map((s) => ({ id: `rec-${s.id}`, group: 'Recommendations', label: s.name, hint: `${money(s.rec?.price ?? Math.round(rangeOf(s).opp!), s.currency)} a ${s.billing === 'annual' ? 'year' : 'month'}`, icon: FileText, run: go(projectHref(s.id, 'recommendation')) })),
+      ...memos.map((m) => ({
+        id: `text-${m.id}`,
+        group: 'Your versions',
+        label: m.title,
+        hint: studies.find((s) => s.id === m.studyId)?.name,
+        icon: FileText,
+        run: go(studies.some((s) => s.id === m.studyId) ? `${projectHref(m.studyId, 'recommendation')}/text/${m.id}` : `/texts/${m.id}`),
       })),
-      ...memos.map((m) => ({ id: `memo-${m.id}`, group: 'Memos', label: m.title, icon: FileText, run: go(`/memos/${m.id}`) })),
+      ...(here
+        ? scenarios.map((s) => ({
+            id: `option-${s.id}`,
+            group: 'Options',
+            label: s.name,
+            icon: SlidersHorizontal,
+            run: () => {
+              loadScenario(s.id);
+              navigate(projectHref(here.id, 'packages'));
+            },
+          }))
+        : []),
+      { id: 'nav-projects', group: 'Go to', label: 'Projects', icon: FolderKanban, run: go('/projects') },
+      { id: 'nav-example', group: 'Go to', label: 'Example workspace', icon: BookOpen, run: go('/example') },
+      { id: 'nav-settings', group: 'Go to', label: 'Settings', icon: Settings, run: go('/settings/profile') },
+      { id: 'nav-help', group: 'Go to', label: 'Help and method', icon: CircleHelp, run: go('/help') },
+      { id: 'how', group: 'Go to', label: 'How a project works', icon: BookOpen, run: () => setIntroOpen(true) },
+      { id: 'keys', group: 'Go to', label: 'Keyboard shortcuts', hint: '?', icon: Keyboard, run: () => setShortcutsOpen(true) },
     ];
-  }, [studies, scenarios, memos, navigate, setIntroOpen, setShortcutsOpen, loadScenario]);
+    // Reading the address on open is enough: the dialog closes on every move.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, studies, scenarios, memos, navigate, setIntroOpen, setShortcutsOpen, loadScenario]);
 
   const filtered = useMemo(() => {
     const t = q.trim().toLowerCase();
@@ -125,7 +133,8 @@ export function CommandPalette() {
           <motion.div className="fixed inset-0 bg-ink/30" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setOpen(false)} />
           <motion.div
             role="dialog"
-            aria-label="Command palette"
+            aria-modal="true"
+            aria-label="Search projects and actions"
             className="relative w-full max-w-xl overflow-hidden rounded-[10px] border border-line bg-surface shadow-pop"
             initial={{ opacity: 0, scale: 0.97, y: -8 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -152,18 +161,19 @@ export function CommandPalette() {
                     setOpen(false);
                   }
                 }}
-                placeholder="Search studies, scenarios, memos or type a command…"
+                aria-label="Search projects and actions"
+                placeholder="Search projects, recommendations and settings"
                 className="palette-input h-13 flex-1 bg-transparent py-4 text-[15px] outline-none placeholder:text-faint"
               />
               <Kbd>Esc</Kbd>
             </div>
             <div ref={listRef} className="max-h-[380px] overflow-y-auto p-2 scrollbar-thin">
               {filtered.length === 0 && (
-                <div className="px-3 py-10 text-center text-[13px] text-muted">No matches for "{q}".</div>
+                <div className="px-3 py-10 text-center text-[14px] text-muted">Nothing matches “{q}”. Try a project name.</div>
               )}
               {Object.entries(groups).map(([g, rows]) => (
                 <div key={g} className="mb-1">
-                  <div className="px-2.5 pt-2 pb-1 text-[11px] font-semibold tracking-wide text-faint uppercase">{g}</div>
+                  <div className="px-2.5 pt-2 pb-1 text-[13px] font-semibold text-muted">{g}</div>
                   {rows.map(({ c, i }) => (
                     <button
                       key={c.id}
@@ -176,8 +186,8 @@ export function CommandPalette() {
                       )}
                     >
                       <c.icon size={16} className={i === active ? 'text-brand-700' : 'text-faint'} />
-                      <span className="flex-1 truncate">{c.label}</span>
-                      {c.hint && <span className="text-[12px] text-faint">{c.hint}</span>}
+                      <span className="min-w-0 flex-1 truncate">{c.label}</span>
+                      {c.hint && <span className="max-w-[45%] truncate text-[13px] text-muted tabular">{c.hint}</span>}
                       {i === active && <CornerDownLeft size={14} className="text-brand-700" />}
                     </button>
                   ))}

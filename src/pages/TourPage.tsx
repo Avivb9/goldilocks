@@ -4,9 +4,10 @@ import { useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { PrimaryLink, SiteFooter, SiteHeader } from '../components/marketing/Site';
 import { intro, tourDetail } from '../data/intro';
+import { NEW_PROJECT } from '../logic/project';
 
 /**
- * The original first-run intro, kept as a public page at /tour.
+ * The longer explanation, as a public page at /tour.
  * Copy lives in src/data/intro.ts; edit it there.
  */
 
@@ -107,7 +108,7 @@ export function TourPage() {
 
         <motion.section variants={item} className="mt-16">
           <h2 className="text-[15px] font-semibold text-ink">{intro.steps.heading}</h2>
-          <ol className="mt-4 grid border-y border-line-strong md:grid-cols-3">
+          <ol className="mt-4 grid border-y border-line-strong md:grid-cols-4">
             {intro.steps.items.map((s, i) => (
               <li key={s} className={i > 0 ? 'border-t border-line py-6 md:border-t-0 md:border-l md:pl-6' : 'py-6 md:pr-6'}>
                 <div className="text-[17px] font-semibold text-pine tabular">{i + 1}</div>
@@ -160,17 +161,17 @@ export function TourPage() {
 
       <div className="sticky bottom-0 z-30 border-t border-line bg-surface/95 backdrop-blur">
         <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-4 px-5 py-3 md:px-10">
-          <span className="hidden text-[13.5px] text-muted md:block">Seen enough? The sample workspace is one click away.</span>
+          <span className="hidden text-[13.5px] text-muted md:block">Seen enough? Look through a finished project.</span>
           <div className="ml-auto flex items-center gap-2 sm:gap-3">
             <Link
-              to="/studies"
+              to="/example"
               className="press inline-flex h-11 items-center rounded-[10px] border border-brand-800 px-3 text-[14px] font-semibold text-brand-900 hover:bg-brand-50 sm:px-4"
             >
-              <span className="whitespace-nowrap sm:hidden">See the sample</span>
+              <span className="whitespace-nowrap sm:hidden">See the example</span>
               <span className="hidden whitespace-nowrap sm:inline">{intro.cta}</span>
             </Link>
-            <PrimaryLink to="/start?plan=team">
-              <span className="whitespace-nowrap">Start free trial</span> <ArrowRight size={15} />
+            <PrimaryLink to={NEW_PROJECT}>
+              <span className="whitespace-nowrap">Create my survey</span> <ArrowRight size={15} />
             </PrimaryLink>
           </div>
         </div>

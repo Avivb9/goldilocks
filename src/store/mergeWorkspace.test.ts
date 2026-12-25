@@ -36,9 +36,9 @@ describe('mergeWorkspace', () => {
 
 describe('safePath', () => {
   it('keeps pages inside the app and refuses other sites', () => {
-    expect(safePath('/studies/new?draft=1&step=3')).toBe('/studies/new?draft=1&step=3');
+    expect(safePath('/projects/new/ask?draft=1')).toBe('/projects/new/ask?draft=1');
     for (const bad of ['https://evil.example', '//evil.example', '/\\evil.example', 'javascript:alert(1)', '', null, undefined]) {
-      expect(safePath(bad)).toBe('/studies');
+      expect(safePath(bad)).toBe('/projects');
     }
   });
 });

@@ -21,7 +21,7 @@ export function AuthShell({ title, children, aside }: { title: string; children:
           {aside ?? (
             <>
               <p className="font-display text-[44px] leading-[1.02] tracking-[-0.02em]">Pick up where you left off.</p>
-              <p className="mt-4 text-[16px] leading-relaxed text-ink-2">Your studies, scenarios and memos follow your account to any browser.</p>
+              <p className="mt-4 text-[16px] leading-relaxed text-ink-2">Your projects follow your account to any browser.</p>
             </>
           )}
         </div>
@@ -81,7 +81,7 @@ export function SignInPage() {
   useEffect(() => {
     if (!session || mode !== 'signin') return;
     takeReturn();
-    // Someone who confirmed an email but never finished the profile has no account yet: finish that first.
+    // Someone who confirmed an email in another browser has no account yet: open it first.
     let gone = false;
     void refreshAccount()
       .catch(() => null)
@@ -133,7 +133,7 @@ export function SignInPage() {
   return (
     <AuthShell title={mode === 'reset' ? 'Reset your password' : 'Sign in'}>
       <h1 className="font-display text-[32px] leading-tight text-ink">{mode === 'reset' ? 'Reset your password' : 'Welcome back'}</h1>
-      <p className="mt-2 text-[14.5px] text-muted">{mode === 'reset' ? 'We’ll email you a link to choose a new one.' : 'Sign in to your studies.'}</p>
+      <p className="mt-2 text-[14.5px] text-muted">{mode === 'reset' ? 'We’ll email you a link to choose a new one.' : 'Sign in to your projects.'}</p>
       <form onSubmit={submit} noValidate className="mt-8 space-y-5">
         <div>
           <label htmlFor="si-email" className="text-[13.5px] font-semibold text-ink">Email</label>
@@ -208,7 +208,7 @@ export function AuthCallbackPage() {
       setBusy(true);
       try {
         await setPassword(pw);
-        nav('/studies', { replace: true });
+        nav('/projects', { replace: true });
       } catch (x) {
         setErr(x instanceof Error ? x.message : 'Could not save the password.');
       } finally {
@@ -270,8 +270,8 @@ export function BillingDonePage() {
               ? `Your trial carries on until ${new Date(account!.trialEndsAt!).toLocaleDateString()}. The first charge comes after that.`
               : 'Thanks. A receipt is on its way to your inbox.'}
           </p>
-          <Link to="/studies" className="press mt-7 inline-flex h-12 items-center gap-2 rounded-[10px] bg-pine px-5 text-[15px] font-semibold text-white hover:bg-pine-deep">
-            Back to your studies <ArrowRight size={16} />
+          <Link to="/projects" className="press mt-7 inline-flex h-12 items-center gap-2 rounded-[10px] bg-pine px-5 text-[15px] font-semibold text-white hover:bg-pine-deep">
+            Back to your projects <ArrowRight size={16} />
           </Link>
         </>
       ) : tries > 10 ? (

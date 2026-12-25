@@ -149,7 +149,7 @@ export async function signIn(email: string, password: string) {
   if (error) throw new Error(friendly(error.message));
 }
 
-export async function signInWithGitHub(next = '/studies', scopes = 'read:user user:email') {
+export async function signInWithGitHub(next = '/projects', scopes = 'read:user user:email') {
   const { error } = await supabase.auth.signInWithOAuth({ provider: 'github', options: { redirectTo: callback(`?next=${encodeURIComponent(next)}`), scopes } });
   if (error) throw new Error(friendly(error.message));
 }

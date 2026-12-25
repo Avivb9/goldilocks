@@ -6,6 +6,7 @@ import { LogoMark } from '../components/Logo';
 import { Button, FieldError, Input } from '../components/ui';
 import { SAMPLE_COMPANY } from '../data/seed';
 import { currencySymbol, uid } from '../logic/format';
+import { projectHref } from '../logic/project';
 import { SEGMENT_SIZE, SEGMENTS, type Segment, type SurveyQuestions } from '../logic/types';
 import { useStore } from '../store/useStore';
 import { fetchSurvey, submitAnswer, type PublicSurvey } from '../lib/surveys';
@@ -59,7 +60,7 @@ export function SurveyPage() {
 
   // Published surveys come from the cloud; the sample studies answer locally.
   const study = remote
-    ? { id: '', product: remote.product, currency: remote.currency, billing: remote.billing, questions: remote.questions, status: remote.status }
+    ? { id: '', product: remote.product, currency: remote.currency, billing: remote.billing, questions: remote.questions, status: remote.status, about: remote.about }
     : local;
   const brand = remote ? remote.brand : local ? (local.sample ? SAMPLE_COMPANY : 'Pricing survey') : undefined;
 
@@ -110,8 +111,8 @@ export function SurveyPage() {
           <h1 className="mt-3 text-[18px] font-semibold">This survey is {study.status === 'draft' ? 'not open yet' : 'closed'}</h1>
           <p className="mt-1 text-[14px] text-muted">Thanks for your interest. {study.status === 'draft' ? 'It will open soon.' : "We have all the answers we need."}</p>
           {!remote && (
-            <Link to={`/studies/${local!.id}`} className="mt-5 inline-block text-[13px] font-medium text-brand-700">
-              Study owner? Open it in Goldilocks →
+            <Link to={projectHref(local!.id)} className="mt-5 inline-block text-[15px] font-semibold text-pine underline underline-offset-4">
+              Your survey? Open the project
             </Link>
           )}
         </div>
@@ -153,7 +154,7 @@ export function SurveyPage() {
       }
       return;
     }
-    // A sample survey is only for looking: its study holds simulated answers.
+    // A sample survey is only for looking: its project holds simulated answers.
     if (!local!.sample) addResponses(local!.id, [{ id: `${local!.id}-${uid('w')}`, ...answer, submittedAt: new Date().toISOString(), source: 'link' }]);
     setDone(true);
   };
@@ -166,8 +167,8 @@ export function SurveyPage() {
           <h1 className="mt-3 font-display text-[24px]">Thank you</h1>
           <p className="mt-1 text-[14px] text-muted">{!remote && local?.sample ? "This is a sample survey, so your answers weren't saved." : `Your answers were recorded. They help us price ${product} fairly.`}</p>
           {!remote && (
-            <Link to={`/studies/${local!.id}/fielding`} className="mt-5 inline-block text-[13px] font-medium text-brand-700">
-              {local!.sample ? 'Back to the sample study →' : 'Study owner? See it arrive in Goldilocks →'}
+            <Link to={projectHref(local!.id, 'ask')} className="mt-5 inline-block text-[15px] font-semibold text-pine underline underline-offset-4">
+              {local!.sample ? 'Back to the example' : 'Your survey? See the answer arrive'}
             </Link>
           )}
         </motion.div>
@@ -177,12 +178,12 @@ export function SurveyPage() {
 
   return (
     <Shell brand={brand}>
-      <div className="rounded-[10px] border border-line bg-surface p-7">
-        <div className="text-[11px] font-semibold tracking-wide text-brand-700 uppercase">Pricing survey · about 1 minute</div>
-        {!remote && local?.sample && <p className="mt-2 text-[13px] text-muted">This is a sample survey. Your answers won't be saved.</p>}
-        <h1 className="mt-2 font-display text-[26px] leading-tight">What would you pay for {product}?</h1>
-        <p className="mt-2 text-[14px] leading-relaxed text-muted">
-          Four quick questions. There are no right answers, only what you think. Prices are {study.billing === 'monthly' ? 'per month' : 'per year'} in {study.currency}.
+      <div className="rounded-[10px] border border-line bg-surface p-5 sm:p-8">
+        {!remote && local?.sample && <p className="mb-4 rounded-[10px] bg-sunken px-3 py-2 text-[14px] text-ink-2">This is a sample survey. Your answers won’t be saved.</p>}
+        <h1 className="font-display text-[30px] leading-[1.1] tracking-[-0.02em]">What would you pay for {product}?</h1>
+        {study.about && <p className="mt-3 text-[16px] leading-relaxed text-ink">{study.about}</p>}
+        <p className="mt-3 text-[15px] leading-relaxed text-ink-2">
+          Four quick questions, about a minute. There are no right answers. Prices are {study.billing === 'monthly' ? 'per month' : 'per year'} in {study.currency}.
         </p>
 
         <div className="mt-6">

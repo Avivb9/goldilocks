@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import { Copy, FileText, Flag, GitCompareArrows, MoreHorizontal, Pencil, Plus, SlidersHorizontal, Trash2 } from 'lucide-react';
+import { Copy, Flag, GitCompareArrows, MoreHorizontal, Pencil, Plus, SlidersHorizontal, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Bar, BarChart, CartesianGrid, Cell, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
@@ -7,6 +7,7 @@ import { Badge, Button, Card, CardHeader, ConfirmModal, Delta, EmptyState, Field
 import { FEATURE_NAME } from '../data/features';
 import { simulate, type SimResult } from '../logic/choiceModel';
 import { money, moneyCompact, num, pct, relChange, relativeTime } from '../logic/format';
+import { projectHref } from '../logic/project';
 import type { Scenario } from '../logic/types';
 import { useBaseline, useStore } from '../store/useStore';
 
@@ -32,7 +33,8 @@ const ROWS: Row[] = [
   { label: 'Moved to a higher plan', get: (r) => r.upgrades, fmt: (v) => num(v), versusBase: true, hint: 'Customers a month, compared with the baseline' },
 ];
 
-export function ScenariosPage() {
+export function ScenariosPage({ projectId }: { projectId: string }) {
+  const lab = projectHref(projectId, 'packages');
   const scenarios = useStore((s) => s.scenarios);
   const compareIds = useStore((s) => s.compareIds);
   const setCompareIds = useStore((s) => s.setCompareIds);
@@ -59,7 +61,7 @@ export function ScenariosPage() {
   const toggleCompare = (id: string) => {
     if (id === baseline.id) return;
     if (compareIds.includes(id)) setCompareIds(compareIds.filter((x) => x !== id));
-    else if (compared.length >= 3) toast('Compare up to 3 scenarios at a time. Deselect one first.', 'info');
+    else if (compared.length >= 3) toast('Compare up to 3 options at a time. Deselect one first.', 'info');
     else setCompareIds([...compareIds.filter((x) => scenarios.some((s) => s.id === x)), id]);
   };
 
@@ -68,11 +70,11 @@ export function ScenariosPage() {
   return (
     <div>
       <PageHeader
-        title="Scenarios"
-        description="Pricing setups you saved in the lab. Pick up to three to compare with the baseline."
+        title="Compare options"
+        description="Plans you saved. Pick up to three to compare with the baseline."
         actions={
-          <Button variant="primary" icon={<Plus size={15} />} onClick={() => navigate('/lab')}>
-            New scenario
+          <Button variant="primary" icon={<Plus size={15} />} onClick={() => navigate(lab)}>
+            New option
           </Button>
         }
       />
@@ -80,7 +82,7 @@ export function ScenariosPage() {
       <div className="grid gap-5 xl:grid-cols-[280px_minmax(0,1fr)] min-[87.5rem]:grid-cols-[360px_minmax(0,1fr)]">
         <Card pad={false} className="self-start">
           <div className="border-b border-line px-4 py-3 text-[13px] text-muted">
-            {scenarios.length} {scenarios.length === 1 ? 'scenario' : 'scenarios'} · comparing {compared.length} of 3
+            {scenarios.length} {scenarios.length === 1 ? 'option' : 'options'}, comparing {compared.length} of 3
           </div>
           <ul>
             {scenarios.map((s) => {
@@ -118,8 +120,7 @@ export function ScenariosPage() {
                       </button>
                     )}
                     items={[
-                      { label: 'Open in Packaging lab', icon: <SlidersHorizontal size={14} />, onSelect: () => { loadScenario(s.id); navigate('/lab'); } },
-                      { label: 'Generate memo', icon: <FileText size={14} />, onSelect: () => navigate(`/memos?new=1&scenario=${s.id}`) },
+                      { label: 'Open and change', icon: <SlidersHorizontal size={14} />, onSelect: () => { loadScenario(s.id); navigate(lab); } },
                       { label: 'Rename', icon: <Pencil size={14} />, onSelect: () => setRenaming(s) },
                       { label: 'Duplicate', icon: <Copy size={14} />, onSelect: () => { duplicateScenario(s.id); toast(`Duplicated "${s.name}"`); } },
                       ...(!isBase ? [{ label: 'Set as baseline', icon: <Flag size={14} />, onSelect: () => { setBaseline(s.id); toast(`"${s.name}" is now the baseline`); } }] : []),
@@ -128,7 +129,7 @@ export function ScenariosPage() {
                         label: 'Delete',
                         icon: <Trash2 size={14} />,
                         danger: true,
-                        onSelect: () => (isBase ? toast('Set another scenario as baseline before deleting this one.', 'info') : setDeleting(s)),
+                        onSelect: () => (isBase ? toast('Set another option as baseline before deleting this one.', 'info') : setDeleting(s)),
                       },
                     ]}
                   />
@@ -143,8 +144,8 @@ export function ScenariosPage() {
             <Card>
               <EmptyState
                 icon={<GitCompareArrows size={20} />}
-                title="Pick scenarios to compare"
-                body="Tick up to three scenarios in the list. Each one is compared with the baseline, line by line."
+                title="Pick options to compare"
+                body="Tick up to three options in the list. Each one is compared with the baseline, line by line."
               />
             </Card>
           ) : (
@@ -157,7 +158,7 @@ export function ScenariosPage() {
                       {columns.map((s) => (
                         <th key={s.id} className={clsx('px-2 py-3.5 text-right align-top break-words sm:px-4', s.id === baseline.id && 'bg-sunken/60')}>
                           <div className="text-[13px] font-semibold text-ink">{s.name}</div>
-                          <div className={clsx('text-[11.5px] font-normal text-muted', s.id !== baseline.id && 'max-sm:hidden')}>{s.id === baseline.id ? 'Baseline' : s.note || 'Scenario'}</div>
+                          <div className={clsx('text-[11.5px] font-normal text-muted', s.id !== baseline.id && 'max-sm:hidden')}>{s.id === baseline.id ? 'Baseline' : s.note || 'Option'}</div>
                         </th>
                       ))}
                     </tr>
@@ -214,9 +215,9 @@ export function ScenariosPage() {
                   </tbody>
                 </table>
               </Card>
-              <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_260px] min-[87.5rem]:grid-cols-[minmax(0,1fr)_300px]">
+              <div>
                 <Card>
-                  <CardHeader title="New monthly revenue by scenario" subtitle="From one month of trials" />
+                  <CardHeader title="New monthly revenue by option" subtitle="From one month of trials" />
                   <div className="h-[220px]">
                     <ResponsiveContainer>
                       <BarChart data={chartData} layout="vertical" margin={{ top: 0, right: 52, left: 0, bottom: 0 }}>
@@ -234,21 +235,6 @@ export function ScenariosPage() {
                     </ResponsiveContainer>
                   </div>
                 </Card>
-                <Card>
-                  <div>
-                    <div className="text-[15px] font-semibold">Turn it into a recommendation</div>
-                    <p className="mt-1 text-[13px] leading-relaxed text-muted">
-                      A memo with the reasons, the risks, a test plan and a rollout checklist, built on these numbers. Write it for:
-                    </p>
-                  </div>
-                  <div className="mt-4 space-y-2">
-                    {compared.map((s) => (
-                      <Button key={s.id} className="w-full justify-start" icon={<FileText size={14} />} onClick={() => navigate(`/memos?new=1&scenario=${s.id}`)} aria-label={`Write a memo for ${s.name}`} title={s.name}>
-                        <span className="truncate">{s.name}</span>
-                      </Button>
-                    ))}
-                  </div>
-                </Card>
               </div>
             </>
           )}
@@ -260,7 +246,7 @@ export function ScenariosPage() {
         open={!!deleting}
         onClose={() => setDeleting(null)}
         title={`Delete "${deleting?.name ?? ''}"?`}
-        description="This can't be undone. Memos written from it keep their text."
+        description="This can't be undone."
         onConfirm={() => {
           if (!deleting) return;
           deleteScenario(deleting.id);
@@ -285,21 +271,21 @@ function RenameModal({ scenario, onClose }: { scenario: Scenario | null; onClose
   }
   if (!scenario && openFor) setOpenFor(null);
   const err = !name.trim()
-    ? 'Name the scenario.'
+    ? 'Name the option.'
     : scenarios.some((s) => s.id !== scenario?.id && s.name.toLowerCase() === name.trim().toLowerCase())
-      ? 'Another scenario has this name.'
+      ? 'Another option has this name.'
       : undefined;
   const save = () => {
     if (!scenario || err) return;
     rename(scenario.id, name.trim(), note.trim());
-    toast('Scenario updated');
+    toast('Option updated');
     onClose();
   };
   return (
     <Modal
       open={!!scenario}
       onClose={onClose}
-      title="Rename scenario"
+      title="Rename option"
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>

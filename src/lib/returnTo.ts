@@ -4,7 +4,7 @@
  */
 const KEY = 'goldilocks-return-to';
 
-export function safePath(path: string | null | undefined, fallback = '/studies'): string {
+export function safePath(path: string | null | undefined, fallback = '/projects'): string {
   return path && /^\/(?![/\\])/.test(path) ? path : fallback;
 }
 
@@ -12,12 +12,21 @@ export function rememberReturn(path: string) {
   try {
     localStorage.setItem(KEY, safePath(path));
   } catch {
-    /* storage blocked: they land on their studies instead */
+    /* storage blocked: they land on their projects instead */
+  }
+}
+
+/** Where they were going, without forgetting it. */
+export function peekReturn(fallback = '/projects'): string {
+  try {
+    return safePath(localStorage.getItem(KEY), fallback);
+  } catch {
+    return fallback;
   }
 }
 
 /** Reads the saved page once and forgets it. */
-export function takeReturn(fallback = '/studies'): string {
+export function takeReturn(fallback = '/projects'): string {
   try {
     const p = localStorage.getItem(KEY);
     localStorage.removeItem(KEY);

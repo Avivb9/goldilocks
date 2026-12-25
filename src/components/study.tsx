@@ -1,7 +1,7 @@
 import clsx from 'clsx';
 import { AlertTriangle, CheckCircle2, Download, FileUp, Upload } from 'lucide-react';
 import { useRef, useState } from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import {
   COLUMN_LABEL,
   countAlreadyImported,
@@ -14,52 +14,16 @@ import {
   type ColumnMap,
   type CsvParseResult,
 } from '../logic/csv';
-import { money, num, relativeTime } from '../logic/format';
+import { money, num } from '../logic/format';
+import { NEW_PROJECT, projectHref } from '../logic/project';
 import { SAMPLE_IMPORT_BLOCKED } from '../logic/sample';
-import { SEGMENT_LABEL, type Segment, type Study, type StudyStatus } from '../logic/types';
+import { SEGMENT_LABEL, type Segment, type Study } from '../logic/types';
 import { useStore } from '../store/useStore';
 import { Badge, Button, FieldError, Label, Modal, Select, Textarea } from './ui';
 
-export function StatusBadge({ status }: { status: StudyStatus }) {
-  if (status === 'completed') return <Badge tone="green" dot>Closed</Badge>;
-  if (status === 'fielding') return <Badge tone="active" dot pulse>Collecting</Badge>;
-  return <Badge tone="gray" dot>Draft</Badge>;
-}
-
-/** A study made from a CSV never published a survey, so it has no link and no target to reach. */
+/** A project made from a CSV never published a survey, so it has no link and no target to reach. */
 export function hasSurvey(s: Study): boolean {
   return !!s.sample || !!s.live || s.status === 'fielding';
-}
-
-export function studyHref(s: Study): string {
-  if (s.status === 'draft') return `/studies/new?draft=${s.id}`;
-  return `/studies/${s.id}/${s.status === 'fielding' ? 'fielding' : 'analysis'}`;
-}
-
-export function StudyTabs({ study }: { study: Study }) {
-  const tabs = [
-    { to: `/studies/${study.id}/analysis`, label: 'Result' },
-    { to: `/studies/${study.id}/fielding`, label: study.status === 'fielding' ? 'Collecting answers' : 'Answers' },
-  ];
-  return (
-    <div className="mb-6 flex gap-5 border-b border-line">
-      {tabs.map((t) => (
-        <NavLink
-          key={t.to}
-          to={t.to}
-          className={({ isActive }) =>
-            clsx(
-              '-mb-px border-b-2 pb-2.5 text-[13.5px] font-medium transition-colors',
-              isActive ? 'border-brand-600 text-ink' : 'border-transparent text-muted hover:text-ink',
-            )
-          }
-        >
-          {t.label}
-        </NavLink>
-      ))}
-      <span className="ml-auto pb-2.5 text-[12px] text-faint">Updated {relativeTime(study.updatedAt)}</span>
-    </div>
-  );
 }
 
 export function ImportCsvModal({ study, open, onClose }: { study: Study; open: boolean; onClose: () => void }) {
@@ -126,13 +90,13 @@ export function ImportCsvModal({ study, open, onClose }: { study: Study; open: b
       toast(SAMPLE_IMPORT_BLOCKED, 'error');
       return;
     }
-    toast(`Imported ${num(result.valid.length)} answers into ${study.name}`);
+    toast(`Imported ${num(result.valid.length)} ${result.valid.length === 1 ? 'answer' : 'answers'}`);
     close();
     // Imported answers need no survey link, so a draft goes straight to its result.
     if (study.status === 'draft') {
       const now = new Date().toISOString();
       updateStudy(study.id, { status: 'completed', completedAt: now, targetResponses: study.responses.length + result.valid.length });
-      navigate(`/studies/${study.id}/analysis`);
+      navigate(projectHref(study.id, 'range'));
     }
   };
 
@@ -152,7 +116,7 @@ export function ImportCsvModal({ study, open, onClose }: { study: Study; open: b
               variant="primary"
               onClick={() => {
                 close();
-                navigate('/studies/new');
+                navigate(NEW_PROJECT);
               }}
             >
               Create your own project
@@ -161,7 +125,7 @@ export function ImportCsvModal({ study, open, onClose }: { study: Study; open: b
         }
       >
         <p className="text-[13.5px] leading-relaxed text-ink-2">
-          Name the plan you are pricing, then choose Import a CSV on the last step. Your answers and the simulated ones never mix.
+          Name the plan you are pricing, then choose “I already have answers”. Your answers and the simulated ones never mix.
         </p>
       </Modal>
     );
@@ -300,14 +264,14 @@ export function ImportCsvModal({ study, open, onClose }: { study: Study; open: b
               )}
               {otherCurrency && (
                 <FieldError>
-                  The file has prices in {otherCurrency} and this study is in {study.currency}. The numbers are imported as they are, without converting them.
+                  The file has prices in {otherCurrency} and this project is in {study.currency}. The numbers are imported as they are, without converting them.
                 </FieldError>
               )}
               {repeats > 0 && (
                 <FieldError>
                   {repeats === result.valid.length
-                    ? `All ${num(repeats)} of these answers are already in this study. Importing them again counts each person twice.`
-                    : `${num(repeats)} of these answers ${repeats === 1 ? 'is' : 'are'} already in this study and would be counted twice.`}
+                    ? `All ${num(repeats)} of these answers are already in this project. Importing them again counts each person twice.`
+                    : `${num(repeats)} of these answers ${repeats === 1 ? 'is' : 'are'} already in this project and would be counted twice.`}
                 </FieldError>
               )}
               {!result.hasSegment && result.missing.length === 0 && (
@@ -375,8 +339,8 @@ export function ImportCsvModal({ study, open, onClose }: { study: Study; open: b
               )}
             </>
           )}
-          <button onClick={reset} className="text-[12.5px] font-medium text-brand-700 hover:text-brand-800">
-            ← Choose a different file
+          <button onClick={reset} className="text-[14px] font-semibold text-pine underline underline-offset-4">
+            Choose a different file
           </button>
         </div>
       )}

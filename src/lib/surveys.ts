@@ -3,6 +3,8 @@
  * link can answer it, and new answers are pulled back into the owner's study.
  */
 import { useEffect } from 'react';
+import { SAMPLE_COMPANY } from '../data/seed';
+import { projectHref } from '../logic/project';
 import type { Segment, Study, SurveyQuestions, VWResponse } from '../logic/types';
 import { announceProgress } from '../store/progress';
 import { useStore } from '../store/useStore';
@@ -13,7 +15,9 @@ export interface PublicSurvey {
   currency: Study['currency'];
   billing: Study['billing'];
   questions: SurveyQuestions;
-  /** Shown at the top of the survey: the buyer's company or name. */
+  /** One line about the product, shown above the questions. */
+  about?: string;
+  /** Shown at the top of the survey: who is asking. */
   brand: string;
   status: 'draft' | 'fielding' | 'completed';
 }
@@ -21,6 +25,19 @@ export interface PublicSurvey {
 export const ACTIVE_STUDY_LIMIT: Record<string, number> = { free: 1, starter: 2, team: 10 };
 /** Answers a study can collect on each plan. The database enforces the same numbers. */
 export const ANSWER_LIMIT: Record<string, number> = { free: 50, starter: 500, team: 5000 };
+
+/** Why another survey cannot go live on this plan, or null when it can. */
+export function liveLimit(plan: string, id: string): string | null {
+  const cap = ACTIVE_STUDY_LIMIT[plan] ?? 1;
+  const active = useStore.getState().studies.filter((x) => x.live && x.status === 'fielding' && x.id !== id).length;
+  return active < cap ? null : `Your plan runs ${cap} live ${cap === 1 ? 'survey' : 'surveys'} at a time. Close one or choose a bigger plan.`;
+}
+
+const NO_BRAND = 'Pricing survey';
+/** Who a survey says it is from. The name on the account is private, so it is never used here. */
+export function surveyBrand(study: Pick<Study, 'brand' | 'sample'>): string {
+  return study.brand?.trim() || (study.sample ? SAMPLE_COMPANY : useCloud.getState().account?.company?.trim()) || NO_BRAND;
+}
 
 async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
   const { data, error } = await supabase.rpc(fn, args);
@@ -30,20 +47,20 @@ async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
 
 /** Publishes (or re-publishes) a study's survey. Returns how many answers the plan allows. */
 export async function publishStudy(study: Study, status: 'fielding' | 'completed'): Promise<number> {
-  const acc = useCloud.getState().account;
   const survey: Omit<PublicSurvey, 'status'> = {
     product: study.product,
     currency: study.currency,
     billing: study.billing,
     questions: study.questions,
-    brand: acc?.company || acc?.name || 'Pricing survey',
+    about: study.about,
+    brand: surveyBrand(study),
   };
   try {
     const r = await rpc<{ maxResponses: number }>('saas_gl_publish', { p_slug: study.slug, p_study_id: study.id, p_survey: survey, p_status: status });
     return r.maxResponses;
   } catch (e) {
     const msg = e instanceof Error ? e.message : '';
-    if (/slug taken/.test(msg)) throw new Error('That survey link is already in use. Rename the study and try again.');
+    if (/slug taken/.test(msg)) throw new Error('That survey link is already in use. Change the product name a little and try again.');
     throw new Error('Could not publish the survey. Check your connection and try again.');
   }
 }
@@ -84,10 +101,10 @@ async function pull(study: Study) {
     await publishStudy(study, 'completed');
     st.completeStudy(study.id);
     announceProgress(study, Math.min(study.responses.length, study.targetResponses - 1), total);
-    st.toast(`${study.name} reached ${study.targetResponses} answers`, 'success', { label: 'See the result', href: `/studies/${study.id}/analysis` });
+    st.toast(`${study.name} reached ${study.targetResponses} answers`, 'success', { label: 'See the result', href: projectHref(study.id, 'range') });
   } else {
     announceProgress(study, study.responses.length, total);
-    st.toast(`${fresh.length} new ${fresh.length === 1 ? 'answer' : 'answers'} on ${study.name}`, 'info', { label: 'Open', href: `/studies/${study.id}/fielding` });
+    st.toast(`${fresh.length} new ${fresh.length === 1 ? 'answer' : 'answers'} on ${study.name}`, 'info', { label: 'Open', href: projectHref(study.id, 'ask') });
   }
 }
 

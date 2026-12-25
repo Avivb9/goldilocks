@@ -2,15 +2,18 @@ import { ArrowRight, Check, Plus, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { BillingToggle } from '../components/marketing/BillingToggle';
-import { LevelFigure, useSampleVW } from '../components/marketing/LevelFigure';
+import { FactLine } from '../components/facts';
+import { LevelFigure } from '../components/marketing/LevelFigure';
 import { PlanGrid } from '../components/marketing/PlanGrid';
 import { PrimaryLink, SiteFooter, SiteHeader } from '../components/marketing/Site';
+import { RangeStrip } from '../components/RangeStrip';
 import { PLANS, TRIAL_DAYS, type Billing } from '../data/pricing';
-import { defaultQuestions, seedScenarios, seedStudies } from '../data/seed';
-import { money } from '../logic/format';
-import { FEATURE_NAME } from '../data/features';
-import { memoFacts } from '../logic/memo';
+import { defaultQuestions, seedStudies } from '../data/seed';
+import { NEW_PROJECT, projectHref } from '../logic/project';
+import { recommend } from '../logic/recommendation';
 import type { SurveyQuestions } from '../logic/types';
+
+const EXAMPLE = projectHref('pro-q3', 'range');
 
 function useTitle(t: string) {
   useEffect(() => {
@@ -33,8 +36,8 @@ const wrap = 'mx-auto max-w-[1280px] px-5 md:px-10';
 const STEPS: [string, string][] = [
   ['Ask your buyers', 'Send a survey link with four price questions, or import answers you already have as a CSV file.'],
   ['See the range', 'Read the lowest and highest price buyers accept, and the one the fewest people object to.'],
-  ['Compare packages', 'Change prices, seat limits and features, and see how an example market of 2,000 simulated buyers reacts.'],
-  ['Take the recommendation', 'Get a written memo with the reasons, the risks and a price test plan. Edit it, copy it or print it.'],
+  ['Try packages', 'Optional. Change prices, seat limits and features, and see how an example market of 2,000 simulated buyers reacts.'],
+  ['Share the recommendation', 'One page with the price, the reason, the risk and how to test it. Edit it, copy it or print it.'],
 ];
 
 const QUESTION_LABELS: [keyof SurveyQuestions, string][] = [
@@ -50,7 +53,7 @@ const CAN = [
   'Which answers were left out as extreme, and what changes if you put them back.',
 ];
 const CANNOT = [
-  'What people will really pay. Answers are opinions, so the memo includes a price test.',
+  'What people will really pay. Answers are opinions, so every recommendation includes a price test.',
   'A price from a handful of answers. Goldilocks waits for 50 before it recommends one.',
   'How your own market reacts to a new package. That part uses simulated buyers, and says so.',
 ];
@@ -64,90 +67,54 @@ const FAQ: [string, string][] = [
     'Do I need to find the buyers myself?',
     'Yes. Send the survey link to customers, trial users or people you recruit, or import answers you already have. To see the method first, open the finished example. It has 212 simulated answers.',
   ],
-  ['How long does a study take?', 'Setting up takes about 10 minutes, and each buyer needs about a minute to answer. How fast answers arrive depends on who you send it to.'],
+  ['How long does it take?', 'Writing the survey takes a few minutes: the product, one line about it and the currency. Each buyer needs about a minute to answer. How fast answers arrive depends on who you send it to.'],
   [
     'What happens when my trial ends?',
-    `Nothing is charged automatically. After ${TRIAL_DAYS} days you pick a paid plan or carry on with Free, and your studies, scenarios and memos stay where they are.`,
+    `Nothing is charged automatically. After ${TRIAL_DAYS} days you pick a paid plan or carry on with Free, and your projects stay where they are.`,
   ],
   [
     'Where does my data live?',
     'Until you create an account, your work stays in the browser you are using. With an account, it is saved there and opens on any device. The people who answer your survey never need an account.',
   ],
-  ['Can I invite my team?', 'Not yet. Each account is for one person. You can copy, print or save the memo and send it to anyone.'],
+  ['Can I invite my team?', 'Not yet. Each account is for one person. You can copy, print or save the recommendation and send it to anyone.'],
 ];
 
-/** The recommendation a study ends in, built from the sample study and the sample scenario. */
-function MemoSheet() {
-  const vw = useSampleVW();
-  const { f, scenario, baseline } = useMemo(() => {
-    const studies = seedStudies();
-    const scenarios = seedScenarios();
-    return { f: memoFacts({ scenario: scenarios[1], baseline: scenarios[0], study: studies[0] }), scenario: scenarios[1], baseline: scenarios[0] };
-  }, []);
-  const pmc = Math.round(vw.pmc ?? 0);
-  const pme = Math.round(vw.pme ?? 0);
-  const mrr = (f.result.mrr - f.baseResult.mrr) / f.baseResult.mrr;
-  const price = f.focusTier.price;
-  const inside = price >= pmc && price <= pme;
-  const lo = pmc * 0.5;
-  const hi = pme * 1.35;
-  const pct = (v: number) => `${((v - lo) / (hi - lo)) * 100}%`;
-  const added = f.focusTier.features.filter((x) => !f.focusBaseTier.features.includes(x)).map((x) => FEATURE_NAME[x]);
-  const label = 'text-[13.5px] text-muted';
+/** The page a project ends in, worked out live from the example's survey answers. */
+function SampleRecommendation() {
+  const study = useMemo(() => seedStudies()[0], []);
+  const r = useMemo(() => recommend(study), [study]);
+  if (!r) return null;
+  const today = study.rec?.currentPrice ?? null;
+  const part = 'grid gap-x-6 gap-y-1.5 border-t border-line py-4 sm:grid-cols-[9.5rem_minmax(0,1fr)]';
+  const head = 'text-[16px] font-semibold text-ink';
+  const text = 'text-[16px] leading-relaxed text-ink-2';
   return (
-    <article aria-label="Sample recommendation" className="rounded-[10px] border border-line-strong bg-surface p-6 md:p-10">
-      <p className={label}>Recommendation. Sample data, simulated answers.</p>
-      <h3 className="mt-3 font-display text-[clamp(24px,2.6vw,34px)] leading-[1.12] [text-wrap:balance]">
-        Move {f.focusTier.name} from {money(f.focusBaseTier.price)} to {money(price)} a month{added.length > 0 && `, with ${added.join(' and ')} included`}.
-      </h3>
-      <p className="mt-3 max-w-[56ch] text-[16px] leading-relaxed text-ink-2">
-        Buyers accept {money(pmc)} to {money(pme)}. {money(price)} is {inside ? 'inside' : 'outside'} that range. In the simulated market, new monthly revenue {mrr >= 0 ? 'rises' : 'falls'} by {Math.abs(mrr * 100).toFixed(1)}%.
+    <article aria-label="Sample recommendation" className="rounded-[10px] border border-line-strong bg-surface p-5 sm:p-8 md:p-10">
+      <p className="text-[14px] text-muted">Pricing recommendation. Sample data, simulated answers.</p>
+      <h3 className="mt-3 font-display text-[clamp(28px,3vw,42px)] leading-[1.06] tracking-[-0.02em] [text-wrap:balance]">{r.title}</h3>
+      <p className="mt-3 max-w-[56ch] text-[17px] leading-relaxed text-ink-2">
+        <FactLine line={r.summary} />
       </p>
-
-      <div className="mt-7" aria-hidden>
-        <div className="relative mb-3 h-5 text-[13.5px] tabular">
-          <span className="absolute -translate-x-1/2 font-semibold whitespace-nowrap" style={{ left: pct(price) }}>{money(price)} proposed</span>
-        </div>
-        <div className="relative h-7 rounded-[6px] border border-line-strong bg-canvas">
-          <div className="absolute inset-y-0 border-x border-ink bg-vial" style={{ left: pct(pmc), right: `calc(100% - ${pct(pme)})` }} />
-          <div className="absolute -inset-y-1.5 w-[3px] -translate-x-1/2 bg-ink" style={{ left: pct(price) }} />
-        </div>
-        <div className="relative mt-3 h-5 text-[13.5px] tabular">
-          <span className="absolute text-muted" style={{ left: pct(pmc) }}>{money(pmc)}</span>
-          <span className="absolute -translate-x-full text-muted" style={{ left: pct(pme) }}>{money(pme)}</span>
-        </div>
+      <RangeStrip className="mt-6 mb-7" currency={study.currency} price={r.price} today={today} rows={[{ label: 'All buyers', low: r.range[0], high: r.range[1], best: r.price }]} />
+      <div className={part}>
+        <h4 className={head}>Why this price</h4>
+        <p className={text}>
+          <FactLine line={r.why[1]} />
+        </p>
       </div>
-
-      <div className="mt-7 grid gap-x-10 gap-y-7 border-t border-line pt-6 sm:grid-cols-2">
-        <table className="w-full self-start text-[15px]">
-          <thead>
-            <tr className={label}>
-              <th className="pb-2 text-left font-normal">Plan</th>
-              <th className="pb-2 text-right font-normal">Today</th>
-              <th className="pb-2 text-right font-normal">Proposed</th>
-            </tr>
-          </thead>
-          <tbody>
-            {scenario.tiers.map((t, i) => {
-              const b = baseline.tiers[i];
-              const changed = b && b.price !== t.price;
-              return (
-                <tr key={t.id} className="border-t border-line">
-                  <td className="py-2">{t.name}</td>
-                  <td className="py-2 text-right text-muted tabular">{b ? money(b.price) : ''}</td>
-                  <td className={changed ? 'py-2 text-right font-semibold tabular' : 'py-2 text-right tabular'}>{money(t.price)}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-        <div>
-          <h4 className={label}>Before you roll it out</h4>
-          <p className="mt-2 text-[15px] leading-relaxed text-ink-2">
-            Test the new price with {f.perArm.toLocaleString()} trials in each group. At the sample company’s volume, that takes about {f.weeks} weeks.
-          </p>
-        </div>
+      <div className={part}>
+        <h4 className={head}>What could go wrong</h4>
+        <p className={text}>
+          <FactLine line={r.risks[0]} />
+        </p>
       </div>
+      <div className={part}>
+        <h4 className={head}>How to test it</h4>
+        <p className={text}>
+          <FactLine line={r.test.steps[0]} />
+        </p>
+      </div>
+      <p className="border-t border-line pt-4 text-[15px] text-muted">Select an underlined number to see where it comes from.</p>
     </article>
   );
 }
@@ -173,14 +140,14 @@ export function LandingPage() {
                 Send four questions to your buyers. Goldilocks turns the answers into a price range you can defend.
               </p>
               <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-4">
-                <PrimaryLink to="/studies/new" size="lg">
+                <PrimaryLink to={NEW_PROJECT} size="lg">
                   Create my price survey <ArrowRight size={17} />
                 </PrimaryLink>
-                <Link to="/studies/pro-q3/analysis" className="text-[16px] font-semibold underline decoration-line-strong underline-offset-[5px] hover:decoration-pine">
+                <Link to={EXAMPLE} className="text-[16px] font-semibold underline decoration-line-strong underline-offset-[5px] hover:decoration-pine">
                   See a finished example
                 </Link>
               </div>
-              <p className="mt-4 text-[14px] text-muted">Takes about 10 minutes. Sending it needs a free account, no card.</p>
+              <p className="mt-4 text-[14px] text-muted">Three things to fill in. Sending it needs a free account, no card.</p>
             </div>
           </div>
           <div className="mt-10 md:mt-14">
@@ -200,7 +167,7 @@ export function LandingPage() {
                 Bring this instead: a price, the range behind it and a plan to test it.
               </p>
             </div>
-            <MemoSheet />
+            <SampleRecommendation />
           </div>
         </section>
 
@@ -275,9 +242,9 @@ export function LandingPage() {
           <div className={`${wrap} py-12 md:py-24`}>
             <div className="flex flex-wrap items-end justify-between gap-6">
               <div>
-                <h2 className={h2}>Your first study is free</h2>
+                <h2 className={h2}>Your first survey is free</h2>
                 <p className="mt-4 max-w-[52ch] text-[17px] leading-relaxed text-ink-2">
-                  Free covers one live study with up to 50 answers. Paid plans allow more studies and more answers, with a {TRIAL_DAYS}-day trial.
+                  Free covers one live survey with up to 50 answers. Paid plans allow more surveys and more answers, with a {TRIAL_DAYS}-day trial.
                 </p>
               </div>
               <div className="hidden md:block">
@@ -293,7 +260,7 @@ export function LandingPage() {
                 <li key={p.id} className="flex items-baseline justify-between gap-6 border-b border-line py-3.5">
                   <div>
                     <h3 className="text-[17px] font-semibold">{p.name}</h3>
-                    <p className="mt-0.5 text-[15px] leading-snug text-muted">{p.features.filter((x) => /live stud|answers/.test(x)).join('. ')}.</p>
+                    <p className="mt-0.5 text-[15px] leading-snug text-muted">{p.features.filter((x) => /live survey|answers/.test(x)).join('. ')}.</p>
                   </div>
                   <span className="shrink-0 text-right text-[17px] font-semibold tabular">
                     {p.price === null ? 'Custom' : `$${p.price}`}
@@ -334,10 +301,10 @@ export function LandingPage() {
           <div className={`${wrap} flex flex-col gap-8 py-12 md:flex-row md:items-end md:justify-between md:py-20`}>
             <h2 className={`${h2} max-w-[18ch]`}>Find out what your buyers will accept.</h2>
             <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
-              <PrimaryLink to="/studies/new" size="lg">
+              <PrimaryLink to={NEW_PROJECT} size="lg">
                 Create my price survey <ArrowRight size={17} />
               </PrimaryLink>
-              <Link to="/studies/pro-q3/analysis" className="text-[16px] font-semibold underline decoration-line-strong underline-offset-[5px] hover:decoration-pine">
+              <Link to={EXAMPLE} className="text-[16px] font-semibold underline decoration-line-strong underline-offset-[5px] hover:decoration-pine">
                 See a finished example
               </Link>
             </div>
