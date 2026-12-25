@@ -44,12 +44,19 @@ export function relChange(next: number, prev: number): number {
   return (next - prev) / Math.abs(prev);
 }
 
-/** Rounds to a "charm" price ending in 9 (29, 79, 199) */
+/** Rounds to the nearest "charm" price ending in 9 (29, 79, 199) */
 export function nicePrice(x: number): number {
   if (x < 15) return Math.max(1, Math.round(x));
-  if (x < 100) return Math.max(9, Math.round(x / 10) * 10 - 1);
-  if (x < 1000) return Math.round(x / 50) * 50 - 1;
-  return Math.round(x / 100) * 100 - 1;
+  const step = x < 200 ? 10 : x < 1000 ? 50 : 100;
+  return Math.round((x + 1) / step) * step - 1;
+}
+
+/** Three starting plan prices from the accepted range and the price fewest buyers object to. */
+export function startingPrices(low: number, best: number, high: number): [number, number, number] {
+  const cap = (p: number) => Math.min(5000, Math.max(1, p));
+  // Rounding must never push the middle plan out of the range buyers accept.
+  const middle = nicePrice(best);
+  return [cap(nicePrice(low * 0.5)), cap(middle >= low && middle <= high ? middle : Math.round(best)), cap(nicePrice(high * 2))];
 }
 
 export function relativeTime(iso: string, now = Date.now()): string {

@@ -31,7 +31,7 @@ import {
 import { Badge, Button, Card, CardHeader, FieldError, Input, Label, Modal, PageHeader, Segmented, Select, Slider, Switch, Textarea } from '../components/ui';
 import { FEATURES } from '../data/features';
 import { priceSweep, simulate } from '../logic/choiceModel';
-import { money, moneyCompact, nicePrice, num, pct, relChange } from '../logic/format';
+import { money, moneyCompact, startingPrices, num, pct, relChange } from '../logic/format';
 import { generateInsights, type Insight } from '../logic/insights';
 import { SEGMENT_LABEL, SEGMENTS, type Segment, type SegmentMix, type Tier } from '../logic/types';
 import { labPrice, sameCurrencyAsLab, studyMoney, studyRange } from '../logic/studyPrice';
@@ -751,9 +751,9 @@ function PrefillModal({ open, onClose }: { open: string | null; onClose: () => v
   // The lab works per month, so a yearly study is divided by 12 before its prices go in.
   const proposal = useMemo(() => {
     if (!study || !vw || !hasEnough(vw)) return null;
-    const [low, middle, high] = [vw.pmc, ((vw.opp ?? 0) + (vw.ipp ?? 0)) / 2, vw.pme].map((p) => labPrice(study, p));
-    if (low === null || high === null || !middle) return null;
-    return [low * 0.5, middle, high * 2.1].map((p) => Math.min(5000, Math.max(1, nicePrice(p))));
+    const [low, best, high] = [vw.pmc, vw.opp ?? vw.ipp, vw.pme].map((p) => labPrice(study, p));
+    if (low === null || high === null || !best) return null;
+    return startingPrices(low, best, high);
   }, [study, vw]);
   return (
     <Modal
@@ -829,7 +829,7 @@ function PrefillModal({ open, onClose }: { open: string | null; onClose: () => v
           <p className="text-[12.5px] leading-relaxed text-muted">
             {study?.billing === 'annual' && 'The study asked for yearly prices. The plans above show them per month. '}
             {study && !sameCurrencyAsLab(study) && `The lab works in dollars and the study is in ${study.currency}. The numbers are copied, not converted. `}
-            Features and seat limits stay as they are.
+            Prices are rounded. Features and seat limits stay as they are.
           </p>
         </div>
       )}

@@ -118,13 +118,13 @@ function Sidebar() {
     Memos: memos.length,
   };
   return (
-    <aside className="hidden w-[244px] shrink-0 flex-col bg-brand-900 text-white md:flex no-print">
+    <aside className="hidden w-[244px] shrink-0 flex-col overflow-x-hidden overflow-y-auto bg-brand-900 text-white scrollbar-thin [scrollbar-color:rgb(255_255_255/0.28)_transparent] md:flex no-print [&>*]:shrink-0">
       <div className="flex h-16 items-center px-5">
         <NavLink to="/studies" aria-label="Goldilocks, your studies">
           <Logo inverse />
         </NavLink>
       </div>
-      <nav className="mt-3 flex flex-col px-3" aria-label="Main">
+      <nav className="mt-3 flex flex-col px-3 short:mt-0" aria-label="Main">
         {NAV.map((n) => {
           const active = n.match(pathname);
           return (
@@ -132,7 +132,7 @@ function Sidebar() {
               key={n.to}
               to={n.to}
               className={clsx(
-                'group relative flex items-center gap-3 rounded-[10px] px-3 py-2 text-[14px] transition-colors',
+                'group relative flex items-center gap-3 rounded-[10px] px-3 py-2 text-[14px] transition-colors short:py-1.5',
                 active ? 'bg-white/[0.13] text-white' : 'text-brand-200 hover:bg-white/[0.06] hover:text-white',
               )}
             >
@@ -144,13 +144,13 @@ function Sidebar() {
         })}
       </nav>
 
-      <div className="mt-7 px-5 text-[12px] text-brand-300">Recent studies</div>
+      <div className="mt-7 px-5 text-[12px] text-brand-300 short:mt-3">Recent studies</div>
       <div className="mt-1.5 flex flex-col px-3">
         {studies.slice(0, 4).map((s, i) => (
           <NavLink
             key={s.id}
             to={s.status === 'draft' ? `/studies/new?draft=${s.id}` : s.status === 'fielding' ? `/studies/${s.id}/fielding` : `/studies/${s.id}/analysis`}
-            className="flex items-center gap-2.5 truncate rounded-[10px] px-2.5 py-1.5 text-[13px] text-brand-200 hover:bg-white/[0.04] hover:text-white"
+            className="flex items-center gap-2.5 truncate rounded-[10px] px-2.5 py-1.5 text-[13px] text-brand-200 short:py-1 hover:bg-white/[0.04] hover:text-white"
           >
             <span className="w-4 shrink-0 text-right text-[12px] text-brand-300 tabular">{i + 1}</span>
             <span className="truncate">{s.name}</span>
@@ -165,7 +165,7 @@ function Sidebar() {
         ))}
       </div>
 
-      <div className="mt-auto space-y-3 p-3">
+      <div className="mt-auto space-y-3 p-3 short:space-y-2">
         <GuideCard />
         {fielding[0] ? (
           <NavLink to={`/studies/${fielding[0].id}/fielding`} className="block rounded-[10px] border border-white/10 p-3 transition-colors hover:bg-white/[0.04]">
