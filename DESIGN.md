@@ -1,76 +1,65 @@
 ---
 name: Goldilocks
-description: Pricing research that ends in a price you can defend. Visual world - Three Bowls.
+description: Pricing research that ends in a price you can defend. Visual world - The Level.
 colors:
-  honey: "#ffd447"        # gilt-bright: hero, header, onboarding panels, active nav
-  gilt: "#f2a900"         # the just-right band, chart range, featured-card shadow
-  gilt-deep: "#8a5a00"
-  gilt-wash: "#fff3c4"
-  hot: "#e2401c"          # primary CTA, too-expensive curve
-  hot-deep: "#b3341a"     # "Just right." accent text (large display only on honey)
-  hot-wash: "#ffe4da"
-  cold: "#3b6fe0"         # too-cheap curve
-  cold-deep: "#2a54b5"
-  cold-wash: "#e3ecff"
-  ink: "#1b1a33"          # night ink: text, sidebar, featured plan, borders
-  ink-2: "#34324f"
-  muted: "#55536e"
-  faint: "#6b6984"
-  canvas: "#fff9ec"
+  ink: "#10231c"          # text, app sidebar, footer
+  ink-2: "#2c4138"
+  muted: "#50635a"
+  pine: "#14532d"         # main buttons, logo, links
+  pine-deep: "#0f4023"    # hover
+  vial: "#b9e769"         # the accepted range, nothing else
+  cheap: "#3e6fb0"        # too cheap
+  dear: "#b84526"         # too expensive, errors, destructive actions
+  canvas: "#f5f8f6"
   surface: "#ffffff"
-  sunken: "#fbf1da"
-  line: "#efe3c8"
-  line-strong: "#d9c9a6"
+  line: "#d5ded9"
 typography:
-  display: "Bricolage Grotesque Variable, 700-800, tracking -0.025em to -0.045em"
-  body: "Albert Sans Variable, 400-600"
+  all: "Instrument Sans Variable, tabular figures for prices and counts"
 ---
 
 # Goldilocks
 
-> **In transition.** A new look, "The Level", is on two screens so far: the landing hero and the study result. Its
-> tokens live under `.level` in `src/index.css`. Everything below describes the older look, which the other screens
-> still use until the new one is approved.
-
-## The Level
-
-- Ink `#10231C` text. Pine `#14532D` main buttons and logo. Background `#F5F8F6`, surface white, lines `#D5DED9`.
-- Vial `#B9E769` marks the accepted range and nothing else. Text on it is always ink.
-- Too cheap `#3E6FB0`, too expensive `#B84526`. Always with a word next to the colour.
-- One family, Instrument Sans, with tabular figures. 10px corners, 1px borders, no hard shadows.
-- The level idea stays in the logo, the price line and the result chart. It is never used in words.
-
-# Three Bowls (older look)
-
-The product finds the price that is not too cheap and not too steep. The design says that literally: three bowls,
-cold blue on the left, honey in the middle, hot red on the right. The same three colours run through the Van Westendorp
-chart (too cheap blue, too expensive red, the acceptable band in honey), so the landing-page metaphor and the app's
-main chart read as one idea.
+The product finds the price that is not too low and not too high. The design borrows one object that does the same
+job: a spirit level. The bubble sits inside the marks, or it does not.
 
 ## Principles
 
-- **Chunky, warm, confident.** 2px ink borders and a hard, offset shadow (`0 4px 0 ink` on buttons, `0 8px 0` on
-  featured cards) instead of soft blur shadows. Pills for every button.
-- **Honey is the stage, ink is the voice.** Yellow fills the marketing hero, header, onboarding and sign-in panels.
-  Night ink carries text, the app sidebar and the featured plan.
-- **Hot red is for action.** The primary CTA on marketing and onboarding is a red pill. Inside the app the default
-  primary button is ink, so red stays rare.
-- **The app stays calm.** Operate surfaces keep white cards on a cream canvas; the brand shows in the honey active-nav
-  pill, the chart colours and the welcome modal.
+- **One idea, few places.** The level appears in the logo, the price bar on the landing page, the bar in the sample
+  recommendation and the result chart. Nowhere else, and never in words.
+- **Vial means accepted.** `#b9e769` marks the accepted range and nothing else: not buttons, badges or highlights.
+  Text on it is always ink.
+- **Never colour alone.** Too cheap (blue) and too expensive (rust) always have a word or a price beside them.
+- **Pine is for action.** One pine button per screen, the next step. Everything else is outlined or plain text.
+- **Flat and quiet.** 10px corners, 1px borders. The only shadow is on menus and dialogs that float above the page.
 
-## Signature pieces
+## Pieces
 
-- `LevelFigure` (landing hero) replaced the three bowls: one bar with the accepted range marked and a price you can drag, built from the sample study's real curves.
-- `LogoMark`: a spirit level in Pine. The inverse version is for dark backgrounds.
-- Plan cards are named bowls: Small bowl, Medium bowl, Just right (featured, ink with a honey shadow), Big pot.
+- `LogoMark`: the level, in pine. `inverse` is for dark backgrounds.
+- `LevelFigure`: the landing hero. One bar, the range marked, a price you can drag. Built from the sample study.
+- `MemoSheet` (landing page): the recommendation a study ends in, built from the sample study and sample scenario.
+- `AcceptanceChart`: how many people accept each price. The first thing on a result.
+- `VWChart`: the four survey curves, under "Show the method".
+- Packaging tiers use one green ramp, light to dark, from the smallest plan to the largest.
 
 ## Copy voice
 
-Plain and a little playful: "Taste-test your price", "The porridge is warm", "Pull up a chair". Never invent customers
-or numbers; sample figures are labelled as the sample study.
+Plain, short sentences. Say what happens and what to do next. No theme words in anything a person needs in order to
+act. Never invent customers or numbers. Every sample figure is labeled as sample data. "We" is the product, "you" is
+the person pricing something.
+
+| Say | Not |
+| --- | --- |
+| Accepted range | Acceptable price range, PMC to PME |
+| Fewest objections | Optimal price point |
+| Seen as normal | Indifference price point |
+| Ignore extreme answers | Trim outliers |
+| Not enough answers yet | Any price from under 50 answers |
+
+The research names appear only under "Show the method" and on the help page.
 
 ## Accessibility
 
-- Ink on honey and on white is above 12:1. `hot-deep` on honey is used for large display text only.
-- The range input has a visible 34px thumb, a focus ring and an `aria-valuetext` with the verdict.
-- All motion has a reduced-motion fallback (`.steam`, the spoon glide, `rise`).
+- Text is at least 4.5:1 on its background, large text at least 3:1.
+- The price slider has a visible focus ring and an `aria-valuetext` that says whether the price is in range.
+- Phone navigation shows all five sections at once, with 44px targets.
+- Motion is short and has a reduced-motion fallback.

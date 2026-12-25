@@ -11,7 +11,7 @@ import { Badge, Button, Label, Modal, Select, Textarea } from './ui';
 
 export function StatusBadge({ status }: { status: StudyStatus }) {
   if (status === 'completed') return <Badge tone="green" dot>Closed</Badge>;
-  if (status === 'fielding') return <Badge tone="amber" dot pulse>Collecting</Badge>;
+  if (status === 'fielding') return <Badge tone="active" dot pulse>Collecting</Badge>;
   return <Badge tone="gray" dot>Draft</Badge>;
 }
 
@@ -173,7 +173,7 @@ export function ImportCsvModal({ study, open, onClose }: { study: Study; open: b
             tabIndex={0}
             onKeyDown={(e) => e.key === 'Enter' && fileRef.current?.click()}
             className={clsx(
-              'flex cursor-pointer flex-col items-center justify-center rounded-[18px] border-2 border-dashed px-6 py-9 text-center transition-colors',
+              'flex cursor-pointer flex-col items-center justify-center rounded-[10px] border-2 border-dashed px-6 py-9 text-center transition-colors',
               drag ? 'border-brand-500 bg-brand-50' : 'border-line-strong bg-canvas hover:border-brand-400',
             )}
           >
@@ -211,7 +211,7 @@ export function ImportCsvModal({ study, open, onClose }: { study: Study; open: b
       ) : (
         <div className="space-y-4">
           {result.headerError ? (
-            <div className="flex items-start gap-2.5 rounded-[10px] bg-[#fef1f0] p-3 text-[13px] text-[#912018] ring-1 ring-[#f8cdc9]">
+            <div className="flex items-start gap-2.5 rounded-[10px] bg-dear-wash p-3 text-[13px] text-dear-deep ring-1 ring-dear-line">
               <AlertTriangle size={16} className="mt-0.5 shrink-0" />
               <div>
                 <div className="font-semibold">{result.headerError}</div>
@@ -253,10 +253,10 @@ export function ImportCsvModal({ study, open, onClose }: { study: Study; open: b
                 </div>
               )}
               {result.errors.length > 0 && (
-                <div className="max-h-32 overflow-y-auto rounded-[10px] border border-[#f8cdc9] bg-[#fffafa] scrollbar-thin">
+                <div className="max-h-32 overflow-y-auto rounded-[10px] border border-dear-line bg-surface scrollbar-thin">
                   {result.errors.slice(0, 50).map((e) => (
-                    <div key={e.row} className="flex gap-3 border-b border-[#fbe3e0] px-3 py-1.5 text-[12px] last:border-0">
-                      <span className="w-14 shrink-0 font-medium text-[#912018] tabular">Row {e.row}</span>
+                    <div key={e.row} className="flex gap-3 border-b border-dear-line px-3 py-1.5 text-[12px] last:border-0">
+                      <span className="w-14 shrink-0 font-medium text-dear-deep tabular">Row {e.row}</span>
                       <span className="text-ink-2">{e.message}</span>
                     </div>
                   ))}

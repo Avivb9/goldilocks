@@ -23,7 +23,6 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
-  Legend,
   ReferenceDot,
   ReferenceLine,
   ResponsiveContainer,
@@ -40,7 +39,7 @@ import { SEGMENT_LABEL, SEGMENTS, type Segment, type SegmentMix, type Tier } fro
 import { computeVW, trimOutliers, MIN_ANSWERS } from '../logic/vanWestendorp';
 import { useBaseline, useStore } from '../store/useStore';
 
-export const TIER_COLORS = ['#b5c8de', '#d6a73c', '#132e4c'];
+export const TIER_COLORS = ['#9cc2ab', '#4b8f68', '#14532d'];
 
 function rebalanceMix(mix: SegmentMix, seg: Segment, value: number): SegmentMix {
   const others = SEGMENTS.filter((s) => s !== seg);
@@ -160,7 +159,7 @@ export function PackagingLabPage() {
             </option>
           ))}
         </Select>
-        {dirty ? <Badge tone="amber">Unsaved changes</Badge> : <Badge tone="green"><Check size={11} /> Saved</Badge>}
+        {dirty ? <Badge tone="active">Unsaved changes</Badge> : <Badge tone="green"><Check size={11} /> Saved</Badge>}
         <span className="ml-auto flex items-center gap-1.5 text-[12px] text-faint tabular">
           <Gauge size={13} /> Recomputed in {result.ms.toFixed(1)} ms · compared with “{baseline.name}”
         </span>
@@ -259,7 +258,7 @@ export function PackagingLabPage() {
                               )}
                             >
                               <Check size={14} />
-                              {on !== was && <span className="absolute -top-1 -right-1 h-2 w-2 rounded-full bg-porridge ring-2 ring-surface" title="Changed from baseline" />}
+                              {on !== was && <span className="absolute -top-1 -right-1 h-2 w-2 rounded-full bg-pine ring-2 ring-surface" title="Changed from baseline" />}
                             </button>
                           </td>
                         );
@@ -277,13 +276,13 @@ export function PackagingLabPage() {
               <div className="h-[250px]">
                 <ResponsiveContainer>
                   <BarChart data={mixData} layout="vertical" margin={{ left: 8, right: 16, top: 0, bottom: 0 }} barCategoryGap={10}>
-                    <CartesianGrid horizontal={false} stroke="#eeece6" />
-                    <XAxis type="number" tick={{ fontSize: 11, fill: '#6b6f76' }} axisLine={false} tickLine={false} />
-                    <YAxis type="category" dataKey="name" width={82} tick={{ fontSize: 12, fill: '#3a3e45' }} axisLine={false} tickLine={false} />
-                    <Tooltip cursor={{ fill: '#f1f0eb' }} contentStyle={{ borderRadius: 8, border: '1px solid #e7e5de', fontSize: 12 }} formatter={(v: number) => num(v, 1)} />
-                    <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 12 }} />
+                    <CartesianGrid horizontal={false} stroke="#e3eae6" />
+                    <XAxis type="number" tick={{ fontSize: 11, fill: '#50635a' }} axisLine={false} tickLine={false} />
+                    <YAxis type="category" dataKey="name" width={82} tick={{ fontSize: 12, fill: '#2c4138' }} axisLine={false} tickLine={false} />
+                    <Tooltip cursor={{ fill: '#eaf0ec' }} contentStyle={{ borderRadius: 8, border: '1px solid #d5ded9', fontSize: 12 }} formatter={(v: number) => num(v, 1)} />
+
                     {tiers.map((t, i) => (
-                      <Bar key={t.id} dataKey={t.name} stackId="a" fill={TIER_COLORS[i]} radius={i === tiers.length - 1 ? [0, 4, 4, 0] : 0} isAnimationActive={false} />
+                      <Bar key={t.id} dataKey={t.name} stackId="a" fill={TIER_COLORS[i]} stroke="#ffffff" strokeWidth={1} radius={i === tiers.length - 1 ? [0, 4, 4, 0] : 0} isAnimationActive={false} />
                     ))}
                   </BarChart>
                 </ResponsiveContainer>
@@ -320,28 +319,28 @@ export function PackagingLabPage() {
                   <AreaChart data={sweep.points} margin={{ top: 24, right: 12, left: 0, bottom: 0 }}>
                     <defs>
                       <linearGradient id="sweepFill" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#d6a73c" stopOpacity={0.28} />
-                        <stop offset="100%" stopColor="#d6a73c" stopOpacity={0.02} />
+                        <stop offset="0%" stopColor="#14532d" stopOpacity={0.14} />
+                        <stop offset="100%" stopColor="#14532d" stopOpacity={0.02} />
                       </linearGradient>
                     </defs>
-                    <CartesianGrid vertical={false} stroke="#eeece6" />
-                    <XAxis dataKey="price" type="number" domain={['dataMin', 'dataMax']} tickFormatter={(v) => money(v)} tick={{ fontSize: 11, fill: '#6b6f76' }} axisLine={{ stroke: '#d6d3ca' }} tickLine={false} />
-                    <YAxis tickFormatter={(v) => moneyCompact(v)} tick={{ fontSize: 11, fill: '#6b6f76' }} axisLine={false} tickLine={false} width={52} domain={['auto', 'auto']} />
+                    <CartesianGrid vertical={false} stroke="#e3eae6" />
+                    <XAxis dataKey="price" type="number" domain={['dataMin', 'dataMax']} tickFormatter={(v) => money(v)} tick={{ fontSize: 11, fill: '#50635a' }} axisLine={{ stroke: '#b9c7bf' }} tickLine={false} />
+                    <YAxis tickFormatter={(v) => moneyCompact(v)} tick={{ fontSize: 11, fill: '#50635a' }} axisLine={false} tickLine={false} width={52} domain={['auto', 'auto']} />
                     <Tooltip
-                      contentStyle={{ borderRadius: 8, border: '1px solid #e7e5de', fontSize: 12 }}
+                      contentStyle={{ borderRadius: 8, border: '1px solid #d5ded9', fontSize: 12 }}
                       labelFormatter={(v) => `${sel.name} at ${money(Number(v))}`}
                       formatter={(v: number, name) => (name === 'mrr' ? [money(v), 'New MRR'] : [num(v), 'Customers'])}
                     />
-                    <Area type="monotone" dataKey="mrr" stroke="#132e4c" strokeWidth={2} fill="url(#sweepFill)" isAnimationActive={false} />
-                    <ReferenceLine x={sel.price} stroke="#16181c" strokeDasharray="3 3" label={{ value: `Now ${money(sel.price)}`, position: 'insideTopLeft', fontSize: 11, fill: '#3a3e45' }} />
+                    <Area type="monotone" dataKey="mrr" stroke="#14532d" strokeWidth={2} fill="url(#sweepFill)" isAnimationActive={false} />
+                    <ReferenceLine x={sel.price} stroke="#10231c" strokeDasharray="3 3" label={{ value: `Now ${money(sel.price)}`, position: 'insideTopLeft', fontSize: 11, fill: '#2c4138' }} />
                     <ReferenceDot
                       x={sweep.optimum.price}
                       y={sweep.optimum.mrr}
                       r={5}
-                      fill="#8a6414"
+                      fill="#10231c"
                       stroke="white"
                       strokeWidth={2}
-                      label={{ value: `Optimum ${money(sweep.optimum.price)}`, position: 'top', fontSize: 11, fill: '#8a5a10', fontWeight: 600 }}
+                      label={{ value: `Optimum ${money(sweep.optimum.price)}`, position: 'top', fontSize: 11, fill: '#10231c', fontWeight: 600 }}
                     />
                   </AreaChart>
                 </ResponsiveContainer>
@@ -426,7 +425,7 @@ export function PackagingLabPage() {
                     <span className="font-medium tabular">{num(v as number)}</span>
                   </div>
                   <div className="h-1.5 overflow-hidden rounded-full bg-sunken">
-                    <motion.div className="h-full rounded-full bg-[#d8a861]" animate={{ width: `${Math.min(100, ((v as number) / Math.max(1, result.trials - result.customers)) * 100)}%` }} />
+                    <motion.div className="h-full rounded-full bg-dear" animate={{ width: `${Math.min(100, ((v as number) / Math.max(1, result.trials - result.customers)) * 100)}%` }} />
                   </div>
                 </div>
               ))}
@@ -465,7 +464,7 @@ function Kpi({
         {value}
       </motion.div>
       {delta !== undefined && (
-        <div className={clsx('mt-0.5 flex items-center gap-0.5 text-[12px] font-medium tabular', flat ? 'text-muted' : good ? 'text-brand-700' : 'text-[#b42318]')}>
+        <div className={clsx('mt-0.5 flex items-center gap-0.5 text-[12px] font-medium tabular', flat ? 'text-muted' : good ? 'text-brand-700' : 'text-dear-deep')}>
           {!flat && (delta > 0 ? <ArrowUpRight size={13} /> : <ArrowDownRight size={13} />)}
           {flat ? 'No change' : `${delta > 0 ? '+' : ''}${(delta * 100).toFixed(1)}%`}
           <span className="ml-1 font-normal text-faint">vs baseline</span>
@@ -521,11 +520,11 @@ function TierCard({
     <div
       onClick={onSelect}
       className={clsx(
-        'relative cursor-pointer rounded-[18px] border bg-surface p-4 shadow-card transition-all',
+        'relative cursor-pointer rounded-[10px] border bg-surface p-4 transition-all',
         selected ? 'border-brand-500 ring-3 ring-brand-500/15' : 'border-line hover:border-line-strong',
       )}
     >
-      <div className="absolute inset-x-0 top-0 h-1 rounded-t-xl" style={{ background: color }} />
+      <div className="absolute inset-x-0 top-0 h-1 rounded-t-[9px]" style={{ background: color }} />
       <div className="flex items-center justify-between gap-2">
         <input
           aria-label="Tier name"
@@ -540,6 +539,7 @@ function TierCard({
         <div>
           <Label>Price / mo</Label>
           <Input
+            aria-label={`${tier.name} price per month`}
             prefix="$"
             type="number"
             min={1}
@@ -558,6 +558,7 @@ function TierCard({
         <div>
           <Label>Seat limit</Label>
           <Input
+            aria-label={`${tier.name} seat limit`}
             type="number"
             min={1}
             placeholder="∞"
@@ -598,7 +599,7 @@ function TierCard({
             <label key={f.id} className="flex cursor-pointer items-center justify-between gap-2 text-[12.5px]">
               <span className={clsx('flex items-center gap-1.5', on ? 'text-ink-2' : 'text-faint')}>
                 {f.name}
-                {changed && <span className="h-1.5 w-1.5 rounded-full bg-porridge" title="Changed from baseline" />}
+                {changed && <span className="h-1.5 w-1.5 rounded-full bg-pine" title="Changed from baseline" />}
               </span>
               <Switch size="sm" checked={on} onChange={() => onToggle(f.id)} label={`${f.name} in ${tier.name}`} />
             </label>
@@ -616,10 +617,10 @@ function TierCard({
 function InsightRow({ ins }: { ins: Insight }) {
   const icon = {
     up: <ArrowUpRight size={15} className="text-brand-700" />,
-    down: <ArrowDownRight size={15} className="text-[#b42318]" />,
-    mixed: <ArrowUpRight size={15} className="text-porridge" />,
-    info: <Info size={15} className="text-[#2f4fa8]" />,
-    warn: <TriangleAlert size={15} className="text-porridge" />,
+    down: <ArrowDownRight size={15} className="text-dear-deep" />,
+    mixed: <ArrowUpRight size={15} className="text-dear" />,
+    info: <Info size={15} className="text-cheap-deep" />,
+    warn: <TriangleAlert size={15} className="text-dear" />,
   }[ins.tone];
   return (
     <motion.div layout initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex gap-3 py-3 first:pt-0 last:pb-0">
@@ -765,7 +766,7 @@ function PrefillModal({ open, onClose }: { open: string | null; onClose: () => v
             </Select>
           </div>
           {vw && (
-            <div className="rounded-[18px] bg-sunken p-4 text-[13px]">
+            <div className="rounded-[10px] bg-sunken p-4 text-[13px]">
               <div className="flex flex-wrap gap-x-5 gap-y-1 text-ink-2 tabular">
                 <span>
                   Accepted range <b>{money(vw.pmc)}–{money(vw.pme)}</b>
@@ -782,7 +783,7 @@ function PrefillModal({ open, onClose }: { open: string | null; onClose: () => v
           {proposal && (
             <div className="grid grid-cols-3 gap-3">
               {tiers.map((t, i) => (
-                <div key={t.id} className="rounded-[18px] border border-line p-3">
+                <div key={t.id} className="rounded-[10px] border border-line p-3">
                   <div className="text-[12px] text-muted">{t.name}</div>
                   <div className="mt-1 flex items-baseline gap-1.5 tabular">
                     <span className="text-[20px] font-semibold">{money(proposal[i])}</span>
@@ -793,7 +794,7 @@ function PrefillModal({ open, onClose }: { open: string | null; onClose: () => v
             </div>
           )}
           <p className="flex items-start gap-1.5 text-[12px] text-muted">
-            <Lightbulb size={14} className="mt-px shrink-0 text-porridge" /> Features and seat limits stay as they are. Review the price sweep after applying.
+            <Lightbulb size={14} className="mt-px shrink-0 text-dear" /> Features and seat limits stay as they are. Review the price sweep after applying.
           </p>
         </div>
       )}

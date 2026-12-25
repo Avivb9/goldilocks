@@ -92,7 +92,7 @@ export function AnalysisPage() {
   const thin = SEGMENTS.filter((s) => !recommends(bySegment[s]!) && bySegment[s]!.n > 0);
 
   return (
-    <div className="level">
+    <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-[14px] text-muted">
           <Link to="/studies" className="underline-offset-4 hover:text-ink hover:underline">

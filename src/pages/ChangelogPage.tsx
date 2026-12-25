@@ -4,6 +4,8 @@ const ENTRIES: { date: string; items: string[] }[] = [
   {
     date: 'December 2026',
     items: [
+      'A new look on every screen, and a shorter home page. The longer explanation moved to the product tour.',
+      'On a phone, all five sections fit in the menu without scrolling sideways.',
       'A study result now opens with the answer in one sentence. The curves and price points are under “Show the method”.',
       'Goldilocks waits for 50 answers before it recommends a price.',
       'Simulated answers and real answers can no longer end up in the same study. If you had imported your own answers into a sample study, they moved to a study of their own.',

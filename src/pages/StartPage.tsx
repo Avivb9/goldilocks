@@ -82,24 +82,24 @@ export function StartPage() {
 
   return (
     <div className="grid min-h-screen bg-surface lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-      <aside className="flex flex-col bg-gilt-bright px-6 py-8 text-ink md:px-12 md:py-10">
+      <aside className="flex flex-col border-b border-line bg-canvas px-6 py-8 text-ink md:px-12 md:py-10 lg:border-r lg:border-b-0">
         <Link to="/" aria-label="Goldilocks home">
           <Logo />
         </Link>
         <div className="my-auto py-12">
-          <h1 className="max-w-[14ch] font-display text-[clamp(40px,4.6vw,64px)] font-extrabold leading-[0.98] tracking-[-0.03em]">Create your account.</h1>
+          <h1 className="max-w-[14ch] font-display text-[clamp(40px,4.6vw,64px)] leading-[0.98] tracking-[-0.03em]">Create your account.</h1>
           <p className="mt-5 max-w-[40ch] text-[16px] leading-relaxed text-ink-2">
             {isTrial ? `${TRIAL_DAYS} days of ${plan.name}, free. No card.` : 'Free, no card.'} You start in a workspace with a finished sample
             study to look at. Its answers are simulated. Your own studies stay separate.
           </p>
-          <div className="mt-6 max-w-[40ch] border-y border-ink/20 py-4">
+          <div className="mt-6 max-w-[40ch] border-y border-line-strong py-4">
             <div className="flex items-baseline justify-between gap-4">
               <span className="text-[13px] font-semibold text-ink-2">Your plan</span>
               <Link to="/pricing" className="text-[13px] text-ink-2 underline underline-offset-2 hover:text-ink">
                 Change plan
               </Link>
             </div>
-            <div className="mt-1 font-display text-[26px] leading-tight text-hot-deep">
+            <div className="mt-1 font-display text-[26px] leading-tight text-pine">
               {plan.name}
               {isTrial ? ' trial' : ''}
             </div>
@@ -115,7 +115,7 @@ export function StartPage() {
                 <span
                   className={clsx(
                     'flex h-6 w-6 items-center justify-center rounded-full text-[13px] font-semibold',
-                    i === 0 ? 'bg-ink text-gilt-bright' : 'ring-1 ring-ink/40 text-ink-2',
+                    i === 0 ? 'bg-pine text-white' : 'ring-1 ring-line-strong text-ink-2',
                   )}
                 >
                   {i + 1}
@@ -131,8 +131,8 @@ export function StartPage() {
       <main className="flex items-center px-6 py-12 md:px-16">
         {sentTo ? (
           <div className="w-full max-w-[480px]" role="status">
-            <MailCheck className="text-gilt-deep" size={30} aria-hidden />
-            <h2 className="mt-3 font-display text-[32px] font-extrabold leading-tight text-ink">Check your inbox</h2>
+            <MailCheck className="text-pine" size={30} aria-hidden />
+            <h2 className="mt-3 font-display text-[32px] leading-tight text-ink">Check your inbox</h2>
             <p className="mt-2 text-[15px] leading-relaxed text-ink-2">
               We sent a confirmation link to <strong className="text-ink">{sentTo}</strong>. Open it in this browser and your {isTrial ? `${plan.name} trial` : 'workspace'} opens straight away.
             </p>
@@ -146,7 +146,7 @@ export function StartPage() {
           </div>
         ) : (
         <form onSubmit={submit} className="w-full max-w-[480px]" noValidate>
-          <h2 className="font-display text-[30px] font-extrabold leading-tight text-ink">A few details</h2>
+          <h2 className="font-display text-[30px] leading-tight text-ink">A few details</h2>
           <p className="mt-2 text-[14.5px] text-muted">We use these to sign your memos and suggest where to start.</p>
 
           <div className="mt-8 space-y-5">
@@ -163,13 +163,13 @@ export function StartPage() {
                 aria-invalid={!!nameError}
                 aria-describedby={nameError ? 'name-err' : undefined}
                 className={clsx(
-                  'mt-1.5 h-11 w-full rounded-[10px] border bg-surface px-3 text-[15px] outline-none focus:border-ink focus:ring-3 focus:ring-gilt-bright/60',
-                  nameError ? 'border-[#c0392b]' : 'border-line-strong',
+                  'mt-1.5 h-11 w-full rounded-[10px] border bg-surface px-3 text-[15px] outline-none focus:border-brand-600 focus:ring-3 focus:ring-brand-600/15',
+                  nameError ? 'border-dear' : 'border-line-strong',
                 )}
                 placeholder="Your full name"
               />
               {nameError && (
-                <p id="name-err" className="mt-1.5 text-[13px] text-[#a8261b]">
+                <p id="name-err" className="mt-1.5 text-[13px] text-dear-deep">
                   {nameError}
                 </p>
               )}
@@ -189,13 +189,13 @@ export function StartPage() {
                     aria-invalid={!!emailError}
                     aria-describedby={emailError ? 'email-err' : undefined}
                     className={clsx(
-                      'mt-1.5 h-11 w-full rounded-[10px] border bg-surface px-3 text-[15px] outline-none focus:border-ink focus:ring-3 focus:ring-gilt-bright/60',
-                      emailError ? 'border-[#c0392b]' : 'border-line-strong',
+                      'mt-1.5 h-11 w-full rounded-[10px] border bg-surface px-3 text-[15px] outline-none focus:border-brand-600 focus:ring-3 focus:ring-brand-600/15',
+                      emailError ? 'border-dear' : 'border-line-strong',
                     )}
                     placeholder="you@company.com"
                   />
                   {emailError && (
-                    <p id="email-err" className="mt-1.5 text-[13px] text-[#a8261b]">
+                    <p id="email-err" className="mt-1.5 text-[13px] text-dear-deep">
                       {emailError}
                     </p>
                   )}
@@ -213,11 +213,11 @@ export function StartPage() {
                     aria-invalid={!!pwError}
                     aria-describedby="pw-hint"
                     className={clsx(
-                      'mt-1.5 h-11 w-full rounded-[10px] border bg-surface px-3 text-[15px] outline-none focus:border-ink focus:ring-3 focus:ring-gilt-bright/60',
-                      pwError ? 'border-[#c0392b]' : 'border-line-strong',
+                      'mt-1.5 h-11 w-full rounded-[10px] border bg-surface px-3 text-[15px] outline-none focus:border-brand-600 focus:ring-3 focus:ring-brand-600/15',
+                      pwError ? 'border-dear' : 'border-line-strong',
                     )}
                   />
-                  <p id="pw-hint" className={clsx('mt-1.5 text-[13px]', pwError ? 'text-[#a8261b]' : 'text-muted')}>
+                  <p id="pw-hint" className={clsx('mt-1.5 text-[13px]', pwError ? 'text-dear-deep' : 'text-muted')}>
                     {pwError || 'At least 8 characters.'}
                   </p>
                 </div>
@@ -232,7 +232,7 @@ export function StartPage() {
                 value={company}
                 onChange={(e) => setCompany(e.target.value)}
                 autoComplete="organization"
-                className="mt-1.5 h-11 w-full rounded-[10px] border border-line-strong bg-surface px-3 text-[15px] outline-none focus:border-ink focus:ring-3 focus:ring-gilt-bright/60"
+                className="mt-1.5 h-11 w-full rounded-[10px] border border-line-strong bg-surface px-3 text-[15px] outline-none focus:border-brand-600 focus:ring-3 focus:ring-brand-600/15"
               />
             </div>
             <div>
@@ -243,7 +243,7 @@ export function StartPage() {
                 id="role"
                 value={role}
                 onChange={(e) => setRole(e.target.value)}
-                className="mt-1.5 h-11 w-full rounded-[10px] border border-line-strong bg-surface px-3 text-[15px] outline-none focus:border-ink focus:ring-3 focus:ring-gilt-bright/60"
+                className="mt-1.5 h-11 w-full rounded-[10px] border border-line-strong bg-surface px-3 text-[15px] outline-none focus:border-brand-600 focus:ring-3 focus:ring-brand-600/15"
               >
                 {ROLES.map((r) => (
                   <option key={r}>{r}</option>
@@ -272,7 +272,7 @@ export function StartPage() {
           </div>
 
           {err && (
-            <p role="alert" className="mt-6 rounded-[10px] bg-[#fbeceb] px-3 py-2.5 text-[13.5px] text-[#8f2318]">
+            <p role="alert" className="mt-6 rounded-[10px] bg-dear-wash px-3 py-2.5 text-[13.5px] text-dear-deep">
               {err}{' '}
               {/already has an account/.test(err) && (
                 <Link to="/signin" className="font-semibold underline">
@@ -284,7 +284,7 @@ export function StartPage() {
           <button
             type="submit"
             disabled={busy}
-            className="press mt-8 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-hot text-[15.5px] font-semibold text-white shadow-[0_4px_0_#1b1a33] hover:bg-hot-deep disabled:opacity-70"
+            className="press mt-8 inline-flex h-12 w-full items-center justify-center gap-2 rounded-[10px] bg-pine text-[15.5px] font-semibold text-white hover:bg-pine-deep disabled:opacity-70"
           >
             {busy && <Loader2 size={16} className="animate-spin" />}
             {isTrial ? `Start my ${plan.name} trial` : 'Open my workspace'} <ArrowRight size={16} />

@@ -92,7 +92,7 @@ export function FieldingPage() {
             <div>
               <div className="flex items-center gap-2 text-[12px] font-semibold tracking-wide uppercase">
                 {live ? (
-                  <span className="flex items-center gap-1.5 text-porridge">
+                  <span className="flex items-center gap-1.5 text-dear">
                     <Radio size={14} className="animate-pulse" /> {study.sample ? 'Simulating answers' : 'Collecting answers'}
                   </span>
                 ) : (
@@ -125,7 +125,7 @@ export function FieldingPage() {
             </div>
           </div>
           {live && (
-            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-[18px] bg-sunken px-4 py-3 text-[13px]">
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-[10px] bg-sunken px-4 py-3 text-[13px]">
               <span className="text-ink-2">{n >= MIN_ANSWERS ? 'You have enough answers for a recommendation.' : `Goldilocks recommends a price from ${MIN_ANSWERS} answers. ${MIN_ANSWERS - n} to go.`}</span>
               <Button size="sm" disabled={n === 0} onClick={() => setCloseOpen(true)}>
                 Close the survey
@@ -182,7 +182,7 @@ export function FieldingPage() {
             <div className="text-[15px] font-semibold">Latest answers</div>
             <div className="text-[12.5px] text-muted">Newest first · {num(n)} total</div>
           </div>
-          {study.sample ? <Badge tone="gray">Simulated answers</Badge> : live && <Badge tone="amber" dot pulse>Live</Badge>}
+          {study.sample ? <Badge tone="gray">Simulated answers</Badge> : live && <Badge tone="active" dot pulse>Live</Badge>}
         </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[680px] text-[13px] tabular">

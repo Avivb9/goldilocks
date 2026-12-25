@@ -261,7 +261,7 @@ function BillingTab() {
   const largest = own.reduce((n, x) => Math.max(n, x.responses.length), 0);
   const status =
     account.status === 'trialing' && !account.trialExpired
-      ? { tone: 'amber' as const, label: 'Trial' }
+      ? { tone: 'active' as const, label: 'Trial' }
       : account.status === 'active'
         ? { tone: 'green' as const, label: 'Active' }
         : account.status === 'past_due'
@@ -295,7 +295,7 @@ function BillingTab() {
                   ? `Trial ends ${shortDate(account.trialEndsAt ?? '')}. No card on file, so nothing is charged.`
                   : 'Free for as long as you like.'}
             </div>
-            {summary && <p className={clsx('mt-3 max-w-[60ch] text-[13.5px]', summary.tone === 'warn' ? 'text-[#8a3a0a]' : 'text-ink-2')}>{summary.text}</p>}
+            {summary && <p className={clsx('mt-3 max-w-[60ch] text-[13.5px]', summary.tone === 'warn' ? 'text-dear-deep' : 'text-ink-2')}>{summary.text}</p>}
             {account.status === 'active' && account.currentPeriodEnd && !account.cancelAtPeriodEnd && (
               <p className="mt-3 text-[13px] text-ink-2">Renews on {shortDate(account.currentPeriodEnd)}.</p>
             )}
@@ -349,7 +349,7 @@ function BillingTab() {
           </div>
           <div className="mt-2 grid gap-3 sm:grid-cols-2">
             {PLANS.filter((p) => p.trial).map((p) => (
-              <div key={p.id} className={clsx('flex flex-col rounded-[18px] border p-4', p.featured ? 'border-brand-500 ring-3 ring-brand-500/15' : 'border-line')}>
+              <div key={p.id} className={clsx('flex flex-col rounded-[10px] border p-4', p.featured ? 'border-brand-500 ring-3 ring-brand-500/15' : 'border-line')}>
                 <div className="flex items-baseline justify-between">
                   <span className="text-[15px] font-semibold">{p.name}</span>
                   <span className="text-[20px] font-semibold tabular">
@@ -371,14 +371,14 @@ function BillingTab() {
           <p className="mt-4 text-[13px] text-muted">
             Pricing several products or regions?{' '}
             <a className="font-semibold text-brand-800 underline" href="mailto:hello@avivbraun.com?subject=Goldilocks%20Business">
-              Contact me about Business
+              Contact us about Business
             </a>
             .
           </p>
         </Card>
       )}
       {err && (
-        <p role="alert" className="rounded-[10px] bg-[#fbeceb] px-3 py-2.5 text-[13.5px] text-[#8f2318]">
+        <p role="alert" className="rounded-[10px] bg-dear-wash px-3 py-2.5 text-[13.5px] text-dear-deep">
           {err}
         </p>
       )}

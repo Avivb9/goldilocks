@@ -76,7 +76,7 @@ export function ScenariosPage() {
       <div className="grid gap-5 xl:grid-cols-[360px_1fr]">
         <Card pad={false} className="self-start">
           <div className="border-b border-line px-4 py-3 text-[13px] text-muted">
-            {scenarios.length} scenarios · {compared.length}/3 selected
+            {scenarios.length} {scenarios.length === 1 ? 'scenario' : 'scenarios'} · {compared.length}/3 selected
           </div>
           <ul>
             {scenarios.map((s) => {
@@ -87,7 +87,7 @@ export function ScenariosPage() {
                 <li key={s.id} className="flex items-start gap-3 border-b border-line/70 px-4 py-3 last:border-0">
                   <input
                     type="checkbox"
-                    className="mt-1 h-4 w-4 accent-[#1a3b61]"
+                    className="mt-1 h-4 w-4 accent-pine"
                     checked={checked}
                     disabled={isBase}
                     aria-label={`Compare ${s.name}`}
@@ -202,9 +202,9 @@ export function ScenariosPage() {
                               </div>
                               {!isBase && (
                                 <div className="mt-0.5 space-x-1">
-                                  {b && t && t.price !== b.price && <span className={t.price > b.price ? 'text-brand-700' : 'text-[#b42318]'}>{t.price > b.price ? '+' : ''}{money(t.price - b.price)}</span>}
+                                  {b && t && t.price !== b.price && <span className={t.price > b.price ? 'text-brand-700' : 'text-dear-deep'}>{t.price > b.price ? '+' : ''}{money(t.price - b.price)}</span>}
                                   {added.map((f) => <span key={f} className="text-brand-700">+{FEATURE_NAME[f]}</span>)}
-                                  {removed.map((f) => <span key={f} className="text-[#b42318]">−{FEATURE_NAME[f]}</span>)}
+                                  {removed.map((f) => <span key={f} className="text-dear-deep">−{FEATURE_NAME[f]}</span>)}
                                   {b && t && t.price === b.price && !added.length && !removed.length && t.seatLimit === b.seatLimit && <span className="text-faint">No change</span>}
                                 </div>
                               )}
@@ -222,15 +222,15 @@ export function ScenariosPage() {
                   <div className="h-[220px]">
                     <ResponsiveContainer>
                       <BarChart data={chartData} margin={{ top: 22, right: 8, left: 0, bottom: 0 }}>
-                        <CartesianGrid vertical={false} stroke="#eeece6" />
-                        <XAxis dataKey="name" tick={{ fontSize: 11.5, fill: '#3a3e45' }} axisLine={{ stroke: '#d6d3ca' }} tickLine={false} interval={0} />
-                        <YAxis tickFormatter={(v) => moneyCompact(v)} tick={{ fontSize: 11, fill: '#6b6f76' }} axisLine={false} tickLine={false} width={54} />
-                        <Tooltip cursor={{ fill: '#f1f0eb' }} formatter={(v: number) => [money(v), 'New MRR']} contentStyle={{ borderRadius: 8, border: '1px solid #e7e5de', fontSize: 12 }} />
+                        <CartesianGrid vertical={false} stroke="#e3eae6" />
+                        <XAxis dataKey="name" tick={{ fontSize: 11.5, fill: '#2c4138' }} axisLine={{ stroke: '#b9c7bf' }} tickLine={false} interval={0} />
+                        <YAxis tickFormatter={(v) => moneyCompact(v)} tick={{ fontSize: 11, fill: '#50635a' }} axisLine={false} tickLine={false} width={54} />
+                        <Tooltip cursor={{ fill: '#eaf0ec' }} formatter={(v: number) => [money(v), 'New MRR']} contentStyle={{ borderRadius: 8, border: '1px solid #d5ded9', fontSize: 12 }} />
                         <Bar dataKey="mrr" radius={[6, 6, 0, 0]} maxBarSize={72} isAnimationActive={false}>
                           {chartData.map((d) => (
-                            <Cell key={d.name} fill={d.base ? '#d9c9a6' : '#f2a900'} />
+                            <Cell key={d.name} fill={d.base ? '#b9c7bf' : '#14532d'} />
                           ))}
-                          <LabelList dataKey="mrr" position="top" formatter={(v: number) => moneyCompact(v)} style={{ fontSize: 11, fill: '#3a3e45', fontWeight: 600 }} />
+                          <LabelList dataKey="mrr" position="top" formatter={(v: number) => moneyCompact(v)} style={{ fontSize: 11, fill: '#2c4138', fontWeight: 600 }} />
                         </Bar>
                       </BarChart>
                     </ResponsiveContainer>

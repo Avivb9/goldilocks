@@ -1,14 +1,16 @@
-import { ArrowRight, Plus } from 'lucide-react';
+import { ArrowRight, Check, Plus, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { BillingToggle } from '../components/marketing/BillingToggle';
 import { LevelFigure, useSampleVW } from '../components/marketing/LevelFigure';
 import { PlanGrid } from '../components/marketing/PlanGrid';
-import { GiltLink, OutlineLink, SiteFooter, SiteHeader } from '../components/marketing/Site';
-import { TRIAL_DAYS, type Billing } from '../data/pricing';
+import { PrimaryLink, SiteFooter, SiteHeader } from '../components/marketing/Site';
+import { PLANS, TRIAL_DAYS, type Billing } from '../data/pricing';
 import { defaultQuestions, seedScenarios, seedStudies } from '../data/seed';
 import { money } from '../logic/format';
+import { FEATURE_NAME } from '../data/features';
 import { memoFacts } from '../logic/memo';
+import type { SurveyQuestions } from '../logic/types';
 
 function useTitle(t: string) {
   useEffect(() => {
@@ -19,93 +21,148 @@ function useTitle(t: string) {
 function useHashScroll() {
   const { hash } = useLocation();
   useEffect(() => {
-    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
     else window.scrollTo({ top: 0 });
   }, [hash]);
 }
 
-const chunky = 'rounded-[26px] border-[3px] border-ink bg-surface shadow-[0_8px_0_#1b1a33]';
+const h2 = 'font-display text-[clamp(28px,3.4vw,44px)] leading-[1.06] [text-wrap:balance]';
+const wrap = 'mx-auto max-w-[1280px] px-5 md:px-10';
 
-function SurveySlip() {
-  const q = defaultQuestions();
-  const rows: [string, string, number, string][] = [
-    ['Too cheap', q.tooCheap, 30, 'bg-cold-wash text-cold-deep'],
-    ['A bargain', q.cheap, 55, 'bg-gilt-wash text-gilt-deep'],
-    ['Getting expensive', q.expensive, 95, 'bg-gilt-wash text-gilt-deep'],
-    ['Too expensive', q.tooExpensive, 140, 'bg-hot-wash text-hot-deep'],
-  ];
-  return (
-    <div className={chunky + ' p-6'}>
-      <div className="flex items-baseline justify-between border-b-2 border-line pb-3">
-        <span className="font-display text-[17px] font-bold">Four questions, one buyer</span>
-        <span className="text-[13px] text-muted">about a minute</span>
-      </div>
-      <ol className="mt-4 space-y-3">
-        {rows.map(([k, text, v, tone]) => (
-          <li key={k} className="grid grid-cols-[1fr_auto] items-center gap-4">
-            <div>
-              <span className={'inline-block rounded-full px-2.5 py-0.5 text-[12px] font-bold ' + tone}>{k}</span>
-              <div className="mt-1 text-[14px] leading-snug text-ink-2">{text.replace('{product}', 'Tidepool Pro')}</div>
-            </div>
-            <div className="rounded-full border-2 border-ink px-3 py-1 font-display text-[16px] font-bold tabular">${v}</div>
-          </li>
-        ))}
-      </ol>
-    </div>
-  );
-}
+const STEPS: [string, string][] = [
+  ['Ask your buyers', 'Send a survey link with four price questions, or import answers you already have as a CSV.'],
+  ['See the range', 'Read the lowest and highest price buyers accept, and the one the fewest people object to.'],
+  ['Compare packages', 'Change prices, seat limits and features, and see how an example market of 2,000 simulated buyers reacts.'],
+  ['Take the recommendation', 'Get a written memo with the reasons, the risks and a price test plan. Edit it, copy it or print it.'],
+];
 
-const COMPARE: [string, string, string][] = [
-  ['Where the price comes from', 'Competitor pages and a guess', 'What your buyers say is too cheap and too expensive'],
-  ['Seeing the trade-off', 'A tab of guesses nobody updates', 'Try a price and see modeled revenue and conversion'],
-  ['Getting agreement', 'A slide that starts a debate', 'A memo that shows where its numbers came from'],
-  ['Before you roll it out', 'Hope', 'A price test plan with a sample size'],
+const QUESTION_LABELS: [keyof SurveyQuestions, string][] = [
+  ['tooCheap', 'Too cheap'],
+  ['cheap', 'A bargain'],
+  ['expensive', 'Getting expensive'],
+  ['tooExpensive', 'Too expensive'],
+];
+
+const CAN = [
+  'The lowest and highest price your buyers say they accept.',
+  'How that range differs between small, mid-size and large companies.',
+  'Which answers were left out as extreme, and what changes if you put them back.',
+];
+const CANNOT = [
+  'What people will really pay. Answers are opinions, so the memo includes a price test.',
+  'A price from a handful of answers. Goldilocks waits for 50 before it recommends one.',
+  'How your own market reacts to a new package. That part uses simulated buyers, and says so.',
 ];
 
 const FAQ: [string, string][] = [
   [
-    'What is a Van Westendorp study?',
-    'A survey method that asks buyers four price questions: too cheap, a bargain, getting expensive, too expensive. Where the answers cross, you get the range of prices they accept and the price the fewest people object to.',
+    'What method is this?',
+    'Van Westendorp, a survey method published in 1976. It asks four price questions: too cheap, a bargain, getting expensive, too expensive. The points where the answers cross give the range people accept.',
   ],
   [
     'Do I need to find the buyers myself?',
-    'Yes. Send the survey link to customers, trial users or people you recruit, or import answers you already have. To see the method first, open the sample study. It has 212 simulated answers.',
+    'Yes. Send the survey link to customers, trial users or people you recruit, or import answers you already have. To see the method first, open the finished example. It has 212 simulated answers.',
   ],
-  ['How long does a study take?', 'Setting up takes about 10 minutes, and each buyer needs about a minute to answer. How fast answers arrive depends on who you send it to. Goldilocks recommends a price from 50 answers.'],
+  ['How long does a study take?', 'Setting up takes about 10 minutes, and each buyer needs about a minute to answer. How fast answers arrive depends on who you send it to.'],
   [
     'What happens when my trial ends?',
     `Nothing is charged automatically. After ${TRIAL_DAYS} days you pick a paid plan or carry on with Free, and your studies, scenarios and memos stay where they are.`,
   ],
-  ['I already ran a survey. Can I use it?', 'Yes. Import the four answers as CSV from any survey tool. Rows that can’t be read are listed with the reason.'],
   [
     'Where does my data live?',
-    'Your workspace is saved to your account so it follows you across devices. Survey answers are stored with the study they belong to, and the people who answer never need an account.',
+    'Your workspace is saved to your account, so it follows you across devices. Survey answers are stored with the study they belong to, and the people who answer never need an account.',
   ],
 ];
 
-export function LandingPage() {
-  useTitle("Goldilocks | Know what price your buyers will accept");
-  useHashScroll();
+/** The recommendation a study ends in, built from the sample study and the sample scenario. */
+function MemoSheet() {
   const vw = useSampleVW();
-  const [billing, setBilling] = useState<Billing>('monthly');
-  const pmc = Math.round(vw.pmc ?? 0);
-  const pme = Math.round(vw.pme ?? 0);
-
-  const facts = useMemo(() => {
+  const { f, scenario, baseline } = useMemo(() => {
     const studies = seedStudies();
     const scenarios = seedScenarios();
-    const f = memoFacts({ scenario: scenarios[1], baseline: scenarios[0], study: studies[0] });
-    return { f, scenario: scenarios[1], baseline: scenarios[0] };
+    return { f: memoFacts({ scenario: scenarios[1], baseline: scenarios[0], study: studies[0] }), scenario: scenarios[1], baseline: scenarios[0] };
   }, []);
-  const mrrChange = (facts.f.result.mrr - facts.f.baseResult.mrr) / facts.f.baseResult.mrr;
-  const convChange = (facts.f.result.conversion - facts.f.baseResult.conversion) * 100;
+  const pmc = Math.round(vw.pmc ?? 0);
+  const pme = Math.round(vw.pme ?? 0);
+  const mrr = (f.result.mrr - f.baseResult.mrr) / f.baseResult.mrr;
+  const price = f.focusTier.price;
+  const inside = price >= pmc && price <= pme;
+  const lo = pmc * 0.5;
+  const hi = pme * 1.35;
+  const pct = (v: number) => `${((v - lo) / (hi - lo)) * 100}%`;
+  const added = f.focusTier.features.filter((x) => !f.focusBaseTier.features.includes(x)).map((x) => FEATURE_NAME[x]);
+  const label = 'text-[13.5px] text-muted';
+  return (
+    <article aria-label="Sample recommendation" className="rounded-[10px] border border-line-strong bg-surface p-6 md:p-10">
+      <p className={label}>Recommendation. Sample data, simulated answers.</p>
+      <h3 className="mt-3 font-display text-[clamp(24px,2.6vw,34px)] leading-[1.12] [text-wrap:balance]">
+        Move {f.focusTier.name} from {money(f.focusBaseTier.price)} to {money(price)} a month{added.length > 0 && `, with ${added.join(' and ')} included`}.
+      </h3>
+      <p className="mt-3 max-w-[56ch] text-[16px] leading-relaxed text-ink-2">
+        Buyers accept {money(pmc)} to {money(pme)}. {money(price)} is {inside ? 'inside' : 'outside'} that range. In the simulated market, new monthly revenue {mrr >= 0 ? 'rises' : 'falls'} by {Math.abs(mrr * 100).toFixed(1)}%.
+      </p>
+
+      <div className="mt-7" aria-hidden>
+        <div className="relative mb-3 h-5 text-[13.5px] tabular">
+          <span className="absolute -translate-x-1/2 font-semibold whitespace-nowrap" style={{ left: pct(price) }}>{money(price)} proposed</span>
+        </div>
+        <div className="relative h-7 rounded-[6px] border border-line-strong bg-canvas">
+          <div className="absolute inset-y-0 border-x border-ink bg-vial" style={{ left: pct(pmc), right: `calc(100% - ${pct(pme)})` }} />
+          <div className="absolute -inset-y-1.5 w-[3px] -translate-x-1/2 bg-ink" style={{ left: pct(price) }} />
+        </div>
+        <div className="relative mt-3 h-5 text-[13.5px] tabular">
+          <span className="absolute text-muted" style={{ left: pct(pmc) }}>{money(pmc)}</span>
+          <span className="absolute -translate-x-full text-muted" style={{ left: pct(pme) }}>{money(pme)}</span>
+        </div>
+      </div>
+
+      <div className="mt-7 grid gap-x-10 gap-y-7 border-t border-line pt-6 sm:grid-cols-2">
+        <table className="w-full self-start text-[15px]">
+          <thead>
+            <tr className={label}>
+              <th className="pb-2 text-left font-normal">Plan</th>
+              <th className="pb-2 text-right font-normal">Today</th>
+              <th className="pb-2 text-right font-normal">Proposed</th>
+            </tr>
+          </thead>
+          <tbody>
+            {scenario.tiers.map((t, i) => {
+              const b = baseline.tiers[i];
+              const changed = b && b.price !== t.price;
+              return (
+                <tr key={t.id} className="border-t border-line">
+                  <td className="py-2">{t.name}</td>
+                  <td className="py-2 text-right text-muted tabular">{b ? money(b.price) : ''}</td>
+                  <td className={changed ? 'py-2 text-right font-semibold tabular' : 'py-2 text-right tabular'}>{money(t.price)}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+        <div>
+          <h4 className={label}>Before you roll it out</h4>
+          <p className="mt-2 text-[15px] leading-relaxed text-ink-2">
+            Test the new price with {f.perArm.toLocaleString()} trials in each group. At the sample company’s volume, that takes about {f.weeks} weeks.
+          </p>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+export function LandingPage() {
+  useTitle('Goldilocks | Know what price your buyers will accept');
+  useHashScroll();
+  const [billing, setBilling] = useState<Billing>('monthly');
+  const questions = defaultQuestions();
 
   return (
     <div className="min-h-screen bg-canvas text-ink">
-      <div className="level">
-        <SiteHeader />
+      <SiteHeader />
 
-        <section className="mx-auto max-w-[1280px] px-5 pt-10 pb-14 md:px-10 md:pt-16 md:pb-20">
+      <main>
+        <section className={`${wrap} pt-9 pb-12 md:pt-16 md:pb-24`}>
           <div className="grid gap-x-14 gap-y-6 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] lg:items-end">
             <h1 className="font-display text-[clamp(36px,4.9vw,68px)] leading-[1.03] tracking-[-0.035em] [text-wrap:balance]">
               Know what price your buyers will accept, before you announce it.
@@ -115,9 +172,9 @@ export function LandingPage() {
                 Send four questions to your buyers. Goldilocks turns the answers into a price range you can defend.
               </p>
               <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-4">
-                <GiltLink to="/studies/new" size="lg">
+                <PrimaryLink to="/studies/new" size="lg">
                   Create my price survey <ArrowRight size={17} />
-                </GiltLink>
+                </PrimaryLink>
                 <Link to="/studies/pro-q3/analysis" className="text-[16px] font-semibold underline decoration-line-strong underline-offset-[5px] hover:decoration-pine">
                   See a finished example
                 </Link>
@@ -129,277 +186,163 @@ export function LandingPage() {
             <LevelFigure />
           </div>
         </section>
-      </div>
 
-      {/* What you get */}
-      <section aria-label="What you get" className="mx-auto max-w-[1180px] px-5 pt-16 md:px-10">
-        <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {[
-            ['4 questions', 'per buyer, about a minute'],
-            ['2,000 simulated buyers', 'to try prices and features on before you ship them'],
-            ['1 memo', 'with the reasons, the risks and a price test plan'],
-            ['Since 1976', 'when Peter van Westendorp published the method'],
-          ].map(([k, v]) => (
-            <div key={k} className="rounded-[22px] bg-surface p-5 ring-2 ring-line">
-              <dt className="font-display text-[30px] leading-none font-extrabold tracking-[-0.03em]">{k}</dt>
-              <dd className="mt-2 text-[14.5px] leading-snug text-muted">{v}</dd>
+        {/* What you get */}
+        <section className="border-t border-line bg-sunken">
+          <div className={`${wrap} grid gap-x-16 gap-y-10 py-12 md:py-24 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]`}>
+            <div>
+              <h2 className={h2}>You know how the pricing meeting goes.</h2>
+              <p className="mt-5 max-w-[42ch] text-[17px] leading-relaxed text-ink-2">
+                Someone shares three competitor pricing pages. Someone else says customers would pay double. A round number wins, and six months later nobody can say why.
+              </p>
+              <p className="mt-4 max-w-[42ch] text-[17px] leading-relaxed text-ink-2">
+                Bring this instead: a price, the range behind it and a plan to test it.
+              </p>
             </div>
-          ))}
-        </dl>
-      </section>
-
-      {/* The status quo */}
-      <section className="mx-auto max-w-[1180px] px-5 py-20 md:px-10 md:py-24">
-        <div className="grid gap-10 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.4fr)] lg:items-start">
-          <div>
-            <h2 className="max-w-[14ch] font-display text-[clamp(34px,4.2vw,54px)] leading-[1] font-extrabold tracking-[-0.035em] [text-wrap:balance]">
-              You know how the pricing meeting goes.
-            </h2>
-            <p className="mt-5 max-w-[42ch] text-[17px] leading-relaxed text-ink-2">
-              Someone shares three competitor pricing pages. Someone else says customers would pay double. A round number wins. Six months later, nobody can say why.
-            </p>
+            <MemoSheet />
           </div>
-          <div className="grid gap-4 md:grid-cols-2">
-            <div className="rounded-[26px] bg-cold-wash p-6">
-              <p className="font-display text-[20px] font-extrabold text-cold-deep">The spreadsheet way</p>
-              <ul className="mt-4 space-y-4">
-                {COMPARE.map(([k, a]) => (
-                  <li key={k}>
-                    <div className="text-[13px] font-semibold text-muted">{k}</div>
-                    <div className="mt-0.5 text-[16px] text-ink-2">{a}</div>
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <div className={chunky + ' bg-gilt-wash p-6'}>
-              <p className="font-display text-[20px] font-extrabold">With Goldilocks</p>
-              <ul className="mt-4 space-y-4">
-                {COMPARE.map(([k, , b]) => (
-                  <li key={k}>
-                    <div className="text-[13px] font-semibold text-gilt-deep">{k}</div>
-                    <div className="mt-0.5 text-[16px] font-medium">{b}</div>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-        </div>
-      </section>
+        </section>
 
-      {/* The method */}
-      <section id="method" className="scroll-mt-6 border-t-[3px] border-ink bg-surface">
-        <div className="mx-auto max-w-[1180px] px-5 py-20 md:px-10 md:py-24">
-          <p className="text-[14px] font-bold tracking-[0.06em] text-hot-deep uppercase">How it works</p>
-          <h2 className="mt-2 max-w-[18ch] font-display text-[clamp(34px,4.4vw,58px)] leading-[1] font-extrabold tracking-[-0.035em] [text-wrap:balance]">
-            From a guess to a price you can explain, in three steps.
-          </h2>
-          <p className="mt-4 max-w-[60ch] text-[17px] leading-relaxed text-muted">
-            Each step feeds the next. The sample workspace has all three finished, so you can look before you start your own.
-          </p>
-
-          <div className="mt-14 space-y-16">
-            <article className="grid items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-              <div>
-                <div className="font-display text-[64px] leading-none font-extrabold text-hot">1</div>
-                <h3 className="mt-2 font-display text-[34px] leading-tight font-extrabold tracking-[-0.02em]">Ask your buyers</h3>
-                <p className="mt-3 max-w-[46ch] text-[16.5px] leading-relaxed text-ink-2">
-                  Send buyers a link with four price questions, or import answers from any survey tool as a CSV. Goldilocks finds the range of prices they accept.
-                </p>
-                <p className="mt-4 text-[14.5px] text-muted">Up to 5,000 answers a study · split by segment</p>
-              </div>
-              <SurveySlip />
-            </article>
-
-            <article className="grid items-center gap-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
-              <div className={chunky + ' order-2 overflow-hidden lg:order-1'}>
-                <div className="flex items-baseline justify-between border-b-2 border-line px-6 py-4">
-                  <span className="font-display text-[17px] font-bold">{facts.scenario.name}</span>
-                  <span className="text-[13px] text-muted">vs {facts.baseline.name.toLowerCase()}</span>
-                </div>
-                <table className="w-full text-[15px]">
-                  <thead>
-                    <tr className="text-left text-[12.5px] text-muted">
-                      <th className="px-6 pt-3 pb-1 font-semibold">Tier</th>
-                      <th className="px-6 pt-3 pb-1 text-right font-semibold">Today</th>
-                      <th className="px-6 pt-3 pb-1 text-right font-semibold">Proposed</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {facts.scenario.tiers.map((t, i) => {
-                      const b = facts.baseline.tiers[i];
-                      const changed = b && b.price !== t.price;
-                      return (
-                        <tr key={t.id} className="border-t border-line">
-                          <td className="px-6 py-3 font-medium">{t.name}</td>
-                          <td className="px-6 py-3 text-right text-muted tabular">{b ? money(b.price) : '—'}</td>
-                          <td className="px-6 py-3 text-right tabular">
-                            <span className={changed ? 'rounded-full bg-gilt-bright px-2.5 py-1 font-bold' : ''}>{money(t.price)}</span>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-                <div className="grid grid-cols-2 border-t-2 border-line">
-                  <div className="px-6 py-4">
-                    <div className="text-[13px] text-muted">New MRR</div>
-                    <div className="font-display text-[28px] font-extrabold tabular">
-                      {mrrChange >= 0 ? '+' : ''}
-                      {(mrrChange * 100).toFixed(1)}%
-                    </div>
+        {/* How it works */}
+        <section id="method" className="scroll-mt-4 border-t border-line bg-surface">
+          <div className={`${wrap} py-12 md:py-24`}>
+            <h2 className={h2}>How it works</h2>
+            <ol className="mt-8 grid border-t border-line-strong md:mt-10 md:grid-cols-2 lg:grid-cols-4">
+              {STEPS.map(([title, body], i) => (
+                <li key={title} className="flex gap-4 border-b border-line py-5 lg:block lg:border-b-0 lg:py-6 lg:pr-8">
+                  <span className="w-5 shrink-0 text-[17px] font-semibold text-pine tabular">{i + 1}</span>
+                  <div>
+                    <h3 className="text-[18px] leading-snug font-semibold lg:mt-3">{title}</h3>
+                    <p className="mt-1.5 max-w-[34ch] text-[15.5px] leading-relaxed text-ink-2">{body}</p>
                   </div>
-                  <div className="border-l-2 border-line px-6 py-4">
-                    <div className="text-[13px] text-muted">Trial-to-paid</div>
-                    <div className="font-display text-[28px] font-extrabold tabular">
-                      {convChange >= 0 ? '+' : ''}
-                      {convChange.toFixed(1)} pts
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <div className="order-1 lg:order-2">
-                <div className="font-display text-[64px] leading-none font-extrabold text-hot">2</div>
-                <h3 className="mt-2 font-display text-[34px] leading-tight font-extrabold tracking-[-0.02em]">Try prices and features</h3>
-                <p className="mt-3 max-w-[46ch] text-[16.5px] leading-relaxed text-ink-2">
-                  Change a plan’s price, seat limit or features. A simulated market of 2,000 buyers decides again on every change, so you can compare modeled revenue and conversion before
-                  anything ships. It is an example market, not your own customers.
-                </p>
-                <p className="mt-4 text-[14.5px] text-muted">Up to three options against today’s pricing · start from your study’s range</p>
-              </div>
-            </article>
+                </li>
+              ))}
+            </ol>
+            <Link to="/tour" className="mt-6 inline-block text-[16px] font-semibold underline decoration-line-strong underline-offset-[5px] hover:decoration-pine">
+              Take the product tour
+            </Link>
+          </div>
+        </section>
 
-            <article className="grid items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+        {/* The four questions */}
+        <section className="border-t border-line">
+          <div className={`${wrap} grid gap-x-16 gap-y-8 py-12 md:py-24 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]`}>
+            <div>
+              <h2 className={h2}>The four questions your buyers see</h2>
+              <p className="mt-4 max-w-[42ch] text-[17px] leading-relaxed text-ink-2">They type four prices. It takes about a minute, and they don’t need an account.</p>
+            </div>
+            <ol className="border-t border-line-strong">
+              {QUESTION_LABELS.map(([k, name]) => (
+                <li key={k} className="grid gap-x-8 gap-y-1 border-b border-line py-4 sm:grid-cols-[10rem_minmax(0,1fr)]">
+                  <span className="text-[15.5px] font-semibold">{name}</span>
+                  <span className="text-[16px] leading-relaxed text-ink-2">{questions[k].replace(/\{product\}/g, 'your product')}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+
+        {/* Limits */}
+        <section className="border-t border-line bg-surface">
+          <div className={`${wrap} py-12 md:py-24`}>
+            <h2 className={h2}>What this can and can’t tell you</h2>
+            <div className="mt-8 grid gap-x-16 gap-y-10 md:grid-cols-2">
+              {(
+                [
+                  ['It can show you', CAN, Check, 'text-pine'],
+                  ['It can’t show you', CANNOT, X, 'text-dear'],
+                ] as const
+              ).map(([title, list, Icon, tone]) => (
+                <div key={title}>
+                  <h3 className="text-[18px] font-semibold">{title}</h3>
+                  <ul className="mt-3 border-t border-line-strong">
+                    {list.map((x) => (
+                      <li key={x} className="flex gap-3 border-b border-line py-3.5 text-[16px] leading-relaxed text-ink-2">
+                        <Icon size={17} className={`mt-1 shrink-0 ${tone}`} aria-hidden />
+                        {x}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Pricing */}
+        <section className="border-t border-line">
+          <div className={`${wrap} py-12 md:py-24`}>
+            <div className="flex flex-wrap items-end justify-between gap-6">
               <div>
-                <div className="font-display text-[64px] leading-none font-extrabold text-hot">3</div>
-                <h3 className="mt-2 font-display text-[34px] leading-tight font-extrabold tracking-[-0.02em]">Write the recommendation</h3>
-                <p className="mt-3 max-w-[46ch] text-[16.5px] leading-relaxed text-ink-2">
-                  Pick an option and Goldilocks drafts the memo: the reasons, the risks, a price test with its sample size, a rollout plan and a checklist.
-                  Edit it, copy it or print it.
+                <h2 className={h2}>Your first study is free</h2>
+                <p className="mt-4 max-w-[52ch] text-[17px] leading-relaxed text-ink-2">
+                  Free covers one live study with up to 50 answers. Paid plans allow more studies and more answers, with a {TRIAL_DAYS}-day trial.
                 </p>
-                <p className="mt-4 text-[14.5px] text-muted">Built from your study and your scenario · Markdown or PDF</p>
               </div>
-              <div className="rounded-[26px] bg-ink p-7 text-canvas shadow-[0_8px_0_#f2a900]">
-                <div className="text-[13px] font-semibold text-gilt-bright">Recommendation memo · sample</div>
-                <h4 className="mt-2 font-display text-[28px] leading-tight font-extrabold">{facts.scenario.name}</h4>
-                <p className="mt-3 text-[15.5px] leading-relaxed text-brand-100">
-                  Move <strong className="font-semibold text-white">{facts.f.focusTier.name}</strong> from {money(facts.f.focusBaseTier.price)} to{' '}
-                  <strong className="font-semibold text-white">{money(facts.f.focusTier.price)}</strong>, inside the accepted range of {money(pmc)}–{money(pme).replace('$', '')}.
-                  Modeled new MRR changes by {mrrChange >= 0 ? '+' : ''}
-                  {(mrrChange * 100).toFixed(1)}%.
-                </p>
-                <div className="mt-5 border-t border-white/15 pt-4">
-                  <div className="text-[13px] font-semibold text-gilt-bright">Price test</div>
-                  <p className="mt-1 text-[15px] leading-relaxed text-brand-100">
-                    {facts.f.perArm.toLocaleString()} trials per arm, about {facts.f.weeks} weeks at current volume.
-                  </p>
-                </div>
+              <div className="hidden md:block">
+                <BillingToggle value={billing} onChange={setBilling} />
               </div>
-            </article>
-          </div>
-        </div>
-      </section>
-
-      {/* Provenance */}
-      <section className="bg-ink text-canvas">
-        <div className="mx-auto grid max-w-[1180px] gap-12 px-5 py-20 md:px-10 md:py-24 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
-          <div>
-            <h2 className="font-display text-[clamp(34px,4.2vw,56px)] leading-[1] font-extrabold tracking-[-0.035em] [text-wrap:balance]">
-              Every number shows <span className="text-gilt-bright">how it was made.</span>
-            </h2>
-            <p className="mt-5 max-w-[40ch] text-[17px] leading-relaxed text-brand-200">
-              When someone asks where the price came from, open the method and show them.
+            </div>
+            <div className="mt-8 hidden md:block">
+              <PlanGrid billing={billing} />
+            </div>
+            {/* On a phone, four full cards push everything else off the page. */}
+            <ul className="mt-6 border-t border-line-strong md:hidden">
+              {PLANS.map((p) => (
+                <li key={p.id} className="flex items-baseline justify-between gap-6 border-b border-line py-3.5">
+                  <div>
+                    <h3 className="text-[17px] font-semibold">{p.name}</h3>
+                    <p className="mt-0.5 text-[15px] leading-snug text-muted">{p.features.filter((x) => /live stud|answers/.test(x)).join('. ')}.</p>
+                  </div>
+                  <span className="shrink-0 text-right text-[17px] font-semibold tabular">
+                    {p.price === null ? 'Custom' : `$${p.price}`}
+                    {!!p.price && <span className="block text-[13px] font-normal text-muted">a month</span>}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-5 text-[15px] text-muted">
+              <Link to="/pricing" className="font-semibold text-ink underline underline-offset-2">
+                Compare plans in full
+              </Link>
+              , including yearly prices, billing and cancelling.
             </p>
           </div>
-          <ul className="grid gap-x-10 gap-y-8 sm:grid-cols-2">
-            {[
-              ['Curves you can check', 'The four curves behind the result are one click away, with every answer that made them.'],
-              ['Extreme answers, in the open', 'Answers far from everyone else’s are left out and counted. One switch puts them back.'],
-              ['No price from too few answers', 'Below 50 answers you see the curves, but Goldilocks does not recommend a price.'],
-              ['A test plan with a sample size', 'The memo works out how many trials a price test needs, and about how many weeks that takes.'],
-              ['Sample data stays separate', 'Simulated answers are labeled, and they can never join a study of your own.'],
-              ['Your data, your tools', 'Bring answers from any survey tool as a CSV, and export yours at any time.'],
-            ].map(([t, b]) => (
-              <li key={t} className="border-t border-white/15 pt-4">
-                <div className="flex items-center gap-2 font-display text-[17px] font-bold text-gilt-bright">
-                  <Plus size={15} strokeWidth={3} aria-hidden />
-                  {t}
-                </div>
-                <p className="mt-2 text-[15px] leading-relaxed text-brand-100">{b}</p>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
+        </section>
 
-      {/* Pricing preview */}
-      <section className="mx-auto max-w-[1180px] px-5 py-20 md:px-10 md:py-24">
-        <div className="flex flex-wrap items-end justify-between gap-6">
-          <div>
-            <h2 className="max-w-[18ch] font-display text-[clamp(34px,4.2vw,54px)] leading-[1] font-extrabold tracking-[-0.035em] [text-wrap:balance]">
-              Your first study is free.
-            </h2>
-            <p className="mt-4 max-w-[52ch] text-[17px] leading-relaxed text-ink-2">
-              Free covers one live study with up to 50 answers. Paid plans add more live studies and more answers, with a {TRIAL_DAYS}-day trial and no card to start.
-            </p>
+        {/* Questions */}
+        <section className="border-t border-line bg-surface">
+          <div className={`${wrap} grid gap-x-16 gap-y-8 py-12 md:py-24 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]`}>
+            <h2 className={h2}>Questions</h2>
+            <div className="border-t border-line-strong">
+              {FAQ.map(([q, a]) => (
+                <details key={q} className="group border-b border-line">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-6 py-4 text-[17px] font-semibold">
+                    {q}
+                    <Plus size={18} className="shrink-0 text-pine transition-transform duration-200 group-open:rotate-45" aria-hidden />
+                  </summary>
+                  <p className="max-w-[62ch] pb-5 text-[16px] leading-relaxed text-ink-2">{a}</p>
+                </details>
+              ))}
+            </div>
           </div>
-          <BillingToggle value={billing} onChange={setBilling} />
-        </div>
-        <div className="mt-10">
-          <PlanGrid billing={billing} />
-        </div>
-        <p className="mt-6 text-[15px] text-muted">
-          Questions about billing or cancelling?{' '}
-          <Link to="/pricing" className="font-semibold text-ink underline underline-offset-2">
-            See the full pricing page
-          </Link>
-          .
-        </p>
-      </section>
+        </section>
 
-      {/* Fit + questions */}
-      <section className="mx-auto grid max-w-[1180px] gap-14 px-5 pb-20 md:px-10 md:pb-24 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
-        <div>
-          <h2 className="font-display text-[clamp(30px,3.4vw,44px)] leading-[1.02] font-extrabold tracking-[-0.03em]">For the person who has to name the price.</h2>
-          <p className="mt-4 max-w-[44ch] text-[17px] leading-relaxed text-ink-2">
-            Product marketers, product leaders and founders setting a price for the first time, or changing one before a packaging refresh.
-          </p>
-          <ul className="mt-6 space-y-3 text-[16px] text-ink-2">
-            {['Launching a new plan or add-on', 'Moving features between tiers', 'Raising an existing price', 'Explaining a price to your CEO'].map((x) => (
-              <li key={x} className="flex items-center gap-3">
-                <span className="h-3 w-3 shrink-0 rounded-full bg-gilt" aria-hidden />
-                {x}
-              </li>
-            ))}
-          </ul>
-        </div>
-        <div className="space-y-3">
-          {FAQ.map(([q, a]) => (
-            <details key={q} className="group rounded-[20px] bg-surface px-6 py-5 ring-2 ring-line open:ring-ink">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-6 font-display text-[19px] font-bold">
-                {q}
-                <Plus size={20} className="shrink-0 text-hot transition-transform duration-200 group-open:rotate-45" aria-hidden />
-              </summary>
-              <p className="mt-3 max-w-[62ch] text-[15.5px] leading-relaxed text-ink-2">{a}</p>
-            </details>
-          ))}
-        </div>
-      </section>
-
-      {/* Close */}
-      <section className="px-5 pb-20 md:px-10">
-        <div className="mx-auto flex max-w-[1180px] flex-col items-start justify-between gap-8 rounded-[32px] bg-gilt-bright px-8 py-12 md:flex-row md:items-center md:px-12">
-          <h2 className="max-w-[16ch] font-display text-[clamp(34px,4.2vw,54px)] leading-[1] font-extrabold tracking-[-0.035em]">Find out what your buyers will accept.</h2>
-          <div>
-            <div className="flex flex-wrap gap-3">
-              <GiltLink to="/studies/new" size="lg">
+        {/* Close */}
+        <section className="border-t border-line bg-sunken">
+          <div className={`${wrap} flex flex-col gap-8 py-12 md:flex-row md:items-end md:justify-between md:py-20`}>
+            <h2 className={`${h2} max-w-[18ch]`}>Find out what your buyers will accept.</h2>
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
+              <PrimaryLink to="/studies/new" size="lg">
                 Create my price survey <ArrowRight size={17} />
-              </GiltLink>
-              <OutlineLink to="/studies/pro-q3/analysis">See a finished example</OutlineLink>
+              </PrimaryLink>
+              <Link to="/studies/pro-q3/analysis" className="text-[16px] font-semibold underline decoration-line-strong underline-offset-[5px] hover:decoration-pine">
+                See a finished example
+              </Link>
             </div>
-            <p className="mt-3 text-[14px]">Set up in 10 minutes. No card.</p>
           </div>
-        </div>
-      </section>
+        </section>
+      </main>
 
       <SiteFooter />
     </div>

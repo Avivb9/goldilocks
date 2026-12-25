@@ -31,7 +31,7 @@ import { useLiveResponses } from '../lib/surveys';
 
 const NAV = [
   { to: '/studies', label: 'Studies', icon: FlaskConical, end: true, match: (p: string) => p.startsWith('/studies') },
-  { to: '/lab', label: 'Packaging lab', icon: SlidersHorizontal, match: (p: string) => p.startsWith('/lab') },
+  { to: '/lab', label: 'Packaging lab', short: 'Packaging', icon: SlidersHorizontal, match: (p: string) => p.startsWith('/lab') },
   { to: '/scenarios', label: 'Scenarios', icon: GitCompareArrows, match: (p: string) => p.startsWith('/scenarios') },
   { to: '/memos', label: 'Memos', icon: FileText, match: (p: string) => p.startsWith('/memos') },
   { to: '/settings/profile', label: 'Settings', icon: Settings, match: (p: string) => p.startsWith('/settings') },
@@ -62,9 +62,9 @@ function GuideCard() {
   if (hidden) return null;
   const count = GUIDE.filter((g) => done.includes(g.id)).length;
   return (
-    <div className="rounded-[18px] border border-white/10 bg-white/[0.04] p-3">
+    <div className="rounded-[10px] border border-white/10 bg-white/[0.04] p-3">
       <div className="flex items-baseline justify-between">
-        <span className="font-serif text-[14px] text-white">{next ? 'Getting started' : 'You know the method'}</span>
+        <span className="text-[14px] text-white">{next ? 'Getting started' : 'You know the method'}</span>
         <span className="text-[11.5px] text-brand-200 tabular">
           {count} of {GUIDE.length}
         </span>
@@ -79,13 +79,13 @@ function GuideCard() {
                 to={g.href}
                 className={clsx(
                   'flex items-center gap-2 rounded-[10px] px-1.5 py-1 text-[12.5px] transition-colors',
-                  isNext ? 'bg-gilt-bright/15 text-white' : 'text-brand-200 hover:text-white',
+                  isNext ? 'bg-white/10 text-white' : 'text-brand-200 hover:text-white',
                 )}
               >
                 <span
                   className={clsx(
                     'flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[9.5px] font-bold',
-                    isDone ? 'bg-gilt text-brand-950' : isNext ? 'ring-1 ring-gilt text-gilt-bright' : 'ring-1 ring-white/25 text-brand-200',
+                    isDone ? 'bg-brand-200 text-brand-950' : isNext ? 'ring-1 ring-white text-white' : 'ring-1 ring-white/25 text-brand-200',
                   )}
                 >
                   {isDone ? <Check size={10} strokeWidth={3} /> : i + 1}
@@ -99,7 +99,7 @@ function GuideCard() {
       {next ? (
         <p className="mt-2.5 text-[12px] leading-snug text-brand-200">{next.body}</p>
       ) : (
-        <button onClick={() => setHidden(true)} className="mt-2.5 text-[12px] font-semibold text-gilt-bright hover:text-white">
+        <button onClick={() => setHidden(true)} className="mt-2.5 text-[12px] font-semibold text-white underline hover:text-brand-200">
           Hide this guide
         </button>
       )}
@@ -133,19 +133,19 @@ function Sidebar() {
               key={n.to}
               to={n.to}
               className={clsx(
-                'group relative flex items-center gap-3 rounded-full px-3 py-2 text-[14px] transition-colors',
-                active ? 'bg-gilt-bright text-ink' : 'text-brand-200 hover:bg-white/[0.06] hover:text-white',
+                'group relative flex items-center gap-3 rounded-[10px] px-3 py-2 text-[14px] transition-colors',
+                active ? 'bg-white/[0.13] text-white' : 'text-brand-200 hover:bg-white/[0.06] hover:text-white',
               )}
             >
-              <n.icon size={16} strokeWidth={1.75} className={active ? 'text-ink' : 'text-brand-300 group-hover:text-white'} />
+              <n.icon size={16} strokeWidth={1.75} className={active ? 'text-white' : 'text-brand-300 group-hover:text-white'} />
               <span className="flex-1 font-medium">{n.label}</span>
-              {counts[n.label] !== undefined && <span className={clsx('text-[12px] font-semibold tabular', active ? 'text-ink/70' : 'text-brand-300')}>{counts[n.label]}</span>}
+              {counts[n.label] !== undefined && <span className={clsx('text-[12px] font-semibold tabular', active ? 'text-white' : 'text-brand-300')}>{counts[n.label]}</span>}
             </NavLink>
           );
         })}
       </nav>
 
-      <div className="mt-7 px-5 font-serif text-[12px] text-brand-300">Recent studies</div>
+      <div className="mt-7 px-5 text-[12px] text-brand-300">Recent studies</div>
       <div className="mt-1.5 flex flex-col px-3">
         {studies.slice(0, 4).map((s, i) => (
           <NavLink
@@ -153,12 +153,12 @@ function Sidebar() {
             to={s.status === 'draft' ? `/studies/new?draft=${s.id}` : s.status === 'fielding' ? `/studies/${s.id}/fielding` : `/studies/${s.id}/analysis`}
             className="flex items-center gap-2.5 truncate rounded-[10px] px-2.5 py-1.5 text-[13px] text-brand-200 hover:bg-white/[0.04] hover:text-white"
           >
-            <span className="w-4 shrink-0 text-right font-serif text-[12px] text-brand-300 tabular">{i + 1}</span>
+            <span className="w-4 shrink-0 text-right text-[12px] text-brand-300 tabular">{i + 1}</span>
             <span className="truncate">{s.name}</span>
             <span
               className={clsx(
                 'ml-auto h-1.5 w-1.5 shrink-0 rounded-full',
-                s.status === 'completed' ? 'bg-gilt' : s.status === 'fielding' ? 'bg-[#7fb3d9]' : 'bg-brand-400',
+                s.status === 'completed' ? 'bg-brand-200' : s.status === 'fielding' ? 'ring-1 ring-brand-200' : 'bg-brand-600',
               )}
               title={s.status}
             />
@@ -169,17 +169,17 @@ function Sidebar() {
       <div className="mt-auto space-y-3 p-3">
         <GuideCard />
         {fielding[0] ? (
-          <NavLink to={`/studies/${fielding[0].id}/fielding`} className="block rounded-[18px] border border-white/10 p-3 transition-colors hover:bg-white/[0.04]">
-            <div className="flex items-center gap-1.5 text-[12px] font-semibold text-[#9cc6e6]">
+          <NavLink to={`/studies/${fielding[0].id}/fielding`} className="block rounded-[10px] border border-white/10 p-3 transition-colors hover:bg-white/[0.04]">
+            <div className="flex items-center gap-1.5 text-[12px] font-semibold text-brand-200">
               <span className="relative flex h-1.5 w-1.5">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#9cc6e6] opacity-60" />
-                <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[#9cc6e6]" />
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand-200 opacity-60" />
+                <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-brand-200" />
               </span>
               {fielding[0].sample ? 'Sample survey' : 'Collecting answers'}
             </div>
             <div className="mt-1 truncate text-[13px] font-medium text-white">{fielding[0].name}</div>
             <div className="mt-2 h-1 overflow-hidden rounded-[1px] bg-white/10">
-              <div className="h-full bg-gilt" style={{ width: `${Math.min(100, (fielding[0].responses.length / fielding[0].targetResponses) * 100)}%` }} />
+              <div className="h-full bg-brand-200" style={{ width: `${Math.min(100, (fielding[0].responses.length / fielding[0].targetResponses) * 100)}%` }} />
             </div>
             <div className="mt-1.5 text-[11.5px] text-brand-200 tabular">
               {num(fielding[0].responses.length)} of {num(fielding[0].targetResponses)} {fielding[0].sample ? 'simulated answers' : 'answers'}
@@ -194,17 +194,17 @@ function Sidebar() {
 function MobileNav() {
   const { pathname } = useLocation();
   return (
-    <nav className="flex gap-1 overflow-x-auto bg-brand-900 px-3 py-2 md:hidden no-print" aria-label="Main">
+    <nav className="grid grid-cols-5 gap-1 bg-brand-900 px-2 py-1.5 md:hidden no-print" aria-label="Main">
       {NAV.map((n) => (
         <NavLink
           key={n.to}
           to={n.to}
           className={clsx(
-            'flex shrink-0 items-center gap-1.5 rounded-[10px] px-2.5 py-1.5 text-[13px] font-medium',
+            'flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-[8px] text-[12px] font-medium',
             n.match(pathname) ? 'bg-white/10 text-white' : 'text-brand-200',
           )}
         >
-          <n.icon size={14} /> {n.label}
+          <n.icon size={16} aria-hidden /> {n.short ?? n.label}
         </NavLink>
       ))}
     </nav>
@@ -228,7 +228,7 @@ function WorkspaceSwitcher() {
             aria-expanded={open}
             className="flex items-center gap-2 rounded-[10px] px-2 py-1.5 text-[13.5px] font-semibold text-ink hover:bg-sunken"
           >
-            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand-100 font-serif text-[12px] text-brand-800">{wsName.charAt(0).toUpperCase()}</span>
+            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand-100 text-[12px] text-brand-800">{wsName.charAt(0).toUpperCase()}</span>
             <span className="max-w-[16ch] truncate">{wsName}</span>
             <span className="hidden rounded bg-sunken px-1.5 py-0.5 text-[10.5px] font-medium whitespace-nowrap text-muted ring-1 ring-line xl:inline">{wsPlan}</span>
             <ChevronsUpDown size={14} className="text-faint" />
@@ -280,7 +280,7 @@ function Notifications() {
         )}
       </button>
       {open && (
-        <div className="absolute right-0 z-40 mt-1.5 w-[360px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-[12px] border border-line bg-surface shadow-pop">
+        <div className="absolute right-0 z-40 mt-1.5 w-[360px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-[10px] border border-line bg-surface shadow-pop">
           <div className="flex items-center justify-between border-b border-line px-4 py-3">
             <span className="text-[14px] font-semibold">Notifications</span>
             <button className="text-[12px] font-medium text-brand-700 hover:text-brand-800 disabled:text-faint" disabled={!unread} onClick={markAllRead}>
@@ -401,7 +401,7 @@ function AccountBar() {
       role="status"
       className={clsx(
         'flex shrink-0 flex-wrap items-center justify-center gap-x-3 gap-y-1 border-b px-4 py-2 text-center text-[13px] no-print',
-        tone === 'warn' ? 'border-[#f0c9a8] bg-[#fdf1e6] text-[#7a3d0c]' : 'border-line bg-gilt-wash text-ink-2',
+        tone === 'warn' ? 'border-dear-line bg-dear-wash text-dear-deep' : 'border-line bg-sunken text-ink-2',
       )}
     >
       <span>{text}</span>

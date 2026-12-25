@@ -208,7 +208,7 @@ export function MemoPage() {
                 <Sparkles size={13} className="text-brand-600" /> AI memo
               </div>
               {aiLoading && <div className="mt-2 text-[13px] text-muted">Writing from {num(buildAiMemoInputs({ scenario: scenario!, baseline, study: study! }).figures.length)} computed figures…</div>}
-              {!aiLoading && aiError && <div className="mt-2 text-[13px] text-[#b42318]">{aiError}</div>}
+              {!aiLoading && aiError && <div className="mt-2 text-[13px] text-dear-deep">{aiError}</div>}
               {!aiLoading && grounding && (
                 <>
                   <div
@@ -216,7 +216,7 @@ export function MemoPage() {
                       'mt-2 flex items-center gap-2 rounded-[10px] px-3 py-2 text-[13px] font-medium ring-1 ring-inset',
                       grounding.untraced.length === 0
                         ? 'bg-brand-50 text-brand-800 ring-brand-200'
-                        : 'bg-[#fef6e7] text-[#8a5a10] ring-[#f6dcaa]',
+                        : 'bg-dear-wash text-dear-deep ring-dear-line',
                     )}
                   >
                     {grounding.untraced.length === 0 ? <ShieldCheck size={15} /> : <AlertTriangle size={15} />}
@@ -229,7 +229,7 @@ export function MemoPage() {
                       {grounding.untraced.map((h, i) => (
                         <span key={h.text + i}>
                           {i > 0 && ', '}
-                          <mark className="rounded bg-[#fdecc8] px-1 font-medium text-[#8a5a10]">{h.text}</mark>
+                          <mark className="rounded bg-dear-wash px-1 font-medium text-dear-deep">{h.text}</mark>
                         </span>
                       ))}
                       . Check these before sending the memo.
@@ -264,7 +264,7 @@ export function MemoPage() {
                   <div className="mt-1.5 grid grid-cols-2 gap-1 text-[12px] tabular">
                     <span className="text-muted">MRR</span>
                     <span className="text-right font-medium">
-                      {money(facts.r.mrr)} <span className={facts.r.mrr >= facts.b.mrr ? 'text-brand-700' : 'text-[#b42318]'}>{signedPct(relChange(facts.r.mrr, facts.b.mrr), 1)}</span>
+                      {money(facts.r.mrr)} <span className={facts.r.mrr >= facts.b.mrr ? 'text-brand-700' : 'text-dear-deep'}>{signedPct(relChange(facts.r.mrr, facts.b.mrr), 1)}</span>
                     </span>
                     <span className="text-muted">Conversion</span>
                     <span className="text-right font-medium">{pct(facts.r.conversion)}</span>

@@ -86,11 +86,11 @@ export function StudiesPage() {
           <div className="mt-2 flex items-baseline gap-4">
             <Link to="/scenarios" className="hover:text-brand-700">
               <span className="text-[26px] font-semibold tracking-tight tabular">{scenarios.length}</span>{' '}
-              <span className="text-[12px] text-muted">scenarios</span>
+              <span className="text-[12px] text-muted">{scenarios.length === 1 ? 'scenario' : 'scenarios'}</span>
             </Link>
             <Link to="/memos" className="hover:text-brand-700">
               <span className="text-[26px] font-semibold tracking-tight tabular">{memos.length}</span>{' '}
-              <span className="text-[12px] text-muted">memos</span>
+              <span className="text-[12px] text-muted">{memos.length === 1 ? 'memo' : 'memos'}</span>
             </Link>
           </div>
           <Link to="/lab" className="mt-1 inline-flex items-center gap-1 text-[12px] font-medium text-brand-700 hover:text-brand-800">
@@ -114,7 +114,7 @@ export function StudiesPage() {
           />
           <div className="relative w-full sm:w-64">
             <Search size={14} className="absolute top-1/2 left-3 -translate-y-1/2 text-faint" />
-            <Input className="h-8 pl-8 text-[13px]" placeholder="Filter studies" value={q} onChange={(e) => setQ(e.target.value)} />
+            <Input className="h-8 pl-8 text-[13px]" aria-label="Filter studies" placeholder="Filter studies" value={q} onChange={(e) => setQ(e.target.value)} />
           </div>
         </div>
         {rows.length === 0 ? (

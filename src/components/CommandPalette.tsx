@@ -122,11 +122,11 @@ export function CommandPalette() {
     <AnimatePresence>
       {open && (
         <div className="fixed inset-0 z-[65] flex items-start justify-center p-4 pt-[12vh] no-print">
-          <motion.div className="fixed inset-0 bg-[#16181c]/30" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setOpen(false)} />
+          <motion.div className="fixed inset-0 bg-ink/30" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setOpen(false)} />
           <motion.div
             role="dialog"
             aria-label="Command palette"
-            className="relative w-full max-w-xl overflow-hidden rounded-[12px] border border-line bg-surface shadow-pop"
+            className="relative w-full max-w-xl overflow-hidden rounded-[10px] border border-line bg-surface shadow-pop"
             initial={{ opacity: 0, scale: 0.97, y: -8 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.97 }}

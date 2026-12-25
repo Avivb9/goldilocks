@@ -1,65 +1,55 @@
 @import 'tailwindcss';
-@import '@fontsource-variable/bricolage-grotesque';
-@import '@fontsource-variable/albert-sans';
 @import '@fontsource-variable/instrument-sans';
 
+/* "The Level": one typeface, quiet green-greys, 10px corners, 1px borders. See DESIGN.md. */
 @theme {
-  --font-sans: 'Albert Sans Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-display: 'Bricolage Grotesque Variable', 'Albert Sans Variable', ui-sans-serif, sans-serif;
-  --font-serif: 'Bricolage Grotesque Variable', 'Albert Sans Variable', ui-sans-serif, sans-serif;
+  --font-sans: 'Instrument Sans Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Instrument Sans Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
 
-  /* Porridge kitchen: warm milk, night ink */
-  --color-canvas: #fff9ec;
+  --color-canvas: #f5f8f6;
   --color-surface: #ffffff;
-  --color-sunken: #fbf1da;
-  --color-line: #efe3c8;
-  --color-line-strong: #d9c9a6;
-  --color-ink: #1b1a33;
-  --color-ink-2: #34324f;
-  --color-muted: #55536e;
-  --color-faint: #6b6984;
+  --color-sunken: #eaf0ec;
+  --color-line: #d5ded9;
+  --color-line-strong: #b9c7bf;
+  --color-ink: #10231c;
+  --color-ink-2: #2c4138;
+  --color-muted: #50635a;
+  --color-faint: #5f7168;
 
-  /* Night ink (brand) */
-  --color-brand-50: #f3f2f8;
-  --color-brand-100: #e4e2ef;
-  --color-brand-200: #c7c3dc;
-  --color-brand-300: #a29cc0;
-  --color-brand-400: #7a73a0;
-  --color-brand-500: #5a5382;
-  --color-brand-600: #433d68;
-  --color-brand-700: #322d52;
-  --color-brand-800: #252240;
-  --color-brand-900: #1b1a33;
-  --color-brand-950: #121124;
-
-  /* Honey: just right */
-  --color-gilt: #f2a900;
-  --color-gilt-bright: #ffd447;
-  --color-gilt-deep: #8a5a00;
-  --color-gilt-wash: #fff3c4;
-  --color-porridge: #b07a00;
-
-  /* Too hot, too cold */
-  --color-hot: #e2401c;
-  --color-hot-deep: #b3341a;
-  --color-hot-wash: #ffe4da;
-  --color-cold: #3b6fe0;
-  --color-cold-deep: #2a54b5;
-  --color-cold-wash: #e3ecff;
-
-  /* The Level (new look, see .level below). Vial marks the accepted range and nothing else. */
+  /* Main actions, the logo and anything selected */
   --color-pine: #14532d;
+  --color-pine-deep: #0f4023;
+
+  /* Pine, stepped from wash to near-black */
+  --color-brand-50: #eef4f0;
+  --color-brand-100: #dce8e0;
+  --color-brand-200: #b7cfc0;
+  --color-brand-300: #93b3a0;
+  --color-brand-400: #6f9480;
+  --color-brand-500: #3f7d58;
+  --color-brand-600: #1b6b3b;
+  --color-brand-700: #14532d;
+  --color-brand-800: #14532d;
+  --color-brand-900: #10231c;
+  --color-brand-950: #0a1712;
+
+  /* Vial marks the accepted range and nothing else. Text on it is always ink. */
   --color-vial: #b9e769;
+
+  /* The two ends of the price line. Dear also marks problems and errors. */
   --color-cheap: #3e6fb0;
+  --color-cheap-deep: #2d5488;
+  --color-cheap-wash: #e9f0f8;
   --color-dear: #b84526;
+  --color-dear-deep: #8f3219;
+  --color-dear-wash: #fbece7;
+  --color-dear-line: #efc9bc;
 
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 
-  --shadow-card: 0 1px 0 rgba(27, 26, 51, 0.04), 0 1px 3px rgba(27, 26, 51, 0.06);
-  --shadow-pop: 0 16px 36px -10px rgba(27, 26, 51, 0.28), 0 2px 6px rgba(27, 26, 51, 0.08);
-  --shadow-chunky: 0 6px 0 #1b1a33;
-  --shadow-chunky-sm: 0 3px 0 #1b1a33;
+  /* Only things that float above the page get a shadow. */
+  --shadow-pop: 0 14px 32px -12px rgba(16, 35, 28, 0.28), 0 2px 6px rgba(16, 35, 28, 0.08);
 
   --animate-shimmer: shimmer 1.6s linear infinite;
   @keyframes shimmer {
@@ -88,11 +78,11 @@
     cursor: pointer;
   }
   ::selection {
-    background: var(--color-gilt-bright);
-    color: var(--color-brand-950);
+    background: var(--color-brand-200);
+    color: var(--color-ink);
   }
   :focus-visible {
-    outline: 2px solid var(--color-gilt-deep);
+    outline: 2px solid var(--color-pine);
     outline-offset: 2px;
     border-radius: 6px;
   }
@@ -103,7 +93,7 @@
 }
 
 @utility skeleton {
-  background: linear-gradient(90deg, #f6ecd4 0px, #fff9ec 120px, #f6ecd4 240px);
+  background: linear-gradient(90deg, #eaf0ec 0px, #f5f8f6 120px, #eaf0ec 240px);
   background-size: 800px 100%;
   animation: var(--animate-shimmer);
   border-radius: 6px;
@@ -111,7 +101,7 @@
 
 @utility scrollbar-thin {
   scrollbar-width: thin;
-  scrollbar-color: #d9c9a6 transparent;
+  scrollbar-color: var(--color-line-strong) transparent;
 }
 
 /* Range slider */
@@ -129,14 +119,14 @@ input[type='range'].gl-range::-webkit-slider-runnable-track {
     to right,
     var(--color-brand-600) 0%,
     var(--color-brand-600) var(--fill, 50%),
-    #efe3c8 var(--fill, 50%),
-    #efe3c8 100%
+    var(--color-line) var(--fill, 50%),
+    var(--color-line) 100%
   );
 }
 input[type='range'].gl-range::-moz-range-track {
   height: 4px;
   border-radius: 999px;
-  background: #efe3c8;
+  background: var(--color-line);
 }
 input[type='range'].gl-range::-moz-range-progress {
   height: 4px;
@@ -166,7 +156,7 @@ input[type='range'].gl-range::-moz-range-thumb {
   font-variant-numeric: tabular-nums;
 }
 .recharts-tooltip-cursor {
-  stroke: #c6ccd6;
+  stroke: var(--color-line-strong);
 }
 
 /* Memo prose */
@@ -174,7 +164,7 @@ input[type='range'].gl-range::-moz-range-thumb {
   font-family: var(--font-display);
   font-size: 1.85rem;
   line-height: 1.2;
-  font-weight: 500;
+  font-weight: 650;
   letter-spacing: -0.01em;
   margin: 0 0 0.75rem;
   color: var(--color-brand-800);
@@ -182,7 +172,7 @@ input[type='range'].gl-range::-moz-range-thumb {
 .memo-prose h2 {
   font-family: var(--font-display);
   font-size: 1.2rem;
-  font-weight: 500;
+  font-weight: 650;
   margin: 1.9rem 0 0.6rem;
   padding-top: 1.2rem;
   border-top: 1px solid var(--color-line);
@@ -267,20 +257,9 @@ input[type='range'].gl-range::-moz-range-thumb {
   }
 }
 
-/* ---------- Three Bowls world ---------- */
-html { scrollbar-color: #d9c9a6 transparent; }
-body { caret-color: var(--color-gilt-deep); }
+html { scrollbar-color: var(--color-line-strong) transparent; }
+body { caret-color: var(--color-pine); }
 a { text-underline-offset: 3px; text-decoration-thickness: 1px; }
-.font-serif { font-family: var(--font-serif); }
-.oldstyle { font-variant-numeric: proportional-nums; }
-.smallcaps { font-variant-caps: all-small-caps; letter-spacing: 0.06em; }
-.estimate-rule {
-  background-image: linear-gradient(var(--color-gilt), var(--color-gilt));
-  background-size: 100% 2px;
-  background-position: 0 100%;
-  background-repeat: no-repeat;
-  padding-bottom: 2px;
-}
 .press { transition: transform 140ms var(--ease-out), background-color 160ms ease, color 160ms ease, border-color 160ms ease, box-shadow 160ms ease; }
 .press:active:not(:disabled) { transform: scale(0.97); }
 @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
@@ -290,58 +269,13 @@ a { text-underline-offset: 3px; text-decoration-thickness: 1px; }
   .press:active:not(:disabled) { transform: none; }
 }
 
-/* Bricolage reads best heavy and tight at display sizes. Utilities still override. */
+/* Headings: tight and semibold. Utilities still override. */
 @layer base {
   .font-display {
-    font-weight: 700;
-    letter-spacing: -0.025em;
+    font-weight: 650;
+    letter-spacing: -0.02em;
   }
 }
-
-/* ---------- The Level: the new look. Landing hero and study result only, for now. ----------
-   Everything inside .level reads the same token names, so shared components follow along. */
-.level {
-  --font-sans: 'Instrument Sans Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-display: var(--font-sans);
-  --font-serif: var(--font-sans);
-  --color-canvas: #f5f8f6;
-  --color-surface: #ffffff;
-  --color-sunken: #eaf0ec;
-  --color-line: #d5ded9;
-  --color-line-strong: #b9c7bf;
-  --color-ink: #10231c;
-  --color-ink-2: #2c4138;
-  --color-muted: #50635a;
-  --color-faint: #5f7168;
-  --color-brand-50: #eef4f0;
-  --color-brand-100: #dce8e0;
-  --color-brand-200: #b7cfc0;
-  --color-brand-600: #1b6b3b;
-  --color-brand-700: #14532d;
-  --color-brand-800: #14532d;
-  --color-brand-900: #10231c;
-  --color-brand-950: #0a1712;
-  --color-gilt: var(--color-pine);
-  --color-gilt-bright: var(--color-canvas);
-  --color-gilt-deep: var(--color-pine);
-  --color-gilt-wash: #eaf0ec;
-  --color-hot-deep: var(--color-pine);
-  --shadow-card: none;
-  background: var(--color-canvas);
-  color: var(--color-ink);
-  font-family: var(--font-sans);
-}
-main:has(> div > .level) { background: #f5f8f6; }
-.level .font-display { letter-spacing: -0.02em; font-weight: 650; }
-.level .press { border-radius: 10px; box-shadow: none; }
-.level .border-2 { border-width: 1px; }
-.level a.bg-hot, .level .press.bg-ink { background: var(--color-pine); color: #fff; }
-.level a.bg-hot:hover, .level .press.bg-ink:hover:not(:disabled) { background: #0f4023; }
-.level .press.bg-ink:disabled { opacity: 0.5; }
-.level .rounded-\[18px\] { border-radius: 10px; }
-.level header { border-bottom: 1px solid var(--color-line); }
-.level :focus-visible { outline: 2px solid var(--color-pine); outline-offset: 2px; }
-.level ::selection { background: var(--color-brand-200); color: var(--color-ink); }
 
 /* The bubble: a native range input laid over the price line. 30px wide, so the line sits 15px in on each side. */
 input[type='range'].gl-bubble { -webkit-appearance: none; appearance: none; background: transparent; cursor: grab; margin: 0; }
@@ -350,9 +284,17 @@ input[type='range'].gl-bubble::-webkit-slider-runnable-track { height: 100%; bac
 input[type='range'].gl-bubble::-moz-range-track { height: 100%; background: transparent; }
 input[type='range'].gl-bubble::-webkit-slider-thumb {
   -webkit-appearance: none; width: 30px; height: 100%; border-radius: 10px;
-  background: #fff; border: 2px solid #10231c;
+  background: #fff; border: 2px solid var(--color-ink);
 }
 input[type='range'].gl-bubble::-moz-range-thumb { box-sizing: border-box; width: 30px; height: 100%; border-radius: 10px; background: #fff; border: 2px solid #10231c; }
-.level input[type='range'].gl-bubble:focus-visible { outline: none; }
+input[type='range'].gl-bubble:focus-visible { outline: none; }
 input[type='range'].gl-bubble:focus-visible::-webkit-slider-thumb { outline: 3px solid #14532d; outline-offset: 3px; }
 input[type='range'].gl-bubble:focus-visible::-moz-range-thumb { outline: 3px solid #14532d; outline-offset: 3px; }
+
+/* The arrow on dropdowns. In CSS because the URL has spaces, which a class name cannot hold. */
+.select-arrow {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2350635a' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  background-size: 16px;
+}

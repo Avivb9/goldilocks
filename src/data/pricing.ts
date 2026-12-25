@@ -62,7 +62,7 @@ export const PLANS: Plan[] = [
     unit: 'price on request',
     blurb: 'For needs that go past the Team plan. Say what you are pricing and we will work out a price.',
     features: ['More than 10 live studies', 'More than 5,000 answers per study', 'Several products or regions'],
-    cta: 'Contact me',
+    cta: 'Contact us',
   },
 ];
 

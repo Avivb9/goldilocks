@@ -59,6 +59,10 @@ export function SurveyPage() {
     : local;
   const brand = remote ? remote.brand : local ? (local.sample ? SAMPLE_COMPANY : 'Pricing survey') : undefined;
 
+  useEffect(() => {
+    document.title = brand && brand !== 'Pricing survey' ? `Pricing survey | ${brand}` : 'Pricing survey';
+  }, [brand]);
+
   if (remote === undefined && !local) {
     return (
       <Shell>
@@ -72,7 +76,7 @@ export function SurveyPage() {
   if (!study) {
     return (
       <Shell brand={brand}>
-        <div className="rounded-[12px] border border-line bg-surface p-8 text-center shadow-card">
+        <div className="rounded-[10px] border border-line bg-surface p-8 text-center">
           <h1 className="text-[18px] font-semibold">This survey link isn't valid</h1>
           <p className="mt-1 text-[14px] text-muted">Check the link you were sent, or ask the sender for a new one.</p>
         </div>
@@ -85,7 +89,7 @@ export function SurveyPage() {
   if (study.status !== 'fielding' && !done) {
     return (
       <Shell brand={brand}>
-        <div className="rounded-[12px] border border-line bg-surface p-8 text-center shadow-card">
+        <div className="rounded-[10px] border border-line bg-surface p-8 text-center">
           <Lock className="mx-auto text-muted" size={22} />
           <h1 className="mt-3 text-[18px] font-semibold">This survey is {study.status === 'draft' ? 'not open yet' : 'closed'}</h1>
           <p className="mt-1 text-[14px] text-muted">Thanks for your interest. {study.status === 'draft' ? 'It will open soon.' : "We've collected all the responses we need."}</p>
@@ -137,7 +141,7 @@ export function SurveyPage() {
   if (done) {
     return (
       <Shell brand={brand}>
-        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="rounded-[12px] border border-line bg-surface p-8 text-center shadow-card">
+        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="rounded-[10px] border border-line bg-surface p-8 text-center">
           <CheckCircle2 className="mx-auto text-brand-600" size={30} />
           <h1 className="mt-3 font-display text-[24px]">Thank you</h1>
           <p className="mt-1 text-[14px] text-muted">{!remote && local?.sample ? "This is a sample survey, so your answers weren't saved." : `Your answers were recorded. They help us price ${product} fairly.`}</p>
@@ -153,7 +157,7 @@ export function SurveyPage() {
 
   return (
     <Shell brand={brand}>
-      <div className="rounded-[12px] border border-line bg-surface p-7 shadow-card">
+      <div className="rounded-[10px] border border-line bg-surface p-7">
         <div className="text-[11px] font-semibold tracking-wide text-brand-700 uppercase">Pricing survey · about 1 minute</div>
         {!remote && local?.sample && <p className="mt-2 text-[13px] text-muted">This is a sample survey. Your answers won't be saved.</p>}
         <h1 className="mt-2 font-display text-[26px] leading-tight">What would you pay for {product}?</h1>
@@ -199,7 +203,7 @@ export function SurveyPage() {
           ))}
         </div>
         {sendErr && (
-          <p role="alert" className="mt-6 rounded-[10px] bg-[#fef1f0] px-3 py-2.5 text-[13px] text-[#912018]">
+          <p role="alert" className="mt-6 rounded-[10px] bg-dear-wash px-3 py-2.5 text-[13px] text-dear-deep">
             {sendErr}
           </p>
         )}

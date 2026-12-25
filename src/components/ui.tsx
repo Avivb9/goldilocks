@@ -16,7 +16,7 @@ import {
 export { clsx as cx };
 
 /* ---------------- Button ---------------- */
-type Variant = 'gilt' | 'primary' | 'secondary' | 'ghost' | 'danger' | 'subtle';
+type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'subtle';
 type Size = 'sm' | 'md' | 'lg';
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -28,17 +28,16 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const variants: Record<Variant, string> = {
-  primary: 'bg-ink text-canvas hover:bg-brand-700 active:bg-brand-950 disabled:bg-ink/50',
-  gilt: 'bg-gilt-bright text-ink border-2 border-ink shadow-[0_3px_0_#1b1a33] hover:bg-gilt disabled:opacity-60',
-  secondary: 'bg-surface text-ink border-2 border-line-strong hover:border-ink disabled:text-faint',
+  primary: 'bg-pine text-white hover:bg-pine-deep disabled:opacity-50',
+  secondary: 'bg-surface text-ink border border-line-strong hover:border-ink disabled:text-faint',
   ghost: 'text-ink-2 hover:bg-sunken hover:text-ink disabled:text-faint',
-  subtle: 'bg-gilt-wash text-ink hover:bg-gilt-bright/60 disabled:opacity-60',
-  danger: 'bg-hot-deep text-white hover:bg-[#912a14] disabled:opacity-60',
+  subtle: 'bg-sunken text-ink hover:bg-brand-100 disabled:opacity-60',
+  danger: 'bg-dear text-white hover:bg-dear-deep disabled:opacity-60',
 };
 const sizes: Record<Size, string> = {
-  sm: 'h-8 px-3 text-[13px] gap-1.5 rounded-full',
-  md: 'h-9 px-4 text-sm gap-2 rounded-full',
-  lg: 'h-11 px-6 text-[15px] gap-2 rounded-full',
+  sm: 'h-8 px-3 text-[13px] gap-1.5 rounded-[10px]',
+  md: 'h-9 px-4 text-sm gap-2 rounded-[10px]',
+  lg: 'h-11 px-6 text-[15px] gap-2 rounded-[10px]',
 };
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
@@ -105,7 +104,7 @@ export function Card({
   pad?: boolean;
 }) {
   return (
-    <div className={clsx('rounded-[18px] border border-line bg-surface shadow-card', pad && 'p-5', className)}>
+    <div className={clsx('rounded-[10px] border border-line bg-surface', pad && 'p-5', className)}>
       {children}
     </div>
   );
@@ -125,7 +124,7 @@ export function CardHeader({
   return (
     <div className={clsx('mb-4 flex items-start justify-between gap-4', className)}>
       <div className="min-w-0">
-        <h3 className="font-serif text-[16px] font-bold tracking-[-0.005em] text-ink">{title}</h3>
+        <h3 className="text-[16px] font-bold tracking-[-0.005em] text-ink">{title}</h3>
         {subtitle && <p className="mt-0.5 text-[13px] text-muted">{subtitle}</p>}
       </div>
       {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
@@ -134,14 +133,12 @@ export function CardHeader({
 }
 
 /* ---------------- Badge ---------------- */
-type Tone = 'green' | 'amber' | 'gray' | 'blue' | 'red' | 'violet';
+type Tone = 'green' | 'active' | 'gray' | 'red';
 const tones: Record<Tone, string> = {
-  green: 'bg-[#edf6f0] text-[#1f5f3a] ring-[#c7e3d1]',
-  amber: 'bg-gilt-wash text-gilt-deep ring-[#ecd9a6]',
+  green: 'bg-brand-50 text-pine ring-brand-200',
+  active: 'bg-surface text-pine ring-pine/50',
   gray: 'bg-sunken text-ink-2 ring-line-strong',
-  blue: 'bg-[#eef4ff] text-[#2f4fa8] ring-[#cfdcfb]',
-  red: 'bg-[#fef1f0] text-[#a3261b] ring-[#f8cdc9]',
-  violet: 'bg-[#f4f0ff] text-[#5b3fb0] ring-[#ddd2fb]',
+  red: 'bg-dear-wash text-dear-deep ring-dear-line',
 };
 export function Badge({
   tone = 'gray',
@@ -159,7 +156,7 @@ export function Badge({
   return (
     <span
       className={clsx(
-        'inline-flex items-center gap-1.5 rounded-[10px] px-2 py-0.5 text-[12px] font-semibold ring-1 ring-inset whitespace-nowrap',
+        'inline-flex items-center gap-1.5 rounded-[6px] px-2 py-0.5 text-[12px] font-semibold ring-1 ring-inset whitespace-nowrap',
         tones[tone],
         className,
       )}
@@ -195,7 +192,7 @@ export const Input = forwardRef<
       className={clsx(
         'h-9 w-full rounded-[10px] border bg-surface px-3 text-sm text-ink placeholder:text-faint transition-shadow outline-none',
         'focus:border-brand-600 focus:ring-3 focus:ring-brand-600/15',
-        invalid ? 'border-[#d64535] focus:border-[#d64535] focus:ring-[#d64535]/15' : 'border-line-strong',
+        invalid ? 'border-dear focus:border-dear focus:ring-dear/15' : 'border-line-strong',
         prefix && 'pl-7',
         suffix && 'pr-12',
         className,
@@ -231,8 +228,7 @@ export function Select({ className, children, ...rest }: SelectHTMLAttributes<HT
   return (
     <select
       className={clsx(
-        'h-9 w-full appearance-none rounded-[10px] border border-line-strong bg-surface bg-[length:16px] bg-[right_10px_center] bg-no-repeat pr-8 pl-3 text-sm text-ink outline-none',
-        "bg-[url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b6f76' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E\")]",
+        'h-9 w-full appearance-none rounded-[10px] border border-line-strong select-arrow bg-surface pr-8 pl-3 text-sm text-ink outline-none',
         'focus:border-brand-600 focus:ring-3 focus:ring-brand-600/15',
         className,
       )}
@@ -245,7 +241,7 @@ export function Select({ className, children, ...rest }: SelectHTMLAttributes<HT
 
 export function FieldError({ children }: { children?: ReactNode }) {
   if (!children) return null;
-  return <p className="mt-1 text-[12px] text-[#b42318]">{children}</p>;
+  return <p className="mt-1 text-[12px] text-dear-deep">{children}</p>;
 }
 
 export function Switch({
@@ -275,7 +271,7 @@ export function Switch({
       className={clsx(
         'relative inline-flex shrink-0 items-center rounded-full p-0.5 transition-colors duration-150 disabled:opacity-50',
         dims,
-        checked ? 'bg-brand-600' : 'bg-[#d9d6cd]',
+        checked ? 'bg-brand-600' : 'bg-line-strong',
       )}
     >
       <span
@@ -340,7 +336,7 @@ export function Segmented<T extends string>({
           aria-selected={value === o.value}
           onClick={() => onChange(o.value)}
           className={clsx(
-            'relative rounded-[10px] font-medium transition-colors',
+            'relative rounded-[8px] font-medium transition-colors',
             size === 'sm' ? 'px-2.5 py-1 text-[12px]' : 'px-3 py-1.5 text-[13px]',
             value === o.value ? 'text-ink' : 'text-muted hover:text-ink',
           )}
@@ -348,7 +344,7 @@ export function Segmented<T extends string>({
           {value === o.value && (
             <motion.span
               layoutId={`seg-${options.map((x) => x.value).join('-')}`}
-              className="absolute inset-0 rounded-[10px] bg-surface shadow-[0_1px_2px_rgba(0,0,0,0.08)] ring-1 ring-line"
+              className="absolute inset-0 rounded-[8px] bg-surface ring-1 ring-line-strong"
               transition={{ type: 'spring', duration: 0.3, bounce: 0.15 }}
             />
           )}
@@ -402,7 +398,7 @@ export function Modal({
       {open && (
         <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto p-4 pt-[10vh] no-print">
           <motion.div
-            className="fixed inset-0 bg-[#16181c]/35 backdrop-blur-[2px]"
+            className="fixed inset-0 bg-ink/35 backdrop-blur-[2px]"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -412,7 +408,7 @@ export function Modal({
             ref={panel}
             role="dialog"
             aria-modal="true"
-            className={clsx('relative w-full rounded-[12px] border border-line bg-surface shadow-pop', width)}
+            className={clsx('relative w-full rounded-[10px] border border-line bg-surface shadow-pop', width)}
             initial={{ opacity: 0, y: 12, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 8, scale: 0.98 }}
@@ -429,7 +425,7 @@ export function Modal({
             </div>
             {children && <div className="px-6 pt-4 pb-5">{children}</div>}
             {footer && (
-              <div className="flex items-center justify-end gap-2 rounded-b-[6px] border-t border-line bg-canvas px-6 py-3.5">
+              <div className="flex items-center justify-end gap-2 rounded-b-[10px] border-t border-line bg-canvas px-6 py-3.5">
                 {footer}
               </div>
             )}
@@ -533,7 +529,7 @@ export function Menu({
             exit={{ opacity: 0, y: -4, scale: 0.98 }}
             transition={{ duration: 0.12 }}
             className={clsx(
-              'absolute z-40 mt-1.5 rounded-[12px] border border-line bg-surface p-1 shadow-pop',
+              'absolute z-40 mt-1.5 rounded-[10px] border border-line bg-surface p-1 shadow-pop',
               width,
               align === 'right' ? 'right-0' : 'left-0',
             )}
@@ -553,7 +549,7 @@ export function Menu({
                   }}
                   className={clsx(
                     'flex w-full items-center gap-2.5 rounded-[10px] px-2.5 py-1.5 text-left text-[13px] transition-colors disabled:opacity-40',
-                    it.danger ? 'text-[#b42318] hover:bg-[#fef1f0]' : 'text-ink-2 hover:bg-sunken hover:text-ink',
+                    it.danger ? 'text-dear-deep hover:bg-dear-wash' : 'text-ink-2 hover:bg-sunken hover:text-ink',
                   )}
                 >
                   {it.icon && <span className="text-muted">{it.icon}</span>}
@@ -592,7 +588,7 @@ export function EmptyState({
 }) {
   return (
     <div className={clsx('flex flex-col items-center justify-center px-6 py-14 text-center', className)}>
-      <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-full bg-gilt-wash text-gilt-deep ring-1 ring-[#ecd9a6]">
+      <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-full bg-sunken text-pine ring-1 ring-line-strong">
         {icon}
       </div>
       <Heading className="font-display text-[22px] leading-tight text-ink">{title}</Heading>
@@ -619,7 +615,7 @@ export function Delta({
     <span
       className={clsx(
         'inline-flex items-center gap-0.5 text-[12px] font-medium tabular',
-        flat ? 'text-muted' : good ? 'text-[#1f6b40]' : 'text-[#a8261b]',
+        flat ? 'text-muted' : good ? 'text-brand-700' : 'text-dear-deep',
         className,
       )}
     >
@@ -648,7 +644,7 @@ export function Stat({
     <div className={clsx('min-w-0', className)}>
       <div className="text-[12px] font-medium text-muted">{label}</div>
       <div className="mt-1 flex items-baseline gap-2">
-        <span className="font-serif text-[24px] tracking-[-0.01em] text-ink tabular">{value}</span>
+        <span className="text-[24px] tracking-[-0.01em] text-ink tabular">{value}</span>
         {delta !== undefined && <Delta value={delta} invert={invertDelta} />}
       </div>
       {sub && <div className="mt-0.5 text-[12px] text-faint">{sub}</div>}
@@ -681,7 +677,7 @@ export function PageHeader({
 
 export function Kbd({ children }: { children: ReactNode }) {
   return (
-    <kbd className="inline-flex h-5 min-w-5 items-center justify-center rounded border border-line-strong bg-surface px-1 font-sans text-[11px] font-medium text-muted shadow-[0_1px_0_rgba(0,0,0,0.06)]">
+    <kbd className="inline-flex h-5 min-w-5 items-center justify-center rounded border border-line-strong bg-surface px-1 font-sans text-[11px] font-medium text-muted">
       {children}
     </kbd>
   );
@@ -691,7 +687,7 @@ export function Progress({ value, className }: { value: number; className?: stri
   return (
     <div className={clsx('h-2 w-full overflow-hidden rounded-[6px] bg-sunken ring-1 ring-line ring-inset', className)}>
       <motion.div
-        className="h-full rounded-[6px] bg-gilt"
+        className="h-full rounded-[6px] bg-pine"
         initial={false}
         animate={{ width: `${Math.min(100, Math.max(0, value * 100))}%` }}
         transition={{ type: 'spring', stiffness: 120, damping: 20 }}
@@ -707,7 +703,7 @@ export function Avatar({ name, size = 28, className }: { name: string; size?: nu
     .slice(0, 2)
     .join('')
     .toUpperCase();
-  const palette = ['#322d52', '#8a5a00', '#2a54b5', '#b3341a', '#5a5382', '#1e6b34'];
+  const palette = ['#14532d', '#2c4138', '#2d5488', '#8f3219', '#3f6b52', '#50635a'];
   const color = palette[name.split('').reduce((s, c) => s + c.charCodeAt(0), 0) % palette.length];
   return (
     <span
@@ -726,7 +722,7 @@ export function Gloss({ children, def, align = 'left' }: { children: ReactNode; 
     <span className="group/gloss relative inline-block">
       <button
         type="button"
-        className="cursor-help border-b border-dotted border-gilt-deep/70 text-left leading-tight outline-none focus-visible:rounded-[6px] focus-visible:ring-2 focus-visible:ring-gilt"
+        className="cursor-help border-b border-dotted border-pine/70 text-left leading-tight outline-none focus-visible:rounded-[6px] focus-visible:ring-2 focus-visible:ring-pine"
         aria-describedby={undefined}
       >
         {children}
@@ -734,7 +730,7 @@ export function Gloss({ children, def, align = 'left' }: { children: ReactNode; 
       <span
         role="tooltip"
         className={clsx(
-          'pointer-events-none invisible absolute top-full z-30 mt-2 w-[260px] origin-top rounded-[18px] bg-brand-900 px-3.5 py-3 text-[12.5px] leading-relaxed font-normal text-brand-50 opacity-0 shadow-pop transition-[opacity,transform,visibility] duration-150',
+          'pointer-events-none invisible absolute top-full z-30 mt-2 w-[260px] origin-top rounded-[10px] bg-brand-900 px-3.5 py-3 text-[12.5px] leading-relaxed font-normal text-brand-50 opacity-0 shadow-pop transition-[opacity,transform,visibility] duration-150',
           'translate-y-1 group-hover/gloss:visible group-hover/gloss:translate-y-0 group-hover/gloss:opacity-100 group-hover/gloss:delay-200 group-focus-within/gloss:visible group-focus-within/gloss:translate-y-0 group-focus-within/gloss:opacity-100',
           align === 'right' ? 'right-0' : 'left-0',
         )}

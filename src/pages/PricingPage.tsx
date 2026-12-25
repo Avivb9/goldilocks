@@ -13,7 +13,7 @@ export function PricingPage() {
     window.scrollTo({ top: 0 });
   }, []);
   return (
-    <div className="min-h-screen bg-surface text-ink">
+    <div className="min-h-screen bg-canvas text-ink">
       <SiteHeader />
       <section className="mx-auto max-w-[1280px] px-5 pt-16 pb-10 md:px-10">
         <h1 className="max-w-[20ch] font-display text-[clamp(42px,5.4vw,76px)] leading-[0.98] text-brand-900 [text-wrap:balance]">
@@ -24,7 +24,7 @@ export function PricingPage() {
           Pick by how many studies you run at once and how many answers each one needs.
         </p>
         {SHOW_PLACEHOLDER_NOTICE && (
-          <p className="mt-5 inline-flex items-center gap-2 rounded-[10px] bg-gilt-wash px-3 py-1.5 text-[13px] text-gilt-deep ring-1 ring-[#ecd9a6] ring-inset">
+          <p className="mt-5 inline-flex items-center gap-2 rounded-[10px] bg-sunken px-3 py-1.5 text-[13px] text-pine ring-1 ring-line-strong ring-inset">
             Prices shown are placeholders while plans are finalized.
           </p>
         )}
@@ -38,7 +38,7 @@ export function PricingPage() {
         <p className="mt-6 text-[13.5px] text-muted">Prices in US dollars, excluding tax. Paying yearly saves 20%.</p>
       </section>
 
-      <section className="border-t border-line bg-canvas">
+      <section className="border-y border-line bg-surface">
         <div className="mx-auto max-w-[1280px] px-5 py-16 md:px-10 md:py-20">
           <h2 className="font-display text-[clamp(28px,3vw,40px)] leading-tight text-brand-900">Which plan is right for me?</h2>
           <div className="mt-8 grid gap-8 md:grid-cols-3">
@@ -48,7 +48,7 @@ export function PricingPage() {
               ['You’re learning the method first.', 'Free. The sample workspace has a finished study, two scenarios and a memo to look through.'],
             ].map(([q, a]) => (
               <div key={q} className="border-t border-line-strong pt-4">
-                <h3 className="font-serif text-[19px] leading-snug text-ink">{q}</h3>
+                <h3 className="text-[19px] leading-snug text-ink">{q}</h3>
                 <p className="mt-2 text-[14.5px] leading-relaxed text-ink-2">{a}</p>
               </div>
             ))}
@@ -73,9 +73,9 @@ export function PricingPage() {
         <div className="divide-y divide-line border-y border-line">
           {BILLING_FAQ.map(([q, a]) => (
             <details key={q} className="group py-5">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-6 font-serif text-[19px] text-ink">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-6 text-[19px] text-ink">
                 {q}
-                <Plus size={18} className="shrink-0 text-gilt-deep transition-transform duration-200 group-open:rotate-45" aria-hidden />
+                <Plus size={18} className="shrink-0 text-pine transition-transform duration-200 group-open:rotate-45" aria-hidden />
               </summary>
               <p className="mt-3 max-w-[62ch] text-[15px] leading-relaxed text-ink-2">{a}</p>
             </details>

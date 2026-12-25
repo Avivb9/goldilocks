@@ -381,7 +381,7 @@ export function NewStudyPage() {
                 <div className="mt-2">
                   <Slider label="Target answers" min={MIN_ANSWERS} max={500} step={10} value={Math.max(50, Math.min(500, d.target))} onChange={(v) => setD({ ...d, target: v })} />
                 </div>
-                <div className="mt-5 rounded-[18px] bg-sunken p-4 text-[13px] text-ink-2">
+                <div className="mt-5 rounded-[10px] bg-sunken p-4 text-[13px] text-ink-2">
                   <div className="flex items-center gap-2 font-medium">
                     <Users size={15} className="text-brand-700" /> Precision at {num(d.target)} responses
                   </div>
@@ -433,7 +433,7 @@ export function NewStudyPage() {
                       ? 'Changes apply to new answers. Answers you already have are kept.'
                       : "You get a survey link to send to your buyers. The survey closes by itself when it reaches your target."}
                   </p>
-                  <dl className="mt-5 divide-y divide-line rounded-[18px] border border-line text-[13px]">
+                  <dl className="mt-5 divide-y divide-line rounded-[10px] border border-line text-[13px]">
                     {[
                       ['Study', d.name || '—'],
                       ['Product', d.product || '—'],
@@ -449,7 +449,7 @@ export function NewStudyPage() {
                     ))}
                   </dl>
                 </div>
-                <div className="flex flex-col justify-between rounded-[18px] bg-gradient-to-br from-brand-50 to-surface p-5 ring-1 ring-brand-100">
+                <div className="flex flex-col justify-between rounded-[10px] bg-brand-50 p-5 ring-1 ring-brand-100">
                   <div>
                     <div className="flex items-center gap-2 text-[13px] font-semibold text-brand-900">
                       <Link2 size={15} /> Survey link
@@ -511,11 +511,11 @@ function RespondentPreview({ d, sym }: { d: Draft; sym: string }) {
       <div className="mb-2 flex items-center gap-1.5 text-[12px] font-medium text-muted">
         <Eye size={14} /> Live respondent view
       </div>
-      <div className="overflow-hidden rounded-[12px] border border-line bg-surface shadow-pop">
+      <div className="overflow-hidden rounded-[10px] border border-line bg-surface shadow-pop">
         <div className="flex items-center gap-1.5 border-b border-line bg-sunken px-4 py-2.5">
-          <span className="h-2.5 w-2.5 rounded-full bg-[#e7e5de]" />
-          <span className="h-2.5 w-2.5 rounded-full bg-[#e7e5de]" />
-          <span className="h-2.5 w-2.5 rounded-full bg-[#e7e5de]" />
+          <span className="h-2.5 w-2.5 rounded-full bg-line" />
+          <span className="h-2.5 w-2.5 rounded-full bg-line" />
+          <span className="h-2.5 w-2.5 rounded-full bg-line" />
           <span className="ml-3 text-[11px] text-faint">Survey · {d.product || 'Your product'}</span>
         </div>
         <div className="p-5">
@@ -544,7 +544,7 @@ function RespondentPreview({ d, sym }: { d: Draft; sym: string }) {
           </div>
           <AnimatePresence>
             {orderError && (
-              <motion.p initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="mt-3 text-[12px] text-[#b42318]">
+              <motion.p initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="mt-3 text-[12px] text-dear-deep">
                 {orderError}
               </motion.p>
             )}
