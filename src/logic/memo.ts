@@ -47,6 +47,15 @@ export function askedTier(study: Pick<Study, 'name' | 'product'>, tiers: Tier[])
   return byName.length === 1 ? byName[0] : null;
 }
 
+/** The plan priced nearest to what buyers see as normal. Used when the study does not name a plan. */
+export function closestTier(tiers: Tier[], normal: number): Tier {
+  const gap = (t: Tier) => Math.abs(Math.log(Math.max(1, t.price) / Math.max(1, normal)));
+  return tiers.reduce((best, t) => (gap(t) < gap(best) ? t : best), tiers[0]);
+}
+
+/** "a", "a and b", "a, b and c" */
+const list = (xs: string[]) => (xs.length < 2 ? (xs[0] ?? '') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
+
 function tierLine(t: Tier, base?: Tier): string {
   const seats = t.seatLimit === null ? 'unlimited seats' : `up to ${t.seatLimit} seats`;
   const priceChange = base && base.price !== t.price ? ` (from ${money(base.price)})` : '';
@@ -92,7 +101,7 @@ export function generateMemo(inputs: MemoInputs): string {
   const { scenario, baseline, study } = inputs;
   const date = inputs.date ?? new Date();
   const f = memoFacts(inputs);
-  const { vw, result: r, baseResult: b, focusTier, focusBaseTier } = f;
+  const { vw, result: r, baseResult: b, focusTier } = f;
   const dMrr = relChange(r.mrr, b.mrr);
   const dConv = relChange(r.conversion, b.conversion);
   const dArpa = relChange(r.arpa, b.arpa);
@@ -105,10 +114,10 @@ export function generateMemo(inputs: MemoInputs): string {
   const hi = labPrice(study, vw.pme) ?? 0;
   // The range belongs to the plan the survey asked about, which is not always the plan that changes most.
   const asked = askedTier(study, scenario.tiers);
-  const judged = asked ?? focusTier;
+  const ippMonthly = labPrice(study, vw.ipp);
+  const judged = asked ?? (comparable && ippMonthly ? closestTier(scenario.tiers, ippMonthly) : focusTier);
   const inRange = comparable && judged.price >= lo && judged.price <= hi;
   const oppMonthly = labPrice(study, vw.opp);
-  const ippMonthly = labPrice(study, vw.ipp);
   const vsIpp = ippMonthly ? relChange(judged.price, ippMonthly) : 0;
   const recommend = dMrr > 0.005;
   const an = /^(8|11|18)$/.test(String(f.weeks)) || String(f.weeks).startsWith('8') ? 'an' : 'a';
@@ -118,7 +127,10 @@ export function generateMemo(inputs: MemoInputs): string {
   const perMonth = study.billing === 'annual' && comparable ? ` That is ${money(lo)} to ${money(hi)} a month.` : '';
   const placed = !comparable
     ? `The survey was priced in ${study.currency} and the plans below are in USD, so this memo does not say whether ${judged.name} at ${money(judged.price)} is inside the range. Convert one of them before you decide.`
-    : `${judged.name} at ${money(judged.price)} is ${inRange ? 'inside' : 'outside'} that range${asked ? '' : ', if that is the plan the survey asked about'}. It is ${Math.abs(vsIpp) < 0.01 ? 'right at the price seen as normal' : `${pct(Math.abs(vsIpp), 0)} ${vsIpp > 0 ? 'above' : 'below'} the price seen as normal`}.` +
+    : (asked
+        ? `${judged.name} at ${money(judged.price)} is ${inRange ? 'inside' : 'outside'} that range.`
+        : `The study does not name one of these plans. ${judged.name} at ${money(judged.price)} has the closest price, and it is ${inRange ? 'inside' : 'outside'} that range.`) +
+      ` It is ${Math.abs(vsIpp) < 0.01 ? 'right at the price seen as normal' : `${pct(Math.abs(vsIpp), 0)} ${vsIpp > 0 ? 'above' : 'below'} the price seen as normal`}.` +
       (inRange && oppMonthly !== null && judged.price > oppMonthly * 1.1
         ? ` The survey alone would start at ${money(oppMonthly)}, where the fewest people object. This option is priced higher, so expect more objections, and let the test below decide.`
         : '') +
@@ -141,6 +153,10 @@ export function generateMemo(inputs: MemoInputs): string {
     risks.push(
       `**Outside the accepted range.** ${judged.name} at ${money(judged.price)} is outside the range people accepted in the survey, ${rangeTxt}. What to do: show what is new before people see the price, and test before a full rollout.`,
     );
+  if (comparable && !asked)
+    risks.push(
+      `**The study is not tied to a plan.** It does not name one, so this memo compares its range with ${judged.name}. What to do: check that ${judged.name} is what people were asked about, and treat the other prices as untested.`,
+    );
   if (comparable && asked && asked !== focusTier)
     risks.push(
       `**No survey behind the ${focusTier.name} price.** The study asked about ${asked.name}. What to do: run a short study on ${focusTier.name} before you change its price.`,
@@ -152,6 +168,18 @@ export function generateMemo(inputs: MemoInputs): string {
     risks.push(
       `**Some customers would pay more.** ${pct(r.leftOnTable.share, 0)} of new customers would still buy their plan at a 20% higher price. What to do: look at add-ons for the heaviest users once this change has settled.`,
     );
+
+  const moves = [
+    r.upgrades >= 0.5 && `${num(r.upgrades, 0)} pick a higher plan`,
+    r.won >= 0.5 && `${num(r.won, 0)} buy who did not before`,
+    r.cannibalization.customers >= 0.5 && `${num(r.cannibalization.customers, 0)} pick a cheaper plan`,
+    r.lost >= 0.5 && `${num(r.lost, 0)} no longer buy`,
+  ].filter((x): x is string => !!x);
+  const repriced = scenario.tiers.flatMap((t, i) => {
+    const was = baseline.tiers[i];
+    return was && was.price !== t.price ? [`${t.name} at ${money(t.price)} (today ${money(was.price)})`] : [];
+  });
+  const tested = repriced.length ? `${list(repriced)} ${repriced.length > 1 ? 'together bring' : 'brings'}` : 'the new plans bring';
 
   const trialsMonth = scenario.assumptions.leads * scenario.assumptions.trialRate;
   const perArmTxt = isFinite(f.perArm) ? num(f.perArm) : 'n/a';
@@ -176,7 +204,7 @@ Annual billing has a ${pct(scenario.assumptions.annualDiscount, 0)} discount. Th
 2. **Revenue.** With ${num(trialsMonth)} trials a month, new monthly revenue goes from ${money(b.mrr)} to ${money(r.mrr)} (${signedPct(dMrr, 1)}). New customers go from ${num(b.customers)} to ${num(r.customers)} a month.
 3. **Who buys what.** ${r.tiers.map((t) => `${t.name}: ${pct(t.customerShare, 0)} of new customers, ${pct(t.mrrShare, 0)} of new revenue`).join('. ')}.
 4. **Room to move.** In the simulation, ${focusTier.name} brings in the most at ${money(sweep.optimum.price)}${sweep.optimum.price === focusTier.price ? ', the price proposed here' : ` (${signedPct(relChange(sweep.optimum.mrr, sweep.current.mrr), 1)} revenue compared with ${money(focusTier.price)})`}.${focusTier.price < sweep.optimum.price ? ' Staying below it keeps more customers and leaves room for a second step.' : focusTier.price > sweep.optimum.price ? ` This option goes above it.${inRange && judged === focusTier ? ' The survey range allows that, but the simulation brings in less.' : ' The simulation brings in less there.'}` : ''}
-5. **Who moves.** Compared with "${baseline.name}", ${num(r.upgrades, 0)} accounts a month pick a higher plan and ${num(r.won, 0)} buy who did not before. ${num(r.cannibalization.customers, 0)} pick a cheaper plan and ${num(r.lost, 0)} no longer buy.
+5. **Who moves.** ${moves.length ? `Compared with "${baseline.name}", of the accounts that start a trial each month: ${list(moves)}.` : `Nearly every account picks the same plan as with "${baseline.name}".`}
 
 ## Risks, and what to do about them
 
@@ -184,7 +212,7 @@ ${risks.map((x) => `- ${x}`).join('\n')}
 
 ## Price test plan
 
-- **What we test:** whether ${focusTier.name} at ${money(focusTier.price)}${focusBaseTier.price !== focusTier.price ? ` (today ${money(focusBaseTier.price)})` : ''} brings in more revenue per trial, while the share of trials that turn into customers falls by no more than ${(f.mde * 100).toFixed(1)} percentage points.
+- **What we test:** whether ${tested} in more revenue per trial, while the share of trials that turn into customers falls by no more than ${(f.mde * 100).toFixed(1)} percentage points.
 - **How it runs:** half of new trials see today's plans and half see the new ones, chosen at random by account. Existing customers are not part of it.
 - **What decides it:** new monthly revenue per trial. **Also watch:** the share of trials that turn into customers (${pct(b.conversion)} today), which plans people pick, and how many choose annual billing.
 - **How many trials:** ${perArmTxt} in each half, enough to detect a change of ${(f.mde * 100).toFixed(1)} percentage points (alpha 0.05, power 0.80). At ${num(trialsMonth)} trials a month that takes about **${f.weeks} weeks**. A smaller change would not show up, so read revenue per trial as a direction, not a precise number.

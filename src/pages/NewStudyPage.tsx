@@ -8,6 +8,7 @@ import { defaultQuestions } from '../data/seed';
 import { currencySymbol, num, slugify, uid } from '../logic/format';
 import {
   SEGMENT_LABEL,
+  SEGMENT_SIZE,
   SEGMENTS,
   type BillingPeriod,
   type Currency,
@@ -152,9 +153,15 @@ export function NewStudyPage() {
 
   // A new step starts at its top. On a phone the button sits a full screen below it.
   const firstStep = useRef(true);
+  const panel = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (firstStep.current) firstStep.current = false;
-    else document.getElementById('content')?.scrollTo({ top: 0 });
+    if (firstStep.current) {
+      firstStep.current = false;
+      return;
+    }
+    document.getElementById('content')?.scrollTo({ top: 0 });
+    // The button that was pressed is gone, so keyboard and screen reader users continue from the new step.
+    panel.current?.focus({ preventScroll: true });
   }, [step]);
 
   /** `source` is the study being edited. Leave it out to build a study with an id and link of its own. */
@@ -350,7 +357,7 @@ export function NewStudyPage() {
       </ol>
       )}
 
-      <motion.div key={step} initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.18 }}>
+      <motion.div ref={panel} tabIndex={-1} role="group" aria-label={imported ? 'Study details' : `Step ${step + 1} of 4: ${STEPS[step]}`} className="outline-none" key={step} initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.18 }}>
           {step === 0 && (
             <Card className="grid gap-5 p-6 md:grid-cols-2">
               <div className="md:col-span-2">
@@ -413,7 +420,9 @@ export function NewStudyPage() {
                   {SEGMENTS.map((seg) => (
                     <div key={seg}>
                       <div className="mb-1 flex items-baseline justify-between text-[13px]">
-                        <span className="font-medium text-ink-2">{SEGMENT_LABEL[seg]}</span>
+                        <span className="font-medium text-ink-2">
+                          {SEGMENT_LABEL[seg]} <span className="font-normal text-muted">{SEGMENT_SIZE[seg]}</span>
+                        </span>
                         <span className="text-ink tabular">
                           {d.mix[seg]}% <span className="text-faint">· {num(Math.round((d.target * d.mix[seg]) / 100))} answers</span>
                         </span>
@@ -509,7 +518,7 @@ export function NewStudyPage() {
                     {[
                       ['Study', d.name || '—'],
                       ['Product', d.product || '—'],
-                      ['Pricing', `${d.currency}, ${d.billing}`],
+                      ['Prices', `${d.currency} per ${d.billing === 'monthly' ? 'month' : 'year'}`],
                       ['Target', `${num(d.target)} answers`],
                       ['Company sizes', SEGMENTS.map((s) => `${SEGMENT_LABEL[s]} ${d.mix[s]}%`).join(' · ')],
                       ['Questions', '4, about a minute to answer'],
@@ -531,7 +540,7 @@ export function NewStudyPage() {
                         ? 'Finish setting up your account to publish the survey. You come back to this step afterwards.'
                         : 'Create a free account to publish the survey and collect answers. No card. You come back to this step afterwards.'}
                     </p>
-                    <Button variant="primary" size="lg" className="mt-5 w-full" iconRight={<ArrowRight size={16} />} onClick={() => navigate('/start?plan=free')}>
+                    <Button variant="primary" size="lg" className="mt-5 w-full" iconRight={<ArrowRight size={16} />} autoFocus onClick={() => navigate('/start?plan=free')}>
                       {session ? 'Finish my account' : 'Create a free account'}
                     </Button>
                     {!session && (
@@ -542,9 +551,16 @@ export function NewStudyPage() {
                         </Link>
                       </p>
                     )}
+                    <p className="mt-4 border-t border-line-strong pt-4 text-[13px] leading-relaxed text-ink-2">
+                      Already have answers from another survey tool?{' '}
+                      <button className="font-semibold text-brand-800 underline underline-offset-2" onClick={startImport}>
+                        Import a CSV
+                      </button>
+                      . That works without an account.
+                    </p>
                   </div>
                 ) : (
-                <div className="flex flex-col justify-between rounded-[10px] bg-brand-50 p-5 ring-1 ring-brand-100">
+                <div className="flex flex-col self-start rounded-[10px] bg-brand-50 p-5 ring-1 ring-brand-100">
                   <div>
                     <div className="flex items-center gap-2 text-[13px] font-semibold text-brand-900">
                       <Link2 size={15} /> {isLive ? 'Survey link' : 'Your link will look like this'}
@@ -601,6 +617,7 @@ function RespondentPreview({ d, sym }: { d: Draft; sym: string }) {
   const empty = { tooCheap: '', cheap: '', expensive: '', tooExpensive: '' };
   const [vals, setVals] = useState<Record<keyof SurveyQuestions, string>>(empty);
   const [submitted, setSubmitted] = useState(false);
+  const [size, setSize] = useState<Segment | null>(null);
   const nums = QKEYS.map((k) => Number(vals[k]));
   const filled = QKEYS.filter((k) => vals[k] !== '').length;
   let orderError: string | null = null;
@@ -627,14 +644,30 @@ function RespondentPreview({ d, sym }: { d: Draft; sym: string }) {
           <div className="mb-4 h-1 overflow-hidden rounded-full bg-sunken">
             <div className="h-full bg-brand-500 transition-all" style={{ width: `${(filled / 4) * 100}%` }} />
           </div>
+          <div className="mb-5">
+            <div id="preview-size" className="mb-1.5 text-[13.5px] font-medium">How large is your company?</div>
+            <div role="group" aria-labelledby="preview-size" className="grid grid-cols-3 gap-1.5">
+              {SEGMENTS.map((s) => (
+                <button
+                  key={s}
+                  aria-pressed={size === s}
+                  onClick={() => setSize(s)}
+                  className={clsx('rounded-[10px] border px-1.5 py-2 text-[12px] leading-tight', size === s ? 'border-brand-600 bg-brand-50 font-medium text-brand-900' : 'border-line-strong text-ink-2 hover:border-brand-400')}
+                >
+                  {SEGMENT_SIZE[s]}
+                </button>
+              ))}
+            </div>
+          </div>
           <div className="space-y-4">
             {QKEYS.map((k, i) => (
               <div key={k}>
-                <div className="mb-1.5 text-[13.5px] leading-snug text-ink">
+                <label htmlFor={`preview-${k}`} className="mb-1.5 block text-[13.5px] leading-snug text-ink">
                   <span className="mr-1 text-faint">{i + 1}.</span>
                   {fill(d.questions[k], d.product)}
-                </div>
+                </label>
                 <Input
+                  id={`preview-${k}`}
                   prefix={sym}
                   suffix={d.billing === 'monthly' ? '/ month' : '/ year'}
                   type="number"
@@ -657,7 +690,7 @@ function RespondentPreview({ d, sym }: { d: Draft; sym: string }) {
             <div className="mt-5 rounded-[10px] bg-brand-50 p-3 text-center text-[12.5px] text-brand-900 ring-1 ring-brand-100">
               <div className="font-semibold">Thanks, that's everything.</div>
               <div className="mt-0.5 text-brand-800/80">People see this when they finish.</div>
-              <button className="mt-2 text-[12px] font-semibold text-brand-700 underline-offset-2 hover:underline" onClick={() => { setVals(empty); setSubmitted(false); }}>
+              <button className="mt-2 text-[12px] font-semibold text-brand-700 underline-offset-2 hover:underline" onClick={() => { setVals(empty); setSize(null); setSubmitted(false); }}>
                 Reset preview
               </button>
             </div>

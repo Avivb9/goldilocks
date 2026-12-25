@@ -110,7 +110,10 @@ export function generateInsights(params: {
         id: 'sweep',
         tone: 'up',
         title: `${t.name} brings in the most at ${money(sweep.optimum.price)}: ${signedPct(gain, 1)} revenue compared with ${money(t.price)}.`,
-        detail: `Conversion moves ${signedPct(dc, 1)} at that price, with everything else unchanged.`,
+        detail:
+          Math.abs(dc) < 0.0005
+            ? 'Trial conversion stays the same at that price, with everything else unchanged.'
+            : `Trial conversion ${dc < 0 ? 'falls' : 'rises'} by ${signedPct(Math.abs(dc), 1).replace('+', '')} at that price, with everything else unchanged.`,
       });
     } else {
       out.push({

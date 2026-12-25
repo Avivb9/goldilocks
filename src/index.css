@@ -282,6 +282,16 @@ input[type='range'].gl-bubble:focus-visible::-moz-range-thumb { outline: 3px sol
   background-size: 16px;
 }
 
+/* The browser's small up and down arrows take room from the number. The arrow keys still work. */
+input[type='number'] {
+  appearance: textfield;
+}
+input[type='number']::-webkit-inner-spin-button,
+input[type='number']::-webkit-outer-spin-button {
+  margin: 0;
+  appearance: none;
+}
+
 /* Text fields show the same focus ring as everything else. Unlayered, so it wins over outline-none. */
 :is(input:not([type='range'], [type='radio'], [type='checkbox']), textarea, select):not(.palette-input):focus-visible {
   outline: 2px solid var(--color-pine);

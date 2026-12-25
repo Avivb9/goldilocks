@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { countAlreadyImported, MAX_CSV_ROWS, parseMoney, parseResponsesCsv, responsesToCsv } from './csv';
+import { countAlreadyImported, MAX_CSV_ROWS, normalizeSegment, parseMoney, parseResponsesCsv, responsesToCsv } from './csv';
 
 const opts = { defaultSegment: 'mid' as const, idPrefix: 'x' };
 
@@ -12,6 +12,10 @@ describe('parseMoney', () => {
     ['GBP 45', 45],
     ['1,200,000', 1200000],
     ['12.5', 12.5],
+    ['1.200.000', 1200000],
+    ['US$1,200', 1200],
+    ['₪450', 450],
+    ['45 GBP', 45],
   ])('reads %s', (text, value) => {
     expect(parseMoney(text)).toBe(value);
   });
@@ -22,10 +26,80 @@ describe('parseMoney', () => {
 });
 
 describe('import limits and messages', () => {
-  it('names the missing columns in words', () => {
-    const r = parseResponsesCsv('cheap,expensive\n1,2', opts);
-    expect(r.headerError).toMatch(/Too cheap/);
-    expect(r.headerError).toMatch(/Too expensive/);
+  it('explains a file that can not hold four prices', () => {
+    expect(parseResponsesCsv('cheap,expensive\n1,2', opts).headerError).toMatch(/2 columns.*four prices/);
+    expect(parseResponsesCsv('10,20,30,40\n11,21,31,41', opts).headerError).toMatch(/first row holds prices/);
+  });
+
+  it('asks which column is which, and reads the file once it is told', () => {
+    const text = 'Q1,Q2,Q3,Q4\n10,20,30,40';
+    const r = parseResponsesCsv(text, opts);
+    expect(r.headerError).toBeNull();
+    expect(r.missing).toEqual(['tooCheap', 'cheap', 'expensive', 'tooExpensive']);
+    expect(r.valid).toHaveLength(0);
+    const told = parseResponsesCsv(text, { ...opts, mapping: { tooCheap: 'Q1', cheap: 'Q2', expensive: 'Q3', tooExpensive: 'Q4' } });
+    expect(told.missing).toEqual([]);
+    expect(told.valid[0]).toMatchObject({ tooCheap: 10, cheap: 20, expensive: 30, tooExpensive: 40 });
+  });
+
+  it('recognizes the questions other survey tools export as column names', () => {
+    const own = [
+      'At what monthly price would Acme be so cheap that you would question its quality?',
+      'At what monthly price would Acme be a bargain, a great buy for the money?',
+      'At what monthly price would Acme start to feel expensive, though you would still consider it?',
+      'At what monthly price would Acme be so expensive that you would not consider buying it?',
+    ];
+    const textbook = [
+      'At what price would you consider the product to be priced so low that you would feel the quality couldn’t be very good?',
+      'At what price would you consider the product to be a bargain—a great buy for the money?',
+      'At what price would you consider the product starting to get expensive, so that it is not out of the question, but you would have to give some thought to buying it?',
+      'At what price would you consider the product to be so expensive that you would not consider buying it?',
+    ];
+    for (const q of [own, textbook, ['Too cheap ($)', 'Bargain', 'Getting expensive', 'Too expensive ($)']]) {
+      const head = ['Timestamp', 'How large is your company?', ...q].map((x) => `"${x}"`).join(',');
+      const r = parseResponsesCsv(`${head}\n2026-01-01,50-200 employees,10,20,30,40`, opts);
+      expect(r.missing).toEqual([]);
+      expect(r.guessed).toBe(true);
+      expect(r.valid[0]).toMatchObject({ segment: 'mid', tooCheap: 10, cheap: 20, expensive: 30, tooExpensive: 40 });
+    }
+  });
+
+  it('does not guess between two columns that could both be right', () => {
+    const r = parseResponsesCsv('Too cheap (US),Too cheap (EU),Bargain,Pricey,Too expensive\n1,2,3,4,5', opts);
+    expect(r.missing).toEqual(['tooCheap']);
+  });
+
+  it('reads dots as thousands unless the file also uses them for decimals', () => {
+    const head = 'tooCheap;cheap;expensive;tooExpensive\n';
+    expect(parseResponsesCsv(head + '1.200,50;1.500;2.000;2.600', opts).valid[0]).toMatchObject({ tooCheap: 1200.5, cheap: 1500, tooExpensive: 2600 });
+    expect(parseResponsesCsv(head + '900;1.500;2.000;2.600', opts).valid[0]).toMatchObject({ tooCheap: 900, tooExpensive: 2600 });
+    expect(parseResponsesCsv(head + '1.5;2.125;3;4', opts).valid[0]).toMatchObject({ tooCheap: 1.5, cheap: 2.125 });
+  });
+
+  it('gives the row number a spreadsheet shows, and skips blank rows', () => {
+    const r = parseResponsesCsv('tooCheap,cheap,expensive,tooExpensive\n10,20,30,40\n,,,\n\n40,30,20,10', opts);
+    expect(r.totalRows).toBe(2);
+    expect(r.errors[0].row).toBe(5);
+  });
+
+  it('says which currencies are written in the file', () => {
+    expect(parseResponsesCsv('tooCheap,cheap,expensive,tooExpensive\n€10,€20,€30,€40', opts).currencies).toEqual(['EUR']);
+  });
+
+  it.each([
+    ['1–49 employees', 'smb'],
+    ['11-50', 'smb'],
+    ['50-200', 'mid'],
+    ['50–999 employees', 'mid'],
+    ['1,000+ employees', 'ent'],
+    ['5k+', 'ent'],
+    ['<50', 'smb'],
+    ['Small business', 'smb'],
+    ['Mid-market', 'mid'],
+    ['Enterprise', 'ent'],
+    ['Government', null],
+  ])('reads a company size of %s', (text, seg) => {
+    expect(normalizeSegment(text)).toBe(seg);
   });
 
   it('refuses a file over the row limit and accepts one at it', () => {

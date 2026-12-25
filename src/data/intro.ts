@@ -1,5 +1,4 @@
 export const intro = {
-  title: 'Goldilocks',
   tagline: 'Know what price your buyers will accept, before you announce it.',
 
   what: {
@@ -33,7 +32,6 @@ export const intro = {
 
   cta: 'Open the sample workspace',
   skip: 'Skip',
-  reopenHint: 'Reopen this anytime at /tour, or from Show the welcome in the user menu.',
 };
 
 /** The longer explanation, shown on /tour only. */

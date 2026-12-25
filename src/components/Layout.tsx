@@ -48,7 +48,6 @@ function useGuideProgress() {
   }, [pathname, studyName]);
   useEffect(() => {
     if (/^\/studies\/[^/]+\/analysis/.test(pathname)) complete('estimate');
-    if (pathname.startsWith('/lab')) complete('lab');
     if (pathname.startsWith('/scenarios')) complete('scenario');
     if (/^\/memos\/[^/]+/.test(pathname)) complete('memo');
   }, [pathname, complete]);
@@ -272,9 +271,9 @@ function Notifications() {
         onClick={() => setOpen((o) => !o)}
         className="relative flex h-9 w-9 items-center justify-center rounded-[10px] text-muted hover:bg-sunken hover:text-ink"
       >
-        <Bell size={17} />
+        <Bell size={18} />
         {unread > 0 && (
-          <span className="absolute top-1.5 right-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand-600 px-1 text-[10px] font-bold text-white ring-2 ring-canvas">
+          <span className="absolute top-0 right-0 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand-600 px-1 text-[10px] font-bold text-white ring-2 ring-canvas">
             {unread}
           </span>
         )}

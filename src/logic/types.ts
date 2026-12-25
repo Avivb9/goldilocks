@@ -5,6 +5,12 @@ export const SEGMENT_LABEL: Record<Segment, string> = {
   mid: 'Mid-market',
   ent: 'Enterprise',
 };
+/** How the survey asks for it, so nobody has to know what "mid-market" means. */
+export const SEGMENT_SIZE: Record<Segment, string> = {
+  smb: '1–49 employees',
+  mid: '50–999 employees',
+  ent: '1,000+ employees',
+};
 
 export type SegmentMix = Record<Segment, number>;
 

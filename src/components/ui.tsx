@@ -50,7 +50,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     <button
       ref={ref}
       className={clsx(
-        'press inline-flex items-center justify-center font-semibold whitespace-nowrap select-none disabled:cursor-not-allowed',
+        'press inline-flex items-center justify-center font-semibold whitespace-nowrap select-none disabled:cursor-not-allowed [&>svg]:shrink-0',
         variants[variant],
         sizes[size],
         className,

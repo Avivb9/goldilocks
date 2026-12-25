@@ -36,12 +36,15 @@ function StudyRedirect() {
 export default function App() {
   const setIntroOpen = useStore((s) => s.setIntroOpen);
   const welcomed = useOnboarding((s) => s.welcomed);
+  const setWelcomed = useOnboarding((s) => s.setWelcomed);
   const { pathname } = useLocation();
   const inApp = /^\/(studies|lab|scenarios|memos|settings)(\/|$)/.test(pathname);
   useEffect(() => {
-    // People who came for the example or to write a survey get that first, not a welcome.
-    if (inApp && !welcomed && !/^\/studies\/(new|.+\/analysis)$/.test(pathname)) setIntroOpen(true);
-  }, [inApp, welcomed, pathname, setIntroOpen]);
+    if (!inApp || welcomed) return;
+    // People who came for the example or to write a survey are already at work. A welcome later would only interrupt them.
+    if (/^\/studies\/(new|.+\/(analysis|fielding))$/.test(pathname)) setWelcomed(true);
+    else setIntroOpen(true);
+  }, [inApp, welcomed, pathname, setIntroOpen, setWelcomed]);
 
   return (
     <>

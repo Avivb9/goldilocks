@@ -2,7 +2,18 @@ import clsx from 'clsx';
 import { AlertTriangle, CheckCircle2, Download, FileUp, Upload } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
-import { countAlreadyImported, CSV_TEMPLATE, downloadText, MAX_CSV_ROWS, parseResponsesCsv, type CsvParseResult } from '../logic/csv';
+import {
+  COLUMN_LABEL,
+  countAlreadyImported,
+  CSV_TEMPLATE,
+  downloadText,
+  MAX_CSV_ROWS,
+  parseResponsesCsv,
+  PRICE_COLUMNS,
+  type ColumnKey,
+  type ColumnMap,
+  type CsvParseResult,
+} from '../logic/csv';
 import { money, num, relativeTime } from '../logic/format';
 import { SAMPLE_IMPORT_BLOCKED } from '../logic/sample';
 import { SEGMENT_LABEL, type Segment, type Study, type StudyStatus } from '../logic/types';
@@ -61,20 +72,31 @@ export function ImportCsvModal({ study, open, onClose }: { study: Study; open: b
   const [defaultSegment, setDefaultSegment] = useState<Segment>('mid');
   const [result, setResult] = useState<CsvParseResult | null>(null);
   const [drag, setDrag] = useState(false);
+  /** Set once someone picks the columns by hand. */
+  const [mapping, setMapping] = useState<ColumnMap | undefined>();
   const fileRef = useRef<HTMLInputElement>(null);
 
   const reset = () => {
     setText('');
     setFileName(null);
     setResult(null);
+    setMapping(undefined);
   };
   const close = () => {
     reset();
     onClose();
   };
-  const parse = (t: string, seg = defaultSegment) => {
+  const parse = (t: string, seg = defaultSegment, columns = mapping) => {
     setText(t);
-    setResult(t.trim() ? parseResponsesCsv(t, { defaultSegment: seg, idPrefix: `${study.id}-${Date.now().toString(36)}` }) : null);
+    setResult(t.trim() ? parseResponsesCsv(t, { defaultSegment: seg, idPrefix: `${study.id}-${Date.now().toString(36)}`, mapping: columns }) : null);
+  };
+  const pickColumn = (key: ColumnKey, column: string) => {
+    if (!result) return;
+    // One column can't hold two prices, so picking it here takes it away from where it was.
+    const next = Object.fromEntries(Object.entries(result.mapping).filter(([k, c]) => k !== key && c !== column)) as ColumnMap;
+    if (column) next[key] = column;
+    setMapping(next);
+    parse(text, defaultSegment, next);
   };
   const readFile = (f: File) => {
     if (!/\.(csv|txt)$/i.test(f.name) && f.type && !f.type.includes('csv') && !f.type.includes('text')) {
@@ -83,13 +105,19 @@ export function ImportCsvModal({ study, open, onClose }: { study: Study; open: b
     }
     setFileName(f.name);
     f.text()
-      .then((t) => parse(t))
+      .then((t) => {
+        if (t.trim()) return parse(t);
+        setFileName(null);
+        toast(`${f.name} is empty.`, 'error');
+      })
       .catch(() => {
-        setFileName('');
+        setFileName(null);
         toast(`${f.name} could not be opened. Close it in other programs and try again.`, 'error');
       });
   };
 
+  const pickColumns = !!result && !result.headerError && (result.missing.length > 0 || result.guessed || !!mapping || (result.totalRows > 0 && result.valid.length === 0));
+  const otherCurrency = result?.currencies.find((c) => c !== study.currency);
   const repeats = result ? countAlreadyImported(study.responses, result.valid) : 0;
 
   const confirm = () => {
@@ -145,7 +173,7 @@ export function ImportCsvModal({ study, open, onClose }: { study: Study; open: b
       onClose={close}
       width="max-w-2xl"
       title="Import answers (CSV)"
-      description={`One row for each person, with four prices in ${study.currency} ${study.billing === 'annual' ? 'a year' : 'a month'}: too cheap, cheap, expensive and too expensive. Company size (segment) is optional.`}
+      description={`One row for each person, with four prices in ${study.currency} ${study.billing === 'annual' ? 'a year' : 'a month'}: too cheap, cheap, expensive and too expensive. Company size is optional.`}
       footer={
         <>
           <Button variant="ghost" icon={<Download size={14} />} onClick={() => downloadText('goldilocks-answers-template.csv', CSV_TEMPLATE)} className="mr-auto">
@@ -226,11 +254,37 @@ export function ImportCsvModal({ study, open, onClose }: { study: Study; open: b
               <AlertTriangle size={16} className="mt-0.5 shrink-0" />
               <div>
                 <div className="font-semibold">{result.headerError}</div>
-                <div className="mt-0.5">Columns in your file: {result.columns.join(', ') || 'none'}.</div>
+                {result.columns.length > 0 && <div className="mt-0.5 break-words">Columns in your file: {result.columns.join(', ')}.</div>}
               </div>
             </div>
           ) : (
             <>
+              {pickColumns && (
+                <div className="rounded-[10px] border border-line-strong p-4">
+                  <div className="text-[13.5px] font-semibold">{result.missing.length > 0 ? 'Which column holds each price?' : 'Check the columns'}</div>
+                  <p className="mt-0.5 text-[12.5px] text-muted">
+                    {result.missing.length > 0
+                      ? `Still to choose: ${result.missing.map((k) => COLUMN_LABEL[k].toLowerCase()).join(', ')}.`
+                      : 'We matched these from the names in your file. Change any that are wrong.'}
+                  </p>
+                  <div className="mt-3 grid gap-x-4 gap-y-3 sm:grid-cols-2">
+                    {[...PRICE_COLUMNS, 'segment' as const].map((k) => (
+                      <div key={k} className="min-w-0">
+                        <Label htmlFor={`csv-col-${k}`}>{COLUMN_LABEL[k]}</Label>
+                        <Select id={`csv-col-${k}`} className="h-9 w-full" value={result.mapping[k] ?? ''} onChange={(e) => pickColumn(k, e.target.value)}>
+                          <option value="">{k === 'segment' ? 'Not in this file' : 'Choose a column'}</option>
+                          {result.columns.map((c) => (
+                            <option key={c} value={c}>
+                              {c}
+                            </option>
+                          ))}
+                        </Select>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+              {result.missing.length === 0 && (
               <div className="flex flex-wrap items-center gap-2 text-[13px]">
                 {fileName && <span className="font-medium text-ink">{fileName}</span>}
                 <Badge tone="green">
@@ -243,6 +297,12 @@ export function ImportCsvModal({ study, open, onClose }: { study: Study; open: b
                 )}
                 <span className="text-muted">out of {num(result.totalRows)} {result.totalRows === 1 ? 'row' : 'rows'}</span>
               </div>
+              )}
+              {otherCurrency && (
+                <FieldError>
+                  The file has prices in {otherCurrency} and this study is in {study.currency}. The numbers are imported as they are, without converting them.
+                </FieldError>
+              )}
               {repeats > 0 && (
                 <FieldError>
                   {repeats === result.valid.length
@@ -250,10 +310,10 @@ export function ImportCsvModal({ study, open, onClose }: { study: Study; open: b
                     : `${num(repeats)} of these answers ${repeats === 1 ? 'is' : 'are'} already in this study and would be counted twice.`}
                 </FieldError>
               )}
-              {!result.hasSegment && (
+              {!result.hasSegment && result.missing.length === 0 && (
                 <div className="flex items-center gap-3 rounded-[10px] bg-sunken p-3 text-[13px]">
                   <label htmlFor="csv-segment" className="text-ink-2">
-                    Your file has no company size. Count these answers as
+                    No company size. Count these answers as
                   </label>
                   <Select
                     id="csv-segment"

@@ -7,13 +7,8 @@ import { useStore } from '../store/useStore';
 import { LogoMark } from './Logo';
 import { useDialogKeys } from './ui';
 
-/** Kept for callers that ask whether the welcome has been seen. */
-export function introDismissed(): boolean {
-  return useOnboarding.getState().welcomed;
-}
-
 /**
- * First-run welcome. Opens once inside the app (or from "About Goldilocks"),
+ * First-run welcome. Opens once inside the app (or from "Show the welcome"),
  * names the four-step method and sends the user straight into step one.
  */
 export function IntroOverlay() {

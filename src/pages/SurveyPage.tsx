@@ -6,16 +6,12 @@ import { LogoMark } from '../components/Logo';
 import { Button, FieldError, Input } from '../components/ui';
 import { SAMPLE_COMPANY } from '../data/seed';
 import { currencySymbol, uid } from '../logic/format';
-import type { Segment, SurveyQuestions } from '../logic/types';
+import { SEGMENT_SIZE, SEGMENTS, type Segment, type SurveyQuestions } from '../logic/types';
 import { useStore } from '../store/useStore';
 import { fetchSurvey, submitAnswer, type PublicSurvey } from '../lib/surveys';
 
 const QKEYS: (keyof SurveyQuestions)[] = ['tooCheap', 'cheap', 'expensive', 'tooExpensive'];
-const SIZES: { label: string; seg: Segment }[] = [
-  { label: '1–49 employees', seg: 'smb' },
-  { label: '50–999 employees', seg: 'mid' },
-  { label: '1,000+ employees', seg: 'ent' },
-];
+const SIZES: { label: string; seg: Segment }[] = SEGMENTS.map((seg) => ({ seg, label: SEGMENT_SIZE[seg] }));
 
 function Shell({ children, brand = 'Pricing survey' }: { children: React.ReactNode; brand?: string }) {
   return (

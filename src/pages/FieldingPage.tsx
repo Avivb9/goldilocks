@@ -208,7 +208,7 @@ export function FieldingPage() {
             </thead>
             <tbody>
               <AnimatePresence initial={false}>
-                {recent.map((r) => (
+                {recent.map((r, i) => (
                   <motion.tr
                     key={r.id}
                     layout
@@ -217,7 +217,7 @@ export function FieldingPage() {
                     transition={{ duration: 1.2 }}
                     className="border-t border-line"
                   >
-                    <td className="px-5 py-2.5 font-mono text-[12px] text-muted">#{r.id.split('-r').pop()?.split('-i').pop()}</td>
+                    <td className="px-5 py-2.5 font-mono text-[12px] text-muted">{num(study.responses.length - i)}</td>
                     <td className="px-5 py-2.5">{SEGMENT_LABEL[r.segment]}</td>
                     <td className="px-5 py-2.5 text-right">{money(r.tooCheap, study.currency)}</td>
                     <td className="px-5 py-2.5 text-right">{money(r.cheap, study.currency)}</td>

@@ -50,7 +50,7 @@ export function MemosPage() {
           />
         </Card>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
           {memos.map((m, i) => {
             const scn = scenarios.find((s) => s.id === m.scenarioId);
             const st = studies.find((s) => s.id === m.studyId);
@@ -67,8 +67,8 @@ export function MemosPage() {
                   <h3 className="mt-4 font-display text-[18px] leading-snug text-ink group-hover:text-brand-800">{m.title}</h3>
                   <p className="mt-2 line-clamp-3 text-[13px] leading-relaxed text-muted">{summary.replace(/\*\*/g, '')}</p>
                   <div className="mt-4 flex flex-wrap gap-1.5 text-[11.5px]">
-                    {scn && <Badge tone="gray">Scenario · {scn.name}</Badge>}
-                    {st && <Badge tone="gray">Study · {st.name}</Badge>}
+                    {scn && <Badge tone="gray" className="max-w-full"><span className="truncate">Scenario · {scn.name}</span></Badge>}
+                    {st && <Badge tone="gray" className="max-w-full"><span className="truncate">Study · {st.name}</span></Badge>}
                   </div>
                   <div className="mt-4 flex items-center gap-2 border-t border-line pt-3 text-[12px] text-muted">
                     <Avatar name={m.author || 'You'} size={20} /> {m.author || 'You'} · updated {relativeTime(m.updatedAt)}

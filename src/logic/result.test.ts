@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { defaultQuestions, seedScenarios, seedStudies } from '../data/seed';
 import { aiMemoToMarkdown, buildAiMemoInputs } from './aiMemo';
-import { askedTier, generateMemo } from './memo';
+import { askedTier, closestTier, generateMemo } from './memo';
 import { labPrice, sameCurrencyAsLab, studyMoney, studyRange } from './studyPrice';
 import type { Study, VWResponse } from './types';
 import { computeTrimmed, hasEnough, MIN_ANSWERS } from './vanWestendorp';
@@ -85,7 +85,28 @@ describe('memo text', () => {
     expect(text).toMatch(/Pro at \$79 is inside that range\./);
     expect(text).toMatch(/did not ask about Starter/);
     expect(text).not.toMatch(/Starter at \$39 is (inside|outside)/);
-    expect(memo({ product: 'Tidepool', name: 'Q3' }, starterChange)).toMatch(/if that is the plan the survey asked about/);
+  });
+
+  it('compares with the closest price, and says so, when the study names no plan', () => {
+    const topOnly = scenarios.find((s) => s.tiers[2].price !== baseline.tiers[2].price)!;
+    const text = memo({ product: 'Tidepool', name: 'Q3' }, topOnly);
+    expect(text).toMatch(/does not name one of these plans\. Pro at \$\d+ has the closest price/);
+    expect(text).toMatch(/The study is not tied to a plan/);
+    expect(text).not.toMatch(/Business at \$\d+ is outside/);
+    expect(closestTier(baseline.tiers, 25).name).toBe('Starter');
+    expect(closestTier(baseline.tiers, 500).name).toBe('Business');
+  });
+
+  it('tests every price that changes and leaves out moves that did not happen', () => {
+    for (const s of scenarios) {
+      const text = memo({}, s);
+      const tested = text.match(/What we test:.*$/m)![0];
+      s.tiers.forEach((t, i) => {
+        const changed = t.price !== baseline.tiers[i].price;
+        expect(tested.includes(`${t.name} at $${t.price}`)).toBe(changed);
+      });
+      expect(text.match(/Who moves\..*$/m)![0]).not.toMatch(/\b0 /);
+    }
   });
 
   it('says so when the answers give no range', () => {

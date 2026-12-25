@@ -53,8 +53,8 @@ export function StudiesPage() {
         }
       />
 
-      <div className="mb-6 grid gap-4 md:grid-cols-4">
-        <Card className="md:col-span-2">
+      <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Card className="sm:col-span-2">
           {headline ? (
             <Link to={`/studies/${headline.study.id}/analysis`} className="group block">
               <div className="flex items-center justify-between">
@@ -135,15 +135,15 @@ export function StudiesPage() {
           />
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-[13.5px] md:min-w-[760px]">
+            <table className="w-full text-[13.5px]">
               <thead>
                 <tr className="text-left text-[12px] text-muted">
-                  <th className="px-4 py-2.5 font-medium">Study</th>
-                  <th className="px-4 py-2.5 font-medium">Status</th>
-                  <th className="px-4 py-2.5 font-medium">Answers</th>
-                  <th className="hidden px-4 py-2.5 font-medium md:table-cell">Owner</th>
-                  <th className="hidden px-4 py-2.5 font-medium md:table-cell">Updated</th>
-                  <th className="w-12 px-2 py-2.5 md:px-4">
+                  <th className="px-3 py-2.5 font-medium md:px-4">Study</th>
+                  <th className="px-3 py-2.5 font-medium md:px-4">Status</th>
+                  <th className="px-3 py-2.5 font-medium md:px-4">Answers</th>
+                  <th className="hidden px-4 py-2.5 font-medium min-[85rem]:table-cell">Owner</th>
+                  <th className="hidden px-4 py-2.5 font-medium lg:table-cell">Updated</th>
+                  <th className="relative w-12 px-2 py-2.5 md:px-4">
                     <span className="sr-only">Actions</span>
                   </th>
                 </tr>
@@ -158,23 +158,23 @@ export function StudiesPage() {
                     onClick={() => navigate(studyHref(s))}
                     className="cursor-pointer border-t border-line transition-colors hover:bg-canvas"
                   >
-                    <td className="px-4 py-3.5">
+                    <td className="px-3 py-3.5 md:px-4">
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-medium text-ink">
                         <Link to={studyHref(s)} onClick={(e) => e.stopPropagation()} className="hover:underline">
                           {s.name}
                         </Link>
                         {s.sample && <Badge tone="gray">Sample</Badge>}
                       </div>
-                      <div className="mt-0.5 hidden max-w-[360px] truncate text-[12px] text-muted md:block">{s.description}</div>
+                      <div className="mt-0.5 hidden max-w-[190px] truncate text-[12px] text-muted lg:block xl:max-w-[360px]">{s.description}</div>
                     </td>
-                    <td className="px-4 py-3.5">
+                    <td className="px-3 py-3.5 md:px-4">
                       <StatusBadge status={s.status} />
                     </td>
-                    <td className="px-4 py-3.5">
+                    <td className="px-3 py-3.5 md:px-4">
                       {s.status === 'draft' ? (
                         <span className="text-[12.5px] text-faint">Target {num(s.targetResponses)}</span>
                       ) : (
-                        <div className="w-16 md:w-36">
+                        <div className="w-16 lg:w-28 xl:w-36">
                           <div className="flex items-baseline justify-between text-[12.5px] tabular">
                             <span className="font-medium text-ink">{num(s.responses.length)}</span>
                             <span className="text-faint">{hasSurvey(s) ? `/ ${num(s.targetResponses)}` : 'imported'}</span>
@@ -183,12 +183,12 @@ export function StudiesPage() {
                         </div>
                       )}
                     </td>
-                    <td className="hidden px-4 py-3.5 md:table-cell">
+                    <td className="hidden px-4 py-3.5 min-[85rem]:table-cell">
                       <span className="flex items-center gap-2 text-ink-2">
                         <Avatar name={ownerLabel(s)} size={22} /> {ownerLabel(s)}
                       </span>
                     </td>
-                    <td className="hidden px-4 py-3.5 text-muted md:table-cell">{relativeTime(s.updatedAt)}</td>
+                    <td className="hidden px-4 py-3.5 whitespace-nowrap text-muted lg:table-cell">{relativeTime(s.updatedAt)}</td>
                     <td className="px-2 py-3.5 md:px-4" onClick={(e) => e.stopPropagation()}>
                       <Menu
                         trigger={({ toggle }) => (

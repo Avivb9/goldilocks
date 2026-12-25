@@ -36,6 +36,7 @@ import { generateInsights, type Insight } from '../logic/insights';
 import { SEGMENT_LABEL, SEGMENTS, type Segment, type SegmentMix, type Tier } from '../logic/types';
 import { labPrice, sameCurrencyAsLab, studyMoney, studyRange } from '../logic/studyPrice';
 import { computeTrimmed, hasEnough, MIN_ANSWERS } from '../logic/vanWestendorp';
+import { useOnboarding } from '../store/onboarding';
 import { useBaseline, useStore } from '../store/useStore';
 
 export const TIER_COLORS = ['#9cc2ab', '#4b8f68', '#14532d'];
@@ -63,6 +64,7 @@ export function PackagingLabPage() {
   const lab = useStore((s) => s.lab);
   const scenarios = useStore((s) => s.scenarios);
   const updateTier = useStore((s) => s.updateTier);
+  const completeGuide = useOnboarding((s) => s.complete);
   const toggleFeature = useStore((s) => s.toggleFeature);
   const setAssumptions = useStore((s) => s.setAssumptions);
   const selectTier = useStore((s) => s.selectTier);
@@ -106,7 +108,15 @@ export function PackagingLabPage() {
     [deferredTiers, deferredA, deferredResult, baseline, baseResult, selectedIndex, sweep],
   );
 
+  // Where the best price sits on the chart, 0 to 1, so its label never runs off the edge.
+  const firstPrice = sweep.points[0].price;
+  const bestSpot = (sweep.optimum.price - firstPrice) / Math.max(1, sweep.points[sweep.points.length - 1].price - firstPrice);
+
   const loaded = scenarios.find((s) => s.id === lab.loadedScenarioId);
+  const moved = !!loaded && tiers.some((t, i) => t.price !== loaded.tiers[i]?.price);
+  useEffect(() => {
+    if (moved) completeGuide('lab');
+  }, [moved, completeGuide]);
   const dirty = !loaded || !sameTiers(loaded.tiers, tiers) || JSON.stringify(loaded.assumptions) !== JSON.stringify(a);
 
   const mixData = [
@@ -179,11 +189,11 @@ export function PackagingLabPage() {
         <Kpi
           label="Moved to a cheaper plan"
           value={num(result.cannibalization.customers)}
-          sub={`costs ${money(Math.abs(result.cannibalization.mrr))} a month vs baseline`}
+          sub={result.cannibalization.customers > 0.5 ? `costs ${money(Math.abs(result.cannibalization.mrr))} a month vs baseline` : 'vs baseline'}
         />
       </Card>
 
-      <div className="grid gap-5 xl:grid-cols-[1fr_320px]">
+      <div className="grid gap-5 xl:grid-cols-[1fr_280px] min-[87.5rem]:grid-cols-[1fr_320px]">
         <div className="min-w-0 space-y-5">
           <div className="flex items-center justify-between">
             <Segmented
@@ -198,7 +208,7 @@ export function PackagingLabPage() {
           </div>
 
           {view === 'cards' ? (
-            <div className="grid gap-4 md:grid-cols-3">
+            <div className="grid gap-4 lg:grid-cols-3 xl:gap-3 min-[87.5rem]:gap-4">
               {tiers.map((t, i) => (
                 <TierCard
                   key={t.id}
@@ -226,7 +236,7 @@ export function PackagingLabPage() {
                           {t.name}
                         </button>
                         <div className="text-[12px] font-normal text-muted tabular">
-                          {money(t.price)}/mo · {t.seatLimit ?? '∞'} seats
+                          {money(t.price)}/mo · {t.seatLimit ?? 'unlimited'} seats
                         </div>
                       </th>
                     ))}
@@ -303,6 +313,7 @@ export function PackagingLabPage() {
               <CardHeader
                 title={`${sel.name}: revenue at every price`}
                 subtitle="New monthly revenue if only this plan's price changes"
+                className="flex-wrap gap-y-2.5"
                 actions={
                   <Segmented
                     size="sm"
@@ -324,7 +335,7 @@ export function PackagingLabPage() {
                       formatter={(v: number, name) => (name === 'mrr' ? [money(v), 'New monthly revenue'] : [num(v), 'Customers'])}
                     />
                     <Area type="monotone" dataKey="mrr" stroke="#14532d" strokeWidth={2} fill="#14532d" fillOpacity={0.07} isAnimationActive={false} />
-                    <ReferenceLine x={sel.price} stroke="#10231c" strokeDasharray="3 3" label={{ value: `Now ${money(sel.price)}`, position: 'insideTopLeft', fontSize: 11, fill: '#2c4138' }} />
+                    <ReferenceLine x={sel.price} stroke="#10231c" strokeDasharray="3 3" label={{ value: `Now ${money(sel.price)}`, position: 'insideBottomLeft', fontSize: 11, fill: '#2c4138' }} />
                     <ReferenceDot
                       x={sweep.optimum.price}
                       y={sweep.optimum.mrr}
@@ -332,7 +343,7 @@ export function PackagingLabPage() {
                       fill="#10231c"
                       stroke="white"
                       strokeWidth={2}
-                      label={{ value: `Most revenue ${money(sweep.optimum.price)}`, position: 'top', fontSize: 11, fill: '#10231c', fontWeight: 600 }}
+                      label={{ value: `Peak ${money(sweep.optimum.price)}`, position: bestSpot < 0.7 ? 'right' : 'left', fontSize: 11, fill: '#10231c', fontWeight: 600 }}
                     />
                   </AreaChart>
                 </ResponsiveContainer>
@@ -387,7 +398,7 @@ export function PackagingLabPage() {
               <SliderRow label="Trial rate" value={pct(a.trialRate, 0)} hint={`${num(a.leads * a.trialRate)} trials`}>
                 <Slider label="Trial rate" min={0.05} max={0.6} step={0.01} value={a.trialRate} onChange={(v) => setAssumptions({ trialRate: v })} />
               </SliderRow>
-              <SliderRow label="Annual-billing discount" value={pct(a.annualDiscount, 0)} hint={`${pct(result.annualShare, 0)} choose annual`}>
+              <SliderRow label="Annual discount" value={pct(a.annualDiscount, 0)} hint={`${pct(result.annualShare, 0)} pay yearly`}>
                 <Slider label="Annual billing discount" min={0} max={0.4} step={0.01} value={a.annualDiscount} onChange={(v) => setAssumptions({ annualDiscount: v })} />
               </SliderRow>
               <div className="border-t border-line pt-4">
@@ -566,7 +577,7 @@ function TierCard({
               const v = Number(e.target.value);
               if (v >= 1 && v <= 5000) onChange({ price: Math.round(v) });
             }}
-            className="tabular"
+            className="pr-2 tabular"
           />
           {base && base.price !== tier.price && !priceErr && <div className="mt-1 text-[11px] text-faint tabular">was {money(base.price)}</div>}
           <FieldError>{priceErr}</FieldError>
@@ -577,7 +588,7 @@ function TierCard({
             aria-label={`${tier.name} seat limit`}
             type="number"
             min={1}
-            placeholder="∞"
+            placeholder="No limit"
             disabled={tier.seatLimit === null}
             value={seatText}
             invalid={!!seatErr}
@@ -586,15 +597,15 @@ function TierCard({
               const v = Number(e.target.value);
               if (v >= 1) onChange({ seatLimit: Math.round(v) });
             }}
-            className="tabular"
+            className="pr-2 tabular"
           />
-          <label className="mt-1.5 flex items-center gap-1.5 text-[11.5px] text-muted">
-            <Switch size="sm" checked={tier.seatLimit === null} onChange={(v) => onChange({ seatLimit: v ? null : base?.seatLimit ?? 25 })} label="Unlimited seats" />
-            Unlimited
-          </label>
           <FieldError>{seatErr}</FieldError>
         </div>
       </div>
+      <label className="mt-2.5 flex cursor-pointer items-center justify-between gap-2 text-[12.5px] text-ink-2" onClick={(e) => e.stopPropagation()}>
+        Unlimited seats
+        <Switch size="sm" checked={tier.seatLimit === null} onChange={(v) => onChange({ seatLimit: v ? null : base?.seatLimit ?? 25 })} label={`Unlimited seats in ${tier.name}`} />
+      </label>
       <div className="mt-2" onClick={(e) => e.stopPropagation()}>
         <input
           type="range"
@@ -622,7 +633,7 @@ function TierCard({
           );
         })}
       </div>
-      <div className="mt-3 flex items-center justify-between rounded-[10px] bg-sunken px-3 py-2 text-[12px] tabular">
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-x-2 rounded-[10px] bg-sunken px-3 py-2 text-[12px] whitespace-nowrap tabular">
         <span className="text-muted">{num(stats.customers)} customers</span>
         <span className="font-semibold text-ink">{money(stats.mrr)} a month</span>
       </div>

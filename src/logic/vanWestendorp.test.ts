@@ -88,12 +88,13 @@ abc,20,30,40,SMB
     expect(res.headerError).toBeNull();
     expect(res.valid).toHaveLength(2);
     expect(res.valid[1].segment).toBe('mid');
-    expect(res.errors.map((e) => e.row)).toEqual([3, 4, 5]);
+    // Row numbers match the spreadsheet: the header is row 1.
+    expect(res.errors.map((e) => e.row)).toEqual([4, 5, 6]);
   });
 
   it('flags missing columns', () => {
     const res = parseResponsesCsv('a,b\n1,2', { defaultSegment: 'mid', idPrefix: 'x' });
-    expect(res.headerError).toMatch(/Too cheap/);
+    expect(res.headerError).toMatch(/2 columns.*four prices/);
   });
 });
 
