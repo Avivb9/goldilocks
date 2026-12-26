@@ -1,7 +1,7 @@
 import clsx from 'clsx';
 import { AnimatePresence, motion } from 'framer-motion';
 import { BookOpen, CircleHelp, CornerDownLeft, FileText, FolderKanban, Keyboard, MessageSquareText, Plus, Ruler, Search, Settings, SlidersHorizontal, type LucideIcon } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { hasRange, NEW_PROJECT, projectHref, projectStatus, recommendedLine, STAGES, type StageId } from '../logic/project';
 import { useStore } from '../store/useStore';
@@ -42,12 +42,12 @@ export function CommandPalette() {
     return () => window.removeEventListener('keydown', onKey);
   }, [setOpen]);
 
-  useEffect(() => {
-    if (open) {
-      setQ('');
-      setActive(0);
-      setTimeout(() => inputRef.current?.focus(), 20);
-    }
+  // Before the next key press, so the first letters typed are not lost.
+  useLayoutEffect(() => {
+    if (!open) return;
+    setQ('');
+    setActive(0);
+    inputRef.current?.focus();
   }, [open]);
 
   const commands = useMemo<Cmd[]>(() => {

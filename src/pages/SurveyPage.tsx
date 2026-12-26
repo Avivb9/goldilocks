@@ -198,7 +198,7 @@ export function SurveyPage() {
                 id={`size-${s.seg}`}
                 aria-pressed={size === s.seg}
                 onClick={() => setSize(s.seg)}
-                className={`rounded-[10px] border px-3 py-2.5 text-[13px] transition-colors ${size === s.seg ? 'border-brand-600 bg-brand-50 font-medium text-brand-900' : 'border-line-strong hover:border-brand-400'}`}
+                className={`rounded-[10px] border px-3 py-2.5 text-[13px] transition-colors ${size === s.seg ? 'border-pine bg-brand-100 font-semibold text-brand-900' : 'border-line-strong hover:border-brand-400'}`}
               >
                 {s.label}
               </button>

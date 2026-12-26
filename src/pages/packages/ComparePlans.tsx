@@ -64,7 +64,7 @@ export function ComparePlans({ study, pack }: { study: Study; pack: Pack }) {
           Your options
         </h2>
         <p className="mt-1 text-[14px] text-muted">
-          Tick up to {MAX_COMPARE}. {pack.compare.length} of {MAX_COMPARE} picked.
+          Tick up to {MAX_COMPARE} to put them next to each other.
         </p>
         <ul className="mt-3 border-b border-line">
           {pack.options.map((o) => {

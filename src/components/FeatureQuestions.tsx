@@ -1,5 +1,6 @@
 import clsx from 'clsx';
 import { Check } from 'lucide-react';
+import type { Dispatch, SetStateAction } from 'react';
 import type { AskedFeature } from '../logic/types';
 
 export interface Picks {
@@ -9,8 +10,8 @@ export interface Picks {
 export const NO_PICKS: Picks = { must: [], extra: [] };
 
 /** The two questions about features, after the four about price. The same in the survey and in its preview. */
-export function FeatureQuestions({ features, picks, onChange, idPrefix, size = 'md' }: { features: AskedFeature[]; picks: Picks; onChange: (p: Picks) => void; idPrefix: string; size?: 'sm' | 'md' }) {
-  const toggle = (k: keyof Picks, id: string) => onChange({ ...picks, [k]: picks[k].includes(id) ? picks[k].filter((x) => x !== id) : [...picks[k], id] });
+export function FeatureQuestions({ features, picks, onChange, idPrefix, size = 'md' }: { features: AskedFeature[]; picks: Picks; onChange: Dispatch<SetStateAction<Picks>>; idPrefix: string; size?: 'sm' | 'md' }) {
+  const toggle = (k: keyof Picks, id: string) => onChange((p) => ({ ...p, [k]: p[k].includes(id) ? p[k].filter((x) => x !== id) : [...p[k], id] }));
   return (
     <div className={size === 'md' ? 'space-y-6' : 'space-y-4'}>
       {(['must', 'extra'] as const).map((k, i) => (
@@ -31,7 +32,7 @@ export function FeatureQuestions({ features, picks, onChange, idPrefix, size = '
                   className={clsx(
                     'inline-flex items-center gap-1.5 rounded-[10px] border text-left transition-colors',
                     size === 'md' ? 'min-h-11 px-3.5 py-2 text-[14px]' : 'min-h-8 px-2.5 py-1 text-[12.5px]',
-                    on ? 'border-brand-600 bg-brand-50 font-medium text-brand-900' : 'border-line-strong text-ink-2 hover:border-brand-400',
+                    on ? 'border-pine bg-brand-100 font-semibold text-brand-900' : 'border-line-strong text-ink-2 hover:border-brand-400',
                   )}
                 >
                   {on && <Check size={size === 'md' ? 15 : 13} aria-hidden />}

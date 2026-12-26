@@ -148,14 +148,14 @@ function StageBar({ study }: { study: Study | undefined }) {
   const stages = projectStages(study);
   return (
     <nav aria-label="Project stages" className="mt-3 mb-8 no-print md:mb-10">
-      <ol className="grid grid-cols-2 overflow-hidden rounded-[10px] border border-line-strong bg-surface md:grid-cols-4">
+      <ol className="grid grid-cols-2 overflow-hidden rounded-[10px] border border-line-strong bg-surface lg:grid-cols-4">
         {stages.map((s, i) => {
           const active = s.id === current;
           const box = clsx(
             'relative flex h-full min-h-[60px] flex-col justify-center gap-0.5 px-4 py-2.5',
             i % 2 === 1 && 'border-l border-line',
-            i === 2 && 'md:border-l',
-            i > 1 && 'border-t border-line md:border-t-0',
+            i === 2 && 'lg:border-l',
+            i > 1 && 'border-t border-line lg:border-t-0',
             active ? 'bg-ink text-white' : 'text-ink',
           );
           const body = (

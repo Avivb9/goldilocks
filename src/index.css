@@ -252,6 +252,16 @@ input[type='range'].gl-range::-moz-range-thumb {
   }
 }
 
+/* Phones zoom the whole page when a field with text under 16px is tapped. */
+@media (pointer: coarse) {
+  input:not([type='range'], [type='checkbox'], [type='radio']),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+h1:focus { outline: none; }
 html { scrollbar-color: var(--color-line-strong) transparent; }
 body { caret-color: var(--color-pine); }
 a { text-underline-offset: 3px; text-decoration-thickness: 1px; }

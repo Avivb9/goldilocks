@@ -59,7 +59,7 @@ function FirstProject() {
   useEffect(() => {
     if (reading) complete('memo');
   }, [reading, complete]);
-  if (hidden || (ready && opened)) return null;
+  if (hidden || opened) return null;
   const n = study?.responses.length ?? 0;
   const steps = [
     { title: 'Create a survey or import answers', done: !!study && study.status !== 'draft', to: study ? projectHref(study.id, 'ask') : NEW_PROJECT },

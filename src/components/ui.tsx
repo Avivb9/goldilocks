@@ -51,6 +51,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   return (
     <button
       ref={ref}
+      type="button"
       className={clsx(
         'press inline-flex items-center justify-center font-semibold whitespace-nowrap select-none disabled:cursor-not-allowed [&>svg]:shrink-0',
         variants[variant],
@@ -84,6 +85,7 @@ export function IconButton({
 }: ButtonHTMLAttributes<HTMLButtonElement> & { label: string }) {
   return (
     <button
+      type="button"
       aria-label={label}
       title={label}
       className={clsx(
@@ -342,6 +344,7 @@ export function Segmented<T extends string>({
       {options.map((o) => (
         <button
           key={o.value}
+          type="button"
           role="tab"
           aria-selected={value === o.value}
           onClick={() => onChange(o.value)}
@@ -585,6 +588,7 @@ export function Menu({
               ) : (
                 <button
                   key={it.label}
+                  type="button"
                   role="menuitem"
                   disabled={it.disabled}
                   onClick={() => {

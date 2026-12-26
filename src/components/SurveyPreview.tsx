@@ -70,7 +70,7 @@ export function SurveyPreview({ d }: { d: PreviewSurvey }) {
                   key={s}
                   aria-pressed={size === s}
                   onClick={() => setSize(s)}
-                  className={clsx('rounded-[10px] border px-1.5 py-2 text-[12px] leading-tight', size === s ? 'border-brand-600 bg-brand-50 font-medium text-brand-900' : 'border-line-strong text-ink-2 hover:border-brand-400')}
+                  className={clsx('rounded-[10px] border px-1.5 py-2 text-[12px] leading-tight', size === s ? 'border-pine bg-brand-100 font-semibold text-brand-900' : 'border-line-strong text-ink-2 hover:border-brand-400')}
                 >
                   {SEGMENT_SIZE[s]}
                 </button>

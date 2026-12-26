@@ -13,6 +13,7 @@ import { ComparePlans, NoOptions } from './packages/ComparePlans';
 import { pricer, SpanBar, verdictText } from './packages/parts';
 import { PlansForm, type PlansDraft } from './packages/PlansForm';
 import { TryPlans } from './packages/TryPlans';
+import { startOfPage } from '../lib/startOfPage';
 import { exampleStudy } from './RangePage';
 
 /** Plans: what is sold now, a change to try, and the options worth keeping. All of it runs on the project's own answers. */
@@ -46,7 +47,6 @@ function Packages({ study }: { study: Study }) {
     if (hasUnsaved(before)) toast(`Opened “${o.name}”. The change you had not saved is gone.`, 'info', { label: 'Undo', run: () => updatePack(study.id, () => before) });
   }, [wanted, pack, setParams, study.id, toast, updatePack]);
 
-  const top = () => window.scrollTo({ top: 0 });
   if (!pack || editing || !pack.today.length)
     return (
       <div>
@@ -63,7 +63,14 @@ function Packages({ study }: { study: Study }) {
           pack={pack}
           range={range}
           submitLabel={pack ? 'Save plans' : 'Try a change'}
-          onCancel={pack ? () => setEditing(false) : undefined}
+          onCancel={
+            pack
+              ? () => {
+                  setEditing(false);
+                  startOfPage();
+                }
+              : undefined
+          }
           onSubmit={(d: PlansDraft) => {
             updatePack(study.id, (p): Pack => {
               const extra = { surveyed: d.surveyed, unsold: d.unsold || undefined };
@@ -72,7 +79,7 @@ function Packages({ study }: { study: Study }) {
               return withAsked(startPack(d.today, d.surveyed, range.opp ?? main.price * 1.1, { ...(d.unsold ? { unsold: true } : {}), ...(d.features ? { features: d.features } : {}), ...(d.perSeat ? { market: { perSeat: true } } : {}) }), study.asks);
             });
             setEditing(false);
-            top();
+            startOfPage();
           }}
         />
       </div>
@@ -105,7 +112,7 @@ function Packages({ study }: { study: Study }) {
           range={range}
           onEditToday={() => {
             setEditing(true);
-            top();
+            startOfPage();
           }}
         />
       )}
