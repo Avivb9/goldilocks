@@ -73,6 +73,35 @@ Rules:
 - Be specific and plain. No preamble, no marketing language, no bullet padding. Write for a product leader who will decide this week.
 - Call the submit_memo tool exactly once.`;
 
+// ── One hard monthly limit for all model calls, kept in the database (database/2-model-budget.sql). ──
+// Two cents is more than one memo can cost: the input is capped below and the output by MAX_TOKENS.
+const MEMO_CENTS = 2;
+const MAX_INPUT = 24_000;
+
+const database = (fn, args) =>
+  fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
+    body: JSON.stringify(args),
+  }).then((r) => (r.ok ? r.json() : null));
+
+/** Without the server secret there is no limit to check, which is only fine on a developer's own computer. */
+const isLocal = () => !process.env.SAAS_SERVER_SECRET && !process.env.VERCEL;
+
+async function writerReady() {
+  if (!process.env.ANTHROPIC_API_KEY) return false;
+  if (isLocal()) return true;
+  return !!process.env.SAAS_SERVER_SECRET && (await database('saas_gl_version', {}).catch(() => 0)) >= 2;
+}
+
+async function withinBudget() {
+  if (isLocal()) return true;
+  const usd = Number(process.env.MODEL_MONTHLY_LIMIT_USD ?? 20);
+  const limit = Number.isFinite(usd) && usd >= 0 ? usd * 100 : 2000;
+  const total = await database('saas_server_spend', { p_product: 'goldilocks', p_secret: process.env.SAAS_SERVER_SECRET, p_cents: MEMO_CENTS, p_limit: limit }).catch(() => null);
+  return typeof total === 'number' && total >= 0;
+}
+
 // ── Plan check: memos come with Starter, Team and active trials. ──
 // Only enforced once accounts are configured (SAAS_SERVER_SECRET set), so local
 // development and the test suite run without a database.
@@ -102,13 +131,13 @@ async function planCheck(req) {
 
 export default async function handler(req, res) {
   // Lets the app show the AI option only where it works.
-  if (req.method === 'GET') return res.status(200).json({ available: !!process.env.ANTHROPIC_API_KEY });
+  if (req.method === 'GET') return res.status(200).json({ available: await writerReady() });
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST');
     return res.status(405).json({ error: 'Use POST.' });
   }
-  if (!process.env.ANTHROPIC_API_KEY) {
-    return res.status(503).json({ error: 'The memo writer is not configured on this deployment.' });
+  if (!(await writerReady())) {
+    return res.status(503).json({ error: 'Writing with AI is not available right now. Your text has not changed.' });
   }
 
   const denied = await planCheck(req).catch(() => ({ status: 503, error: 'Could not check your plan. Try again in a minute.' }));
@@ -126,6 +155,8 @@ export default async function handler(req, res) {
   if (!inputs || !Array.isArray(inputs.figures) || inputs.figures.length === 0) {
     return res.status(400).json({ error: 'There is nothing to write from yet. Open a recommendation first.' });
   }
+  if (JSON.stringify(inputs).length > MAX_INPUT) return res.status(413).json({ error: 'This recommendation is too long to rewrite with AI. Edit the text by hand.' });
+  if (!(await withinBudget())) return res.status(429).json({ error: 'Writing with AI has reached its limit for this month. Edit the text by hand.' });
 
   try {
     const upstream = await fetch('https://api.anthropic.com/v1/messages', {

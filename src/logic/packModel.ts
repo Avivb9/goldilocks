@@ -112,7 +112,7 @@ export function featureShares(responses: VWResponse[], features: PackFeature[]):
   const out: Record<string, FeatureShares> = {};
   for (const f of features) {
     // A feature added after the survey went out was never asked about.
-    const known = asked.some((r) => r.must?.includes(f.id) || r.extra?.includes(f.id));
+    const known = (f.asked && asked.length > 0) || asked.some((r) => r.must?.includes(f.id) || r.extra?.includes(f.id));
     if (known) {
       const count = (k: 'must' | 'extra') => asked.filter((r) => r[k]?.includes(f.id)).length / asked.length;
       out[f.id] = { must: count('must'), extra: count('extra'), asked: asked.length, mustKind: 'measured', extraKind: 'measured' };
@@ -195,7 +195,7 @@ const buyersCache = new WeakMap<VWResponse[], Map<string, Buyers>>();
 function buyersOf(responses: VWResponse[], pack: Pick<Pack, 'features' | 'market'>): Buyers {
   let known = buyersCache.get(responses);
   if (!known) buyersCache.set(responses, (known = new Map()));
-  const key = JSON.stringify([pack.features.map((f) => [f.id, f.must, f.extra]), pack.market]);
+  const key = JSON.stringify([pack.features.map((f) => [f.id, f.must, f.extra, f.asked]), pack.market]);
   let b = known.get(key);
   if (!b) {
     if (known.size > 12) known.clear();

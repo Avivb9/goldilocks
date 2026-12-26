@@ -4,6 +4,13 @@ const ENTRIES: { date: string; items: string[] }[] = [
   {
     date: 'December 2026',
     items: [
+      'Packages now uses your own plans and your own survey answers. Until now it ran on an example market of simulated buyers.',
+      'Try one change to a price, a limit or a feature, and see the difference as a range. Save it as an option and compare up to three.',
+      'Every input in Packages says whether it was measured, estimated or assumed, and you can replace the assumed ones.',
+      'A CSV file can bring two more answers for each person: the features they must have and the ones they would pay extra for.',
+      'The recommendation can propose one of your options, and shows today and the new plans side by side.',
+      'Removed the lead count, trial rate and yearly discount from Packages. They described the example market, not yours.',
+      'Pages open faster, because each one loads only what it needs.',
       'Everything about one price now lives in one project with four stages: Ask, Range, Packages and Recommendation.',
       'A survey needs three things: the product, one line about it and the currency. Everything else has a default you can change.',
       'The recommendation is one page, and every number on it shows whether it was measured, estimated, typed in or assumed. It uses your survey answers only.',

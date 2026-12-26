@@ -93,13 +93,3 @@ export const FEATURES: FeatureDef[] = [
     niceValue: { smb: 3, mid: 12, ent: 40 },
   },
 ];
-
-export const FEATURE_INDEX: Record<FeatureId, number> = FEATURES.reduce(
-  (acc, f, i) => ({ ...acc, [f.id]: i }),
-  {} as Record<FeatureId, number>,
-);
-
-export const FEATURE_NAME: Record<FeatureId, string> = FEATURES.reduce(
-  (acc, f) => ({ ...acc, [f.id]: f.name }),
-  {} as Record<FeatureId, string>,
-);

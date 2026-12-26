@@ -2,7 +2,9 @@ import { motion } from 'framer-motion';
 import { CheckCircle2, Loader2, Lock } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { FeatureQuestions, NO_PICKS, type Picks } from '../components/FeatureQuestions';
 import { LogoMark } from '../components/Logo';
+import { surveyLength } from '../components/SurveyPreview';
 import { Button, FieldError, Input } from '../components/ui';
 import { SAMPLE_COMPANY } from '../data/seed';
 import { currencySymbol, uid } from '../logic/format';
@@ -38,6 +40,7 @@ export function SurveyPage() {
   const [remote, setRemote] = useState<PublicSurvey | null | undefined>(undefined);
   const [size, setSize] = useState<Segment | null>(null);
   const [vals, setVals] = useState<Record<string, string>>({});
+  const [picks, setPicks] = useState<Picks>(NO_PICKS);
   const [touched, setTouched] = useState(false);
   const [done, setDone] = useState(false);
   const [sending, setSending] = useState(false);
@@ -60,8 +63,8 @@ export function SurveyPage() {
 
   // Published surveys come from the cloud; the sample studies answer locally.
   const study = remote
-    ? { id: '', product: remote.product, currency: remote.currency, billing: remote.billing, questions: remote.questions, status: remote.status, about: remote.about }
-    : local;
+    ? { id: '', product: remote.product, currency: remote.currency, billing: remote.billing, questions: remote.questions, status: remote.status, about: remote.about, features: remote.features }
+    : local && { ...local, features: local.asks };
   const brand = remote ? remote.brand : local ? (local.sample ? SAMPLE_COMPANY : 'Pricing survey') : undefined;
 
   useEffect(() => {
@@ -136,7 +139,7 @@ export function SurveyPage() {
       if (first) document.getElementById(first)?.focus();
       return;
     }
-    const answer = { segment: size!, tooCheap: nums[0], cheap: nums[1], expensive: nums[2], tooExpensive: nums[3] };
+    const answer = { segment: size!, tooCheap: nums[0], cheap: nums[1], expensive: nums[2], tooExpensive: nums[3], ...(study.features?.length ? picks : {}) };
     if (remote && slug) {
       setSending(true);
       setSendErr(null);
@@ -183,7 +186,7 @@ export function SurveyPage() {
         <h1 className="font-display text-[30px] leading-[1.1] tracking-[-0.02em]">What would you pay for {product}?</h1>
         {study.about && <p className="mt-3 text-[16px] leading-relaxed text-ink">{study.about}</p>}
         <p className="mt-3 text-[15px] leading-relaxed text-ink-2">
-          Four quick questions, about a minute. There are no right answers. Prices are {study.billing === 'monthly' ? 'per month' : 'per year'} in {study.currency}.
+          {surveyLength(study.features)} There are no right answers. Prices are {study.billing === 'monthly' ? 'per month' : 'per year'} in {study.currency}.
         </p>
 
         <div className="mt-6">
@@ -225,6 +228,11 @@ export function SurveyPage() {
             </div>
           ))}
         </div>
+        {!!study.features?.length && (
+          <div className="mt-7">
+            <FeatureQuestions features={study.features} picks={picks} onChange={setPicks} idPrefix="features" />
+          </div>
+        )}
         {sendErr && (
           <p role="alert" className="mt-6 rounded-[10px] bg-dear-wash px-3 py-2.5 text-[13px] text-dear-deep">
             {sendErr}

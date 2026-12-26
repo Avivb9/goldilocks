@@ -3,7 +3,8 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Eye } from 'lucide-react';
 import { useState } from 'react';
 import { currencySymbol } from '../logic/format';
-import { SEGMENT_SIZE, SEGMENTS, type BillingPeriod, type Currency, type Segment, type SurveyQuestions } from '../logic/types';
+import { SEGMENT_SIZE, SEGMENTS, type AskedFeature, type BillingPeriod, type Currency, type Segment, type SurveyQuestions } from '../logic/types';
+import { FeatureQuestions, NO_PICKS, type Picks } from './FeatureQuestions';
 import { Input } from './ui';
 
 export const QKEYS: (keyof SurveyQuestions)[] = ['tooCheap', 'cheap', 'expensive', 'tooExpensive'];
@@ -20,7 +21,11 @@ export interface PreviewSurvey {
   currency: Currency;
   billing: BillingPeriod;
   questions: SurveyQuestions;
+  features?: AskedFeature[];
 }
+
+/** How long the survey is, in the words buyers see. */
+export const surveyLength = (features: AskedFeature[] | undefined) => (features?.length ? 'Six quick questions, about two minutes.' : 'Four quick questions, about a minute.');
 
 /** The survey exactly as buyers see it, answerable but never recorded. */
 export function SurveyPreview({ d }: { d: PreviewSurvey }) {
@@ -29,6 +34,7 @@ export function SurveyPreview({ d }: { d: PreviewSurvey }) {
   const [vals, setVals] = useState<Record<keyof SurveyQuestions, string>>(empty);
   const [submitted, setSubmitted] = useState(false);
   const [size, setSize] = useState<Segment | null>(null);
+  const [picks, setPicks] = useState<Picks>(NO_PICKS);
   const nums = QKEYS.map((k) => Number(vals[k]));
   const filled = QKEYS.filter((k) => vals[k] !== '').length;
   let orderError: string | null = null;
@@ -52,7 +58,7 @@ export function SurveyPreview({ d }: { d: PreviewSurvey }) {
         </div>
         <div className="p-5">
           <div className="text-[18px] leading-snug font-semibold">What would you pay for {d.product.trim() || 'your product'}?</div>
-          <p className="mt-1 mb-4 text-[13.5px] leading-relaxed text-muted">{d.about.trim() ? `${d.about.trim().replace(/([^.!?…])$/, '$1.')} ` : ''}Four quick questions, about a minute.</p>
+          <p className="mt-1 mb-4 text-[13.5px] leading-relaxed text-muted">{d.about.trim() ? `${d.about.trim().replace(/([^.!?…])$/, '$1.')} ` : ''}{surveyLength(d.features)}</p>
           <div className="mb-4 h-1 overflow-hidden rounded-full bg-sunken">
             <div className="h-full bg-brand-500 transition-all" style={{ width: `${(filled / 4) * 100}%` }} />
           </div>
@@ -91,6 +97,11 @@ export function SurveyPreview({ d }: { d: PreviewSurvey }) {
               </div>
             ))}
           </div>
+          {!!d.features?.length && (
+            <div className="mt-4">
+              <FeatureQuestions features={d.features} picks={picks} onChange={setPicks} idPrefix="preview" size="sm" />
+            </div>
+          )}
           <AnimatePresence>
             {orderError && (
               <motion.p initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="mt-3 text-[12px] text-dear-deep">
@@ -102,7 +113,7 @@ export function SurveyPreview({ d }: { d: PreviewSurvey }) {
             <div className="mt-5 rounded-[10px] bg-brand-50 p-3 text-center text-[12.5px] text-brand-900 ring-1 ring-brand-100">
               <div className="font-semibold">Thanks, that's everything.</div>
               <div className="mt-0.5 text-brand-800/80">People see this when they finish.</div>
-              <button className="mt-2 text-[12px] font-semibold text-brand-700 underline-offset-2 hover:underline" onClick={() => { setVals(empty); setSize(null); setSubmitted(false); }}>
+              <button className="mt-2 text-[12px] font-semibold text-brand-700 underline-offset-2 hover:underline" onClick={() => { setVals(empty); setSize(null); setPicks(NO_PICKS); setSubmitted(false); }}>
                 Reset preview
               </button>
             </div>

@@ -10,9 +10,11 @@ import { useAuthor } from '../lib/author';
 import { refreshAccount, useCloud } from '../lib/cloud';
 import { rememberReturn } from '../lib/returnTo';
 import { ANSWER_LIMIT, liveLimit, publishStudy, surveyBrand } from '../lib/surveys';
+import { useAbility, NEEDS } from '../lib/abilities';
 import { num, slugify, uid } from '../logic/format';
+import { askedFrom, featureNames, MAX_ASKED, withAsked } from '../logic/pack';
 import { projectHref } from '../logic/project';
-import { SEGMENT_LABEL, SEGMENT_SIZE, SEGMENTS, type BillingPeriod, type Currency, type Segment, type SegmentMix, type Study, type SurveyQuestions } from '../logic/types';
+import { SEGMENT_LABEL, SEGMENT_SIZE, SEGMENTS, type AskedFeature, type BillingPeriod, type Currency, type Segment, type SegmentMix, type Study, type SurveyQuestions } from '../logic/types';
 import { MIN_ANSWERS } from '../logic/vanWestendorp';
 import { useStore } from '../store/useStore';
 import { AnswersView } from './AnswersView';
@@ -33,6 +35,8 @@ interface Draft {
   mix: SegmentMix; // percentages 0-100
   target: number;
   questions: SurveyQuestions;
+  /** Features to ask about, one on each line. */
+  features: string;
 }
 
 /** Rewords a question for the other billing period, keeping any edits and fixing "a" and "an". */
@@ -53,6 +57,12 @@ function rebalance(mix: SegmentMix, seg: Segment, value: number): SegmentMix {
   return next;
 }
 
+/** The typed list as features. Names the project already knows keep their id, so answers and plans agree. */
+function asksOf(text: string, source: Pick<Study, 'pack' | 'asks'> | undefined): AskedFeature[] | undefined {
+  const asks = askedFrom(source ?? {}, featureNames(text), Math.max(MAX_ASKED, source?.asks?.length ?? 0));
+  return asks.length ? asks : undefined;
+}
+
 function fromStudy(s: Study): Draft {
   const smb = Math.round(s.segmentMix.smb * 100);
   const mid = Math.round(s.segmentMix.mid * 100);
@@ -67,6 +77,7 @@ function fromStudy(s: Study): Draft {
     mix: { smb, mid, ent: 100 - smb - mid },
     target: s.targetResponses,
     questions: { ...s.questions },
+    features: (s.asks ?? []).map((f) => f.name).join('\n'),
   };
 }
 
@@ -111,6 +122,7 @@ function AskForm({ existing, made }: { existing: Study | undefined; made: Mutabl
           mix: { smb: 45, mid: 35, ent: 20 },
           target: defaults.targetResponses,
           questions: defaultQuestions(defaults.billing),
+          features: '',
         },
   );
   const [touched, setTouched] = useState(false);
@@ -125,6 +137,11 @@ function AskForm({ existing, made }: { existing: Study | undefined; made: Mutabl
   /** Changing these after answers arrive would relabel prices people already gave. */
   const priceLocked = isLive && !imported && existing.responses.length > 0;
   const sample = !!existing?.sample;
+  const canAsk = useAbility(NEEDS.featureQuestions, !sample && !imported && (more || !!existing?.asks?.length));
+  /** Once someone has picked from the list, another list would mix two different questions. */
+  const featuresLocked = isLive && existing.responses.some((r) => r.must || r.extra);
+  const inPlans = existing?.pack?.features ?? [];
+  const asking = useMemo(() => asksOf(d.features, existing), [d.features, existing]);
 
   const errors = useMemo(() => {
     const e: Partial<Record<string, string>> = {};
@@ -169,6 +186,7 @@ function AskForm({ existing, made }: { existing: Study | undefined; made: Mutabl
         responses: source?.responses ?? [],
         rec: source?.rec,
         pack: source?.pack,
+        asks: asksOf(now.features, source),
         anchors: source?.anchors ?? { smb: Math.round(base * 0.75), mid: Math.round(base), ent: Math.round(base * 1.45) },
       };
     },
@@ -264,7 +282,7 @@ function AskForm({ existing, made }: { existing: Study | undefined; made: Mutabl
     setBusy(true);
     try {
       const max = await publishStudy(s, 'fielding');
-      updateStudy(s.id, { status: 'fielding', live: true, sample: false, launchedAt: new Date().toISOString(), targetResponses: Math.min(s.targetResponses, max), responses: [] });
+      updateStudy(s.id, { ...(s.pack ? { pack: withAsked(s.pack, s.asks) } : {}), status: 'fielding', live: true, sample: false, launchedAt: new Date().toISOString(), targetResponses: Math.min(s.targetResponses, max), responses: [] });
       navigate(projectHref(s.id, 'ask'), { replace: true });
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Could not publish the survey. Try again.', 'error');
@@ -301,7 +319,7 @@ function AskForm({ existing, made }: { existing: Study | undefined; made: Mutabl
       }
     }
     dirty.current = false;
-    updateStudy(existing.id, s);
+    updateStudy(existing.id, s.pack ? { ...s, pack: withAsked(s.pack, s.asks) } : s);
     toast('Changes saved');
     navigate(projectHref(existing.id, 'ask'));
   };
@@ -443,7 +461,7 @@ function AskForm({ existing, made }: { existing: Study | undefined; made: Mutabl
           <button type="button" aria-expanded={more} aria-controls="more-settings" onClick={() => setMore((v) => !v)} className="flex min-h-14 w-full items-center justify-between gap-4 text-left text-[16px] font-semibold">
             <span>
               More settings
-              <span className="mt-0.5 block text-[14px] font-normal text-muted">{imported ? 'Project name, private note' : 'Question wording, number of answers, company sizes, project name'}</span>
+              <span className="mt-0.5 block text-[14px] font-normal text-muted">{imported ? 'Project name, private note' : `Question wording, ${canAsk ? 'features, ' : ''}number of answers, company sizes, project name`}</span>
             </span>
             <ChevronDown size={18} aria-hidden className={`shrink-0 transition-transform duration-200 ${more ? 'rotate-180' : ''}`} />
           </button>
@@ -496,6 +514,25 @@ function AskForm({ existing, made }: { existing: Study | undefined; made: Mutabl
                       ))}
                     </div>
                   </fieldset>
+
+                  {canAsk && (
+                    <div>
+                      <Label htmlFor="features" hint={featuresLocked ? 'Locked, people have answered' : `Optional, up to ${MAX_ASKED}`}>
+                        Features to ask about, one on each line
+                      </Label>
+                      <Textarea id="features" rows={4} disabled={featuresLocked} placeholder={'Single sign-on\nAPI access\nAudit log'} value={d.features} onChange={(e) => set({ features: e.target.value })} />
+                      <p className="mt-2 text-[14px] leading-relaxed text-muted">
+                        {asking
+                          ? `Adds two questions: which of ${asking.length === 1 ? 'this' : `these ${asking.length}`} must be included, and which are worth paying extra for. You use the answers in Packages.`
+                          : 'Adds two questions: which features must be included, and which are worth paying extra for. Useful when you also want to change your plans.'}
+                      </p>
+                      {!featuresLocked && !d.features.trim() && inPlans.length > 0 && (
+                        <button type="button" className="mt-2 text-[14px] font-semibold text-pine underline underline-offset-4" onClick={() => set({ features: inPlans.slice(0, MAX_ASKED).map((f) => f.name).join('\n') })}>
+                          Use the features in my plans
+                        </button>
+                      )}
+                    </div>
+                  )}
 
                   <div>
                     <Label htmlFor="target" hint={`${MIN_ANSWERS} to ${num(MAX_TARGET)}`}>
@@ -550,7 +587,7 @@ function AskForm({ existing, made }: { existing: Study | undefined; made: Mutabl
 
       {!imported && (
         <div className="lg:sticky lg:top-6 lg:self-start">
-          <SurveyPreview d={{ ...d, brand: surveyBrand({ brand: d.brand, sample }) }} />
+          <SurveyPreview d={{ ...d, brand: surveyBrand({ brand: d.brand, sample }), features: canAsk ? asking : undefined }} />
         </div>
       )}
       {importing && existing && <ImportCsvModal study={existing} open onClose={() => setImporting(false)} />}

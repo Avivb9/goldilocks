@@ -36,10 +36,10 @@ job: a spirit level. The bubble sits inside the marks, or it does not.
 
 - `LogoMark`: the level, in pine. `inverse` is for dark backgrounds.
 - `LevelFigure`: the landing hero. One bar, the range marked, a price you can drag. Built from the sample study.
-- `MemoSheet` (landing page): the recommendation a study ends in, built from the sample study and sample scenario.
+- `MemoSheet` (landing page): the recommendation a study ends in, built from the sample project.
 - `AcceptanceChart`: how many people accept each price. The first thing on a result.
 - `VWChart`: the four survey curves, under "Show the method".
-- Packaging tiers use one green ramp, light to dark, from the smallest plan to the largest.
+- `SpanBar`: a result as a range around “no change”, in pine and ink. It always sits under a sentence that says the same thing.
 
 ## Copy voice
 

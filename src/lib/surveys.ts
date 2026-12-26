@@ -5,9 +5,10 @@
 import { useEffect } from 'react';
 import { SAMPLE_COMPANY } from '../data/seed';
 import { projectHref } from '../logic/project';
-import type { Segment, Study, SurveyQuestions, VWResponse } from '../logic/types';
+import type { AskedFeature, Study, SurveyQuestions, VWResponse } from '../logic/types';
 import { announceProgress } from '../store/progress';
 import { useStore } from '../store/useStore';
+import { databaseStep, NEEDS } from './abilities';
 import { supabase, useCloud } from './cloud';
 
 export interface PublicSurvey {
@@ -19,6 +20,8 @@ export interface PublicSurvey {
   about?: string;
   /** Shown at the top of the survey: who is asking. */
   brand: string;
+  /** Features to ask about after the prices. */
+  features?: AskedFeature[];
   status: 'draft' | 'fielding' | 'completed';
 }
 
@@ -47,6 +50,8 @@ async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
 
 /** Publishes (or re-publishes) a study's survey. Returns how many answers the plan allows. */
 export async function publishStudy(study: Study, status: 'fielding' | 'completed'): Promise<number> {
+  // Never ask people something whose answer would be thrown away.
+  const features = study.asks?.length && (await databaseStep()) >= NEEDS.featureQuestions ? study.asks : undefined;
   const survey: Omit<PublicSurvey, 'status'> = {
     product: study.product,
     currency: study.currency,
@@ -54,6 +59,7 @@ export async function publishStudy(study: Study, status: 'fielding' | 'completed
     questions: study.questions,
     about: study.about,
     brand: surveyBrand(study),
+    ...(features ? { features } : {}),
   };
   try {
     const r = await rpc<{ maxResponses: number }>('saas_gl_publish', { p_slug: study.slug, p_study_id: study.id, p_survey: survey, p_status: status });
@@ -69,11 +75,13 @@ export async function fetchSurvey(slug: string): Promise<PublicSurvey | null> {
   return rpc<PublicSurvey | null>('saas_gl_survey', { p_slug: slug });
 }
 
-export async function submitAnswer(slug: string, answer: { segment: Segment; tooCheap: number; cheap: number; expensive: number; tooExpensive: number }): Promise<boolean> {
+type Answer = Pick<VWResponse, 'segment' | 'tooCheap' | 'cheap' | 'expensive' | 'tooExpensive' | 'must' | 'extra'>;
+
+export async function submitAnswer(slug: string, answer: Answer): Promise<boolean> {
   return rpc<boolean>('saas_gl_respond', { p_slug: slug, p_answer: answer });
 }
 
-type Row = { rid: number; submittedAt: string; segment: Segment; tooCheap: number; cheap: number; expensive: number; tooExpensive: number };
+type Row = Answer & { rid: number; submittedAt: string };
 const ridOf = (r: VWResponse) => {
   const m = /-r(\d+)$/.exec(r.id);
   return m ? Number(m[1]) : 0;
@@ -93,6 +101,7 @@ async function pull(study: Study) {
     tooExpensive: Number(r.tooExpensive),
     submittedAt: r.submittedAt,
     source: 'link',
+    ...(Array.isArray(r.must) || Array.isArray(r.extra) ? { must: r.must ?? [], extra: r.extra ?? [] } : {}),
   }));
   if (fresh.length) st.addResponses(study.id, fresh);
   const total = study.responses.length + fresh.length;

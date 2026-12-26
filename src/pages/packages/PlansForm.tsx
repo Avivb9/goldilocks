@@ -4,8 +4,9 @@ import { Button, FieldError, Input, Label, Segmented, Switch } from '../../compo
 import { currencySymbol } from '../../logic/format';
 import { newPlan, planProblems, suggestedPlans } from '../../logic/pack';
 import { MAX_PLANS } from '../../logic/packModel';
-import type { Pack, Plan, Study } from '../../logic/types';
+import type { Pack, PackFeature, Plan, Study } from '../../logic/types';
 import type { VWResult } from '../../logic/vanWestendorp';
+import { PageReader } from './PageReader';
 import { per } from './parts';
 
 interface Row {
@@ -32,6 +33,9 @@ export interface PlansDraft {
   today: Plan[];
   surveyed: string;
   unsold: boolean;
+  /** Read from a pricing page. */
+  features?: PackFeature[];
+  perSeat?: boolean;
 }
 
 /**
@@ -46,6 +50,7 @@ export function PlansForm({ study, pack, range, start, submitLabel, onSubmit, on
   const [surveyed, setSurveyed] = useState(pack?.surveyed ?? rows[0].id);
   const [more, setMore] = useState(rows.some((r) => r.seats !== ''));
   const [tried, setTried] = useState(false);
+  const [read, setRead] = useState<{ features: PackFeature[]; perSeat: boolean } | null>(null);
   const errors = useRef<HTMLDivElement>(null);
   const main = rows.some((r) => r.id === surveyed) ? surveyed : (rows[0]?.id ?? '');
   const plans = rows.map(toPlan);
@@ -74,7 +79,7 @@ export function PlansForm({ study, pack, range, start, submitLabel, onSubmit, on
     }
     // A split only helps when every plan has one.
     const complete = !unsold && many && shares.every((v) => v !== undefined);
-    onSubmit({ today: plans.map(({ share, ...p }) => (complete ? { ...p, share: share! } : p)), surveyed: main, unsold });
+    onSubmit({ today: plans.map(({ share, ...p }) => (complete ? { ...p, share: share! } : p)), surveyed: main, unsold, ...(read ? { features: read.features.filter((f) => plans.some((p) => p.features.includes(f.id))), perSeat: read.perSeat } : {}) });
   };
 
   return (
@@ -86,6 +91,24 @@ export function PlansForm({ study, pack, range, start, submitLabel, onSubmit, on
       }}
       className="max-w-[760px]"
     >
+      {!pack && (
+        <PageReader
+          study={study}
+          onFound={({ plans: found, features, perSeat }) => {
+            const next = found.map(toRow);
+            const best = range.opp ?? study.rec?.currentPrice ?? 0;
+            const named = next.find((r) => study.product.toLowerCase().includes(r.name.toLowerCase()));
+            // The survey was most likely about the plan it names, or the one priced closest to the answers.
+            const nearest = found.reduce((a, b) => (Math.abs(b.price - best) < Math.abs(a.price - best) ? b : a));
+            setRows(next);
+            setSurveyed(named?.id ?? nearest.id);
+            setMore(next.some((r) => r.seats !== ''));
+            setUnsold(false);
+            setTried(false);
+            setRead({ features, perSeat });
+          }}
+        />
+      )}
       <Segmented
         value={unsold ? 'idea' : 'sold'}
         onChange={(v) => switchTo(v === 'idea')}
@@ -138,6 +161,12 @@ export function PlansForm({ study, pack, range, start, submitLabel, onSubmit, on
                   )}
                 </div>
               )}
+              {read && r.features.length > 0 && (
+                <p className="mt-3 text-[14px] leading-relaxed text-ink-2">
+                  <span className="font-semibold">Features: </span>
+                  {r.features.flatMap((id) => read.features.find((f) => f.id === id)?.name ?? []).join(', ')}
+                </p>
+              )}
               {many && (
                 <label className="mt-3 flex min-h-8 cursor-pointer items-center gap-2.5 text-[14px] text-ink-2">
                   <input type="radio" name={`${base}-surveyed`} checked={main === r.id} onChange={() => setSurveyed(r.id)} className="h-4 w-4 accent-pine" />
@@ -149,6 +178,7 @@ export function PlansForm({ study, pack, range, start, submitLabel, onSubmit, on
         })}
       </ul>
 
+      {read && read.features.length > 0 && <p className="mt-3 text-[14px] text-muted">You can correct the features on the next screen.</p>}
       <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-3">
         <Button type="button" variant="secondary" disabled={rows.length >= MAX_PLANS} icon={<Plus size={16} />} onClick={() => setRows((rs) => [...rs, toRow(newPlan())])}>
           Add a plan

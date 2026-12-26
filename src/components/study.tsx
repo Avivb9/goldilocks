@@ -8,6 +8,7 @@ import {
   CSV_TEMPLATE,
   downloadText,
   MAX_CSV_ROWS,
+  OPTIONAL_COLUMNS,
   parseResponsesCsv,
   PRICE_COLUMNS,
   type ColumnKey,
@@ -15,6 +16,7 @@ import {
   type CsvParseResult,
 } from '../logic/csv';
 import { money, num } from '../logic/format';
+import { learnFeatures } from '../logic/pack';
 import { NEW_PROJECT, projectHref } from '../logic/project';
 import { SAMPLE_IMPORT_BLOCKED } from '../logic/sample';
 import { SEGMENT_LABEL, type Segment, type Study } from '../logic/types';
@@ -86,10 +88,12 @@ export function ImportCsvModal({ study, open, onClose }: { study: Study; open: b
 
   const confirm = () => {
     if (!result || result.valid.length === 0) return;
-    if (!addResponses(study.id, result.valid)) {
+    const learned = learnFeatures(study, result.features, result.valid);
+    if (!addResponses(study.id, learned.answers)) {
       toast(SAMPLE_IMPORT_BLOCKED, 'error');
       return;
     }
+    if (result.features.length) updateStudy(study.id, { asks: learned.asks, ...(learned.pack ? { pack: learned.pack } : {}) });
     toast(`Imported ${num(result.valid.length)} ${result.valid.length === 1 ? 'answer' : 'answers'}`);
     close();
     // Imported answers need no survey link, so a draft goes straight to its result.
@@ -137,7 +141,7 @@ export function ImportCsvModal({ study, open, onClose }: { study: Study; open: b
       onClose={close}
       width="max-w-2xl"
       title="Import answers (CSV)"
-      description={`One row for each person, with four prices in ${study.currency} ${study.billing === 'annual' ? 'a year' : 'a month'}: too cheap, cheap, expensive and too expensive. Company size is optional.`}
+      description={`One row for each person, with four prices in ${study.currency} ${study.billing === 'annual' ? 'a year' : 'a month'}: too cheap, cheap, expensive and too expensive. Company size and features are optional, and the template shows how to write them.`}
       footer={
         <>
           <Button variant="ghost" icon={<Download size={14} />} onClick={() => downloadText('goldilocks-answers-template.csv', CSV_TEMPLATE)} className="mr-auto">
@@ -232,11 +236,11 @@ export function ImportCsvModal({ study, open, onClose }: { study: Study; open: b
                       : 'We matched these from the names in your file. Change any that are wrong.'}
                   </p>
                   <div className="mt-3 grid gap-x-4 gap-y-3 sm:grid-cols-2">
-                    {[...PRICE_COLUMNS, 'segment' as const].map((k) => (
+                    {[...PRICE_COLUMNS, ...OPTIONAL_COLUMNS].map((k) => (
                       <div key={k} className="min-w-0">
                         <Label htmlFor={`csv-col-${k}`}>{COLUMN_LABEL[k]}</Label>
                         <Select id={`csv-col-${k}`} className="h-9 w-full" value={result.mapping[k] ?? ''} onChange={(e) => pickColumn(k, e.target.value)}>
-                          <option value="">{k === 'segment' ? 'Not in this file' : 'Choose a column'}</option>
+                          <option value="">{OPTIONAL_COLUMNS.includes(k) ? 'Not in this file' : 'Choose a column'}</option>
                           {result.columns.map((c) => (
                             <option key={c} value={c}>
                               {c}
@@ -296,6 +300,12 @@ export function ImportCsvModal({ study, open, onClose }: { study: Study; open: b
                     ))}
                   </Select>
                 </div>
+              )}
+              {result.features.length > 0 && (
+                <p className="text-[13px] leading-relaxed text-ink-2">
+                  Features found: {result.features.slice(0, 8).join(', ')}
+                  {result.features.length > 8 ? ` and ${num(result.features.length - 8)} more` : ''}. They are used in Packages.
+                </p>
               )}
               {result.errors.length > 0 && (
                 <div className="max-h-32 overflow-y-auto rounded-[10px] border border-dear-line bg-surface scrollbar-thin">

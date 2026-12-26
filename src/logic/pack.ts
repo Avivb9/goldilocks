@@ -1,7 +1,7 @@
 import { money, nicePrice, num, slugify, startingPrices, uid } from './format';
-import { ASSUMED, buyerMix, comparePlans, featureShares, FEW_ANSWERS, MAX_FEATURES, MAX_PLANS, splitToday, type PackResult, type Span } from './packModel';
+import { ASSUMED, buyerMix, comparePlans, featureShares, MAX_FEATURES, MAX_PLANS, splitToday, type PackResult, type Span } from './packModel';
 import type { Fact, FactKind } from './recommendation';
-import { SEGMENT_LABEL, SEGMENT_SIZE, SEGMENTS, type Pack, type PackFeature, type PackOption, type Plan, type Scenario, type Study, type VWResponse } from './types';
+import { SEGMENT_LABEL, SEGMENT_SIZE, SEGMENTS, type AskedFeature, type Pack, type PackFeature, type PackOption, type Plan, type Scenario, type Study, type VWResponse } from './types';
 
 /** Everything done to a project's plans and options. Each function returns a new pack and changes nothing in place. */
 
@@ -141,8 +141,58 @@ export function addFeatures(pack: Pack, names: string[]): { pack: Pack; added: P
   return { pack: added.length ? { ...pack, features: [...pack.features, ...added] } : pack, added };
 }
 
+/** The most features one survey asks about. A longer list gets tired answers. */
+export const MAX_ASKED = 10;
+
+/** Every feature the project knows by name: in its plans, in its survey, or from an imported file. */
+export function knownFeatures(study: Pick<Study, 'pack' | 'asks'>): AskedFeature[] {
+  const inPlans = study.pack?.features ?? [];
+  return [...inPlans.map(({ id, name }) => ({ id, name })), ...(study.asks ?? []).filter((a) => !inPlans.some((f) => f.id === a.id))];
+}
+
+/** Turns names into features, keeping the id of any name the project already knows. */
+export function askedFrom(study: Pick<Study, 'pack' | 'asks'>, names: string[], max = MAX_FEATURES): AskedFeature[] {
+  const known = knownFeatures(study);
+  const out: AskedFeature[] = [];
+  for (const raw of names) {
+    const name = raw.trim().slice(0, 60);
+    if (!name || out.length >= max || out.some((f) => sameName(f.name, name))) continue;
+    const same = known.find((f) => sameName(f.name, name));
+    out.push(same && !out.some((f) => f.id === same.id) ? { id: same.id, name } : { id: featureId(name, [...known, ...out]), name });
+  }
+  return out;
+}
+
+/** Puts the features people were asked about on the plans' feature list, where their answers are used. */
+export function withAsked(pack: Pack, asks: AskedFeature[] | undefined): Pack {
+  if (!asks?.length) return pack;
+  const fresh = asks.filter((a) => !pack.features.some((f) => f.id === a.id));
+  const features = [...pack.features.map((f) => (asks.some((a) => a.id === f.id) ? { ...f, asked: true } : f)), ...fresh.map((a) => ({ ...a, asked: true }))].slice(0, MAX_FEATURES);
+  return { ...pack, features };
+}
+
+/**
+ * Answers read from a file name features in words. This matches the words to the project's features, adds
+ * the ones it has not seen, and returns what to change on the project.
+ */
+export function learnFeatures(study: Pick<Study, 'pack' | 'asks'>, names: string[], answers: VWResponse[]): { asks?: AskedFeature[]; pack?: Pack; answers: VWResponse[] } {
+  if (!names.length) return { asks: study.asks, pack: study.pack, answers };
+  const known = knownFeatures(study);
+  const room = Math.max(0, MAX_FEATURES - known.length);
+  const isNew = (n: string) => !known.some((f) => sameName(f.name, n));
+  const kept = [...names.filter((n) => !isNew(n)), ...names.filter(isNew).slice(0, room)];
+  const found = askedFrom(study, kept);
+  const ids = (picked: string[] | undefined) => picked && [...new Set(picked.flatMap((n) => found.find((f) => sameName(f.name, n))?.id ?? []))];
+  const asks = [...(study.asks ?? []), ...found.filter((f) => !study.asks?.some((a) => a.id === f.id))];
+  return {
+    asks,
+    pack: study.pack && withAsked(study.pack, found),
+    answers: answers.map((r) => (r.must || r.extra ? { ...r, must: ids(r.must), extra: ids(r.extra) } : r)),
+  };
+}
+
 /** Readable ids, because they also travel in answers and exports. */
-function featureId(name: string, taken: PackFeature[]): string {
+function featureId(name: string, taken: AskedFeature[]): string {
   const base = /[a-z0-9]/i.test(name) ? slugify(name) : uid('f');
   let id = base;
   for (let i = 2; taken.some((f) => f.id === id); i++) id = `${base}-${i}`;
@@ -376,9 +426,6 @@ export function packFacts(study: Pick<Study, 'currency' | 'billing' | 'sample'>,
   }
   return out;
 }
-
-/** Company sizes whose result rests on very few answers. */
-export const thinSizes = (result: PackResult) => SEGMENTS.filter((s) => result.bySize[s].answers > 0 && result.bySize[s].answers < FEW_ANSWERS);
 
 /** What stops a set of plans from being compared. Empty when it is fine. */
 export function planProblems(plans: Plan[]): string[] {

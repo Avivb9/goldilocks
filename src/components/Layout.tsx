@@ -1,9 +1,10 @@
 import clsx from 'clsx';
 import { Bell, BookOpen, Check, ChevronsUpDown, CircleHelp, FolderKanban, Keyboard, LogOut, Search, Settings, User, X } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { planById } from '../data/pricing';
 import { planSummary, signOut as cloudSignOut, useCloud } from '../lib/cloud';
+import { PageLoading } from '../lib/page';
 import { num, relativeTime } from '../logic/format';
 import { hasRange, NEW_PROJECT, projectHref, projectStatus, STAGES } from '../logic/project';
 import type { Study } from '../logic/types';
@@ -481,7 +482,9 @@ export function Layout() {
         <MobileNav />
         <main id="content" tabIndex={-1} className="flex-1 overflow-y-auto outline-none">
           <div className="mx-auto max-w-[1320px] px-4 py-8 md:px-10">
-            <Outlet />
+            <Suspense fallback={<PageLoading />}>
+              <Outlet />
+            </Suspense>
           </div>
         </main>
       </div>

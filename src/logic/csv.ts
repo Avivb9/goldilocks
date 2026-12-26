@@ -1,5 +1,5 @@
 import Papa from 'papaparse';
-import type { Currency, Segment, VWResponse } from './types';
+import type { AskedFeature, Currency, Segment, VWResponse } from './types';
 import { SEGMENT_LABEL } from './types';
 
 export interface CsvRowError {
@@ -10,17 +10,23 @@ export interface CsvRowError {
 
 const REQUIRED = ['tooCheap', 'cheap', 'expensive', 'tooExpensive'] as const;
 export type PriceColumn = (typeof REQUIRED)[number];
-export type ColumnKey = PriceColumn | 'segment';
+export type FeatureColumn = 'must' | 'extra';
+export type ColumnKey = PriceColumn | 'segment' | FeatureColumn;
 /** Which column of the file holds what. */
 export type ColumnMap = Partial<Record<ColumnKey, string>>;
 
 export const PRICE_COLUMNS: readonly PriceColumn[] = REQUIRED;
+const FEATURE_COLUMNS = ['must', 'extra'] as const;
+/** Columns a file may leave out. */
+export const OPTIONAL_COLUMNS: readonly ColumnKey[] = ['segment', ...FEATURE_COLUMNS];
 export const COLUMN_LABEL: Record<ColumnKey, string> = {
   tooCheap: 'Too cheap',
   cheap: 'Cheap',
   expensive: 'Expensive',
   tooExpensive: 'Too expensive',
   segment: 'Company size',
+  must: 'Must-have features',
+  extra: 'Features worth paying extra for',
 };
 
 export interface CsvParseResult {
@@ -38,6 +44,8 @@ export interface CsvParseResult {
   guessed: boolean;
   /** Currencies written next to the prices. */
   currencies: Currency[];
+  /** Every feature named in the answers, most picked first. Until they are imported, answers hold these names instead of ids. */
+  features: string[];
 }
 
 /** The largest file the import accepts. */
@@ -94,6 +102,8 @@ function usesDotGroups(cells: string[]): boolean {
 }
 
 const MEANING: [ColumnKey, RegExp][] = [
+  ['extra', /pay (more|extra)|worth (paying )?(more|extra)|extra for/],
+  ['must', /must (be|have|haves)\b|(can not|cannot|can't|couldn't|won't|would not|wouldn't) (do |buy |live )?without|deal ?breaker/],
   ['segment', /segment|company size|size of (your |the )?(company|business|team)|how (large|big) is|employees|headcount|head count/],
   ['tooCheap', /too (cheap|low|inexpensive)|so (cheap|low|inexpensive)|(question|doubt)\w* (its|the|about)( \w+)? quality/],
   ['tooExpensive', /too (expensive|high|much)|so (expensive|high)|(not|never|n't) (even )?consider/],
@@ -106,7 +116,7 @@ function matchColumns(columns: string[]): { mapping: ColumnMap; guessed: boolean
   const mapping: ColumnMap = {};
   const left = new Set(columns);
   for (const c of columns) {
-    const key = [...REQUIRED, 'segment' as const].find((k) => norm(k) === norm(c));
+    const key = [...REQUIRED, ...OPTIONAL_COLUMNS].find((k) => norm(k) === norm(c));
     if (key && !mapping[key]) {
       mapping[key] = c;
       left.delete(c);
@@ -125,6 +135,23 @@ function matchColumns(columns: string[]): { mapping: ColumnMap; guessed: boolean
     guessed = true;
   }
   return { mapping, guessed };
+}
+
+/** "SSO; Audit log": the features one person picked. Survey tools that export with commas are read too. */
+function pickedNames(cells: string[]): string[][] {
+  const mark = cells.some((c) => /[;|\n]/.test(c)) ? /[;|\n]+/ : /,+/;
+  return cells.map((c) => {
+    const seen = new Set<string>();
+    return c
+      .split(mark)
+      .map((x) => x.replace(/^[\s\-*•]+/, '').trim().slice(0, 60))
+      .filter((x) => {
+        const key = x.toLowerCase();
+        if (!x || /^(none|n\/a|none of (these|the above))$/i.test(x) || seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+  });
 }
 
 const CURRENCY_MARK: [Currency, RegExp][] = [
@@ -159,6 +186,7 @@ export function parseResponsesCsv(
     missing,
     guessed,
     currencies: [],
+    features: [],
   };
   if (columns.length === 0) return { ...empty, headerError: 'The file is empty or has no header row.' };
   if (missing.length && columns.filter((c) => parseMoney(c.replace(/_\d+$/, '')) !== null).length >= REQUIRED.length) {
@@ -180,10 +208,17 @@ export function parseResponsesCsv(
 
   const cells = rows.flatMap(({ raw }) => REQUIRED.map((k) => raw[mapping[k]!] ?? ''));
   const dotGroups = usesDotGroups(cells);
+  // A feature column nobody filled in was not asked about.
+  const picked = (key: FeatureColumn) => {
+    const own = rows.map(({ raw }) => (mapping[key] ? (raw[mapping[key]!] ?? '') : ''));
+    return own.some((c) => c.trim()) ? pickedNames(own) : null;
+  };
+  const must = picked('must');
+  const extra = picked('extra');
   const valid: VWResponse[] = [];
   const errors: CsvRowError[] = [];
   const now = new Date().toISOString();
-  for (const { raw, row } of rows) {
+  for (const [at, { raw, row }] of rows.entries()) {
     const vals = REQUIRED.map((k) => parseMoney(raw[mapping[k]!], dotGroups));
     const bad = vals.findIndex((v) => v === null);
     if (bad >= 0) {
@@ -225,10 +260,18 @@ export function parseResponsesCsv(
       tooExpensive: te,
       submittedAt: now,
       source: 'import',
+      ...(must ? { must: must[at] } : {}),
+      ...(extra ? { extra: extra[at] } : {}),
     });
   }
+  const names = new Map<string, { name: string; n: number }>();
+  for (const name of valid.flatMap((r) => [...(r.must ?? []), ...(r.extra ?? [])])) {
+    const key = name.toLowerCase();
+    names.set(key, { name: names.get(key)?.name ?? name, n: (names.get(key)?.n ?? 0) + 1 });
+  }
+  const features = [...names.values()].sort((a, b) => b.n - a.n).map((x) => x.name);
   const currencies = CURRENCY_MARK.filter(([, re]) => cells.some((c) => re.test(c))).map(([c]) => c);
-  return { ...empty, valid, errors, currencies };
+  return { ...empty, valid, errors, currencies, features };
 }
 
 const signature = (r: VWResponse) => [r.segment, r.tooCheap, r.cheap, r.expensive, r.tooExpensive].join('|');
@@ -251,7 +294,10 @@ export function countAlreadyImported(existing: VWResponse[], incoming: VWRespons
   return same;
 }
 
-export function responsesToCsv(responses: VWResponse[]): string {
+/** Answers as a file that can be imported again. Features are written by name. */
+export function responsesToCsv(responses: VWResponse[], features: AskedFeature[] = []): string {
+  const asked = responses.some((r) => r.must || r.extra);
+  const names = (ids: string[] | undefined) => (ids ?? []).flatMap((id) => features.find((f) => f.id === id)?.name.replace(/[;|]/g, ',') ?? []).join('; ');
   return Papa.unparse(
     responses.map((r) => ({
       id: r.id,
@@ -260,16 +306,17 @@ export function responsesToCsv(responses: VWResponse[]): string {
       cheap: r.cheap,
       expensive: r.expensive,
       tooExpensive: r.tooExpensive,
+      ...(asked ? { must: names(r.must), extra: names(r.extra) } : {}),
       submittedAt: r.submittedAt,
       source: r.source,
     })),
   );
 }
 
-export const CSV_TEMPLATE = `tooCheap,cheap,expensive,tooExpensive,segment
-35,55,90,120,SMB
-50,70,110,150,Mid-market
-80,110,160,220,Enterprise
+export const CSV_TEMPLATE = `tooCheap,cheap,expensive,tooExpensive,segment,must,extra
+35,55,90,120,SMB,,Integrations
+50,70,110,150,Mid-market,Single sign-on,Integrations; Priority support
+80,110,160,220,Enterprise,Single sign-on; Audit log,Priority support
 `;
 
 export function downloadText(filename: string, text: string, mime = 'text/csv') {

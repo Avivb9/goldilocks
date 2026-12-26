@@ -1,11 +1,13 @@
 import clsx from 'clsx';
 import { Check, Copy, Download, FileUp, MoreHorizontal, PenLine, Trash2 } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { Suspense, useState, type ReactNode } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate, useOutletContext, useParams } from 'react-router-dom';
+import { PageLoading } from '../lib/page';
 import { publishStudy } from '../lib/surveys';
 import { downloadText, responsesToCsv } from '../logic/csv';
 import { num, slugify } from '../logic/format';
-import { homeStage, projectHref, projectStages } from '../logic/project';
+import { knownFeatures } from '../logic/pack';
+import { projectHref, projectStages } from '../logic/project';
 import type { Study } from '../logic/types';
 import { NotFoundPage } from '../pages/NotFoundPage';
 import { useStore } from '../store/useStore';
@@ -88,7 +90,7 @@ export function ProjectMenu({ study, onDeleted }: { study: Study; onDeleted?: ()
                   label: 'Export answers (CSV)',
                   icon: <Download size={14} />,
                   onSelect: () => {
-                    downloadText(`${study.sample ? 'sample-' : ''}${slugify(study.name)}-answers.csv`, responsesToCsv(study.responses));
+                    downloadText(`${study.sample ? 'sample-' : ''}${slugify(study.name)}-answers.csv`, responsesToCsv(study.responses, knownFeatures(study)));
                     toast(`Exported ${num(n)} ${study.sample ? 'simulated ' : ''}${n === 1 ? 'answer' : 'answers'}`);
                   },
                 },
@@ -210,14 +212,11 @@ export function ProjectShell() {
         {study && <ProjectMenu study={study} onDeleted={() => navigate(home, { replace: true })} />}
       </div>
       <StageBar study={study} />
-      <Outlet context={{ study }} />
+      <Suspense fallback={<PageLoading />}>
+        <Outlet context={{ study }} />
+      </Suspense>
     </div>
   );
-}
-
-/** Opens a project at the stage that needs attention. */
-export function useHomeOf(study: Study | undefined) {
-  return study ? projectHref(study.id, homeStage(study)) : '/projects';
 }
 
 /**

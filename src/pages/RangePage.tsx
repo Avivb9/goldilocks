@@ -9,6 +9,7 @@ import { Button, IconButton, Switch } from '../components/ui';
 import { VWChart } from '../components/VWChart';
 import { downloadText, responsesToCsv } from '../logic/csv';
 import { money, num, relativeTime, slugify } from '../logic/format';
+import { knownFeatures } from '../logic/pack';
 import { NEW_PROJECT, projectHref, rangeOf } from '../logic/project';
 import { SEGMENT_LABEL, SEGMENTS, type Segment, type Study } from '../logic/types';
 import { computeTrimmed, computeVW, filterSegment, hasEnough, MIN_ANSWERS, trimOutliers, type VWResult } from '../logic/vanWestendorp';
@@ -130,7 +131,7 @@ function Range({ study }: { study: Study }) {
     setPage(0);
   };
   const exportCsv = () => {
-    downloadText(`${study.sample ? 'sample-' : ''}${slugify(study.name)}-${segment}-answers.csv`, responsesToCsv(cut));
+    downloadText(`${study.sample ? 'sample-' : ''}${slugify(study.name)}-${segment}-answers.csv`, responsesToCsv(cut, knownFeatures(study)));
     toast(`Exported ${num(cut.length)} ${study.sample ? 'simulated answers' : 'answers'}`);
   };
 

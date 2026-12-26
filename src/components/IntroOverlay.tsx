@@ -8,7 +8,7 @@ import { Button, Modal } from './ui';
 const STEPS = [
   { title: 'Ask', body: `Send a one-minute survey with four price questions, or upload answers you already have. Aim for ${MIN_ANSWERS} people who could really buy.` },
   { title: 'Range', body: 'See the prices buyers accept, and the one where the fewest object.' },
-  { title: 'Packages', body: 'Optional. Try your plans at different prices and save the ones worth comparing.' },
+  { title: 'Packages', body: 'Optional. Try your own plans at other prices, on the buyers who answered, and save the ones worth comparing.' },
   { title: 'Recommendation', body: 'One page to share: the price, the reason, the risk and how to test it.' },
 ];
 

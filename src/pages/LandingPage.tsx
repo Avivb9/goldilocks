@@ -36,7 +36,7 @@ const wrap = 'mx-auto max-w-[1280px] px-5 md:px-10';
 const STEPS: [string, string][] = [
   ['Ask your buyers', 'Send a survey link with four price questions, or import answers you already have as a CSV file.'],
   ['See the range', 'Read the lowest and highest price buyers accept, and the one the fewest people object to.'],
-  ['Try packages', 'Optional. Change prices, seat limits and features, and see how an example market of 2,000 simulated buyers reacts.'],
+  ['Try packages', 'Optional. Enter the plans you sell, change a price, a limit or a feature, and see how the buyers who answered would react.'],
   ['Share the recommendation', 'One page with the price, the reason, the risk and how to test it. Edit it, copy it or print it.'],
 ];
 
@@ -55,7 +55,7 @@ const CAN = [
 const CANNOT = [
   'What people will really pay. Answers are opinions, so every recommendation includes a price test.',
   'A price from a handful of answers. Goldilocks waits for 50 before it recommends one.',
-  'How your own market reacts to a new package. That part uses simulated buyers, and says so.',
+  'Exact revenue. Comparing packages shows which option brings in more, and by how much, as a range. It is never one number.',
 ];
 
 const FAQ: [string, string][] = [

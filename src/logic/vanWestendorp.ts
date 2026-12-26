@@ -212,7 +212,3 @@ export function hasEnough(r: Pick<VWResult, 'received'>): boolean {
 export function filterSegment(responses: VWResponse[], seg: Segment | 'all'): VWResponse[] {
   return seg === 'all' ? responses : responses.filter((r) => r.segment === seg);
 }
-
-export function isOrdered(r: Pick<VWResponse, 'tooCheap' | 'cheap' | 'expensive' | 'tooExpensive'>): boolean {
-  return r.tooCheap < r.cheap && r.cheap < r.expensive && r.expensive < r.tooExpensive;
-}

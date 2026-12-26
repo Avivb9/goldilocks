@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { StageTeaser, useProject } from '../components/project';
 import { Segmented } from '../components/ui';
 import { num } from '../logic/format';
-import { changeText, hasUnsaved, openOption, setToday, startPack, surveyedPlan, triedPlans } from '../logic/pack';
+import { changeText, hasUnsaved, openOption, setToday, startPack, surveyedPlan, triedPlans, withAsked } from '../logic/pack';
 import { buyersFrom, comparePlans } from '../logic/packModel';
 import { projectHref } from '../logic/project';
 import type { Pack, Study } from '../logic/types';
@@ -69,7 +69,7 @@ function Packages({ study }: { study: Study }) {
               const extra = { surveyed: d.surveyed, unsold: d.unsold || undefined };
               if (p) return setToday(p, d.today, extra);
               const main = d.today.find((x) => x.id === d.surveyed) ?? d.today[0];
-              return startPack(d.today, d.surveyed, range.opp ?? main.price * 1.1, d.unsold ? { unsold: true } : {});
+              return withAsked(startPack(d.today, d.surveyed, range.opp ?? main.price * 1.1, { ...(d.unsold ? { unsold: true } : {}), ...(d.features ? { features: d.features } : {}), ...(d.perSeat ? { market: { perSeat: true } } : {}) }), study.asks);
             });
             setEditing(false);
             top();

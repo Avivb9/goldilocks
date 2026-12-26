@@ -62,6 +62,14 @@ export interface PackFeature {
   must?: number;
   /** Share of buyers who would pay more for it, 0 to 1, typed in by hand. */
   extra?: number;
+  /** Buyers were asked about it, so nobody picking it is an answer too. */
+  asked?: boolean;
+}
+
+/** A feature the survey, or an imported file, asked about. Shares its id with the feature in the plans. */
+export interface AskedFeature {
+  id: string;
+  name: string;
 }
 
 /** A plan at a price, in the project's currency and period. */
@@ -152,6 +160,8 @@ export interface Study {
   brand?: string;
   /** Plans and options. Missing until someone opens Packages and fills in what they sell. */
   pack?: Pack;
+  /** Features the survey asks about, or that came with imported answers. */
+  asks?: AskedFeature[];
 }
 
 export type FeatureId =

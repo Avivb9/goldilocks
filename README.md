@@ -4,15 +4,15 @@
 
 **Live:** https://goldilocks-pricing.vercel.app
 
-Goldilocks asks your buyers four price questions (the Van Westendorp method) and shows the range they accept. You can then try prices and features on a simulated market, and turn the result into a written recommendation with an A/B test plan.
+Goldilocks asks your buyers four price questions (the Van Westendorp method) and shows the range they accept. You can then try other prices and plans on the buyers who answered, and share a one-page recommendation with the price, the reason, the risk and how to test it.
 
-The sample workspace shows an invented company, Tidepool, with simulated answers. Real studies need an account and are stored separately from the sample.
+The example shows an invented company, Tidepool, with simulated answers. Your own projects are stored apart from it and never mix with it.
 
 ---
 
 ## Run it locally
 
-Requires Node 18+.
+Requires Node 20+.
 
 ```bash
 npm install
@@ -24,71 +24,56 @@ Other scripts:
 ```bash
 npm run build      # tsc --noEmit + vite build -> dist/
 npm run preview    # serve the production build
-npm test           # vitest: Van Westendorp math, CSV import, choice model, markdown
-npx tsc --noEmit   # typecheck only
+npm test           # vitest: the maths, CSV import, the server functions and the database files
+npx tsc --noEmit                 # types, app
+npx tsc --noEmit -p tsconfig.api.json   # types, server functions
 ```
 
-## Deploy to Vercel
+`npm run dev` serves the pages only. The server functions in `api/` run on Vercel, or locally with `vercel dev`. Without them the app works, and the features that need them stay hidden.
 
-`vercel.json` already has the SPA rewrite, so client-side routes like `/studies/pro-q3/analysis` and the public survey links `/s/:slug` work on refresh.
-
-```bash
-npm i -g vercel
-vercel login
-vercel --prod
-```
-
-Accept the detected settings (framework: Vite, build: `npm run build`, output: `dist`).
+What needs a key, a database step or an account is listed in [`LAUNCH.md`](LAUNCH.md).
 
 ---
 
-## Routes
+## One project, four stages
 
-| Route | What it is |
-|---|---|
-| `/` | Landing page. The hero has a draggable price line on the sample study |
-| `/about`, `/changelog` | Who makes it, and what changed |
-| `/pricing` | Plans with a monthly/yearly toggle. Proposed launch prices and the 14-day trial live in `src/data/pricing.ts` (`TRIAL_DAYS`; set `SHOW_PLACEHOLDER_NOTICE` to label prices as provisional). Paid-plan buttons link to `/start?plan=<id>` |
-| `/tour` | Public product tour. Copy lives in `src/data/intro.ts` |
-| `/start` | Sign-up; reads `?plan=` and shows the chosen trial, then a first-run welcome sheet and a four-step guide in the sidebar |
-| `/studies` | The app (studies list); everything else in the app hangs off the sidebar |
-
-Design system: see [`DESIGN.md`](DESIGN.md). Product context: [`PRODUCT.md`](PRODUCT.md).
-
-## What's inside
-
-| Area | What it does |
+| Stage | What it does |
 | --- | --- |
-| **Welcome** | Shows once inside the app and names the four steps. Reopen from *Show the welcome* in the user menu. |
-| **Studies** | Your studies, plus three labeled sample studies with simulated answers. A sample study can never hold real answers, and a real one can never hold simulated answers (`src/logic/sample.ts`). |
-| **New study wizard** | Product → Audience (segment mix, 50 to 5,000 answers) → Survey (editable wording, live respondent preview) → Launch. |
-| **Collecting answers** | Survey link (`/s/:slug`), live counter, answers by segment, latest answers, close early. Real links need an account. |
-| **CSV import** | Papa Parse, required `tooCheap,cheap,expensive,tooExpensive` plus optional `segment`. Row-level errors (non-numeric, out of order, unknown segment), preview, then import only valid rows. |
-| **Result** | The answer in one sentence, one chart with the accepted range shaded, segment filter, and everything behind it under *Show the method*: four curves, four price points, per-segment table, every answer, CSV export. No price is recommended below 50 answers. |
-| **Packaging lab** | Three editable tiers (price, seat limit, 10 features), feature matrix, market sliders, KPIs vs baseline, tier-mix stacked bar, price sweep with the optimum, generated insights, prefill from a study. |
-| **Scenarios** | Save any number of scenarios, compare up to 3 against the baseline with green/red deltas. Rename, duplicate, delete, set baseline. |
-| **Memos** | Generated from a scenario plus a study: recommendation, rationale, risks, A/B test with sample size, grandfathering and rollout, comms checklist. Editable, copy as markdown, print to PDF. |
-| **Settings** | Profile, Workspace (restore sample data), Defaults, Notifications, Billing. |
-| **Shell** | Sidebar, Ctrl/Cmd+K command palette, notifications, user menu, keyboard shortcuts (`?`, `G then S/L/C/M`, `N`). |
+| **Ask** | A survey link (`/s/:slug`) with four price questions, or a CSV file. Rows that can't be used are listed with the reason. Real links need an account. |
+| **Range** | The answer in one sentence, a chart with the accepted range, company sizes once there are enough answers, and the method on request: four curves, four price points, every answer. No price is recommended below 50 answers. |
+| **Packages** | The plans you sell today, next to a change you try. One result, as a range. Details on request: who stops buying, company sizes, a price sweep, what each input rests on. Save options and compare up to three. |
+| **Recommendation** | One page with the price or the plans, the reason, the risk and a price test with a sample size. Select a number to see where it came from. Print it, copy it, or take it over as your own text. |
+
+Also: search across projects and saved options (Ctrl/Cmd+K), keyboard shortcuts (`?`), a finished example, and settings.
+
+Old addresses (`/studies/...`, `/lab`, `/scenarios`, `/memos/...`) still lead to the right place.
+
+Design system: [`DESIGN.md`](DESIGN.md). Product context: [`PRODUCT.md`](PRODUCT.md).
 
 ## Architecture
 
 ```
+api/         Server functions on Vercel
+  plans.ts        reads a public pricing page into plans
+  memo.js         rewrites a recommendation
+  billing/        Stripe checkout, portal and webhook
+  _budget.ts      one hard monthly limit for all model calls
+  _page.ts        opens a web page safely: public addresses only, with limits
+  _saas.ts        accounts, usage and billing in Supabase
+database/    Numbered SQL steps for the shared Supabase project, with tests
 src/
-  logic/     Pure, deterministic, unit-tested. No React.
-    vanWestendorp.ts   cumulative curves, intersections, Tukey outlier trim
-    choiceModel.ts     2,000 seeded prospects, tier choice, price sweep
-    insights.ts        sentences derived from isolated what-if runs
-    memo.ts            memo generator + two-proportion sample size
-    vwSummary.ts       plain-language read of a VW result
-    panel.ts           seeded lognormal survey respondents
-    csv.ts             Papa Parse import with row validation, CSV export
-    rng.ts, format.ts, types.ts
-  data/      seed data and all copy (intro, features, studies, scenarios)
-  store/     Zustand store, persisted to localStorage (wrapped in try/catch)
-  components/ UI kit, shell, charts, markdown renderer, streaming text hook
-  pages/     one file per route
+  logic/     Deterministic and unit-tested. No React.
+    vanWestendorp.ts    curves, intersections, extreme answers
+    packModel.ts        buyers made from answers, plan choice, ranges
+    pack.ts             plans, options and features: every change to them
+    recommendation.ts   the recommendation and where each number came from
+    csv.ts              import with row checks, export
+  data/      The example and all shared copy
+  store/     Zustand, saved in the browser and synced to an account
+  components/, pages/
 ```
+
+Each page loads its own code when it is opened (`src/lib/page.tsx`).
 
 ### Van Westendorp
 
@@ -111,32 +96,30 @@ In the product these four are called the accepted range (PMC to PME), fewest obj
 
 Seed respondents: a lognormal reference price per segment, then four answers as noisy multiples of it, rounded the way people round and sorted so too cheap < cheap < expensive < too expensive.
 
-### Choice model
+### Packages
 
-2,000 prospects (SMB, Mid-market, Enterprise), each with seats needed, must-have features, a value per nice-to-have feature, a core value, a budget ceiling and a small per-tier taste term. A prospect is eligible for a tier when their seats fit, every must-have is included and the effective price is within budget. They buy the eligible tier with the highest positive utility (value − effective price) or nothing.
+Every person who answered becomes one buyer. Their four prices say what the surveyed plan is worth to them, their company size sets how many users they need, and their picks say which features they must have or would pay extra for. A buyer can take a plan when it has their must-haves and enough users, and takes the one that is worth the most to them after the price, or buys nothing.
 
-Results are reweighted by the segment-mix sliders and scaled to monthly trials (leads × trial rate). The annual discount lowers the effective price for the share of accounts that pick annual. A full run takes a few milliseconds; the price sweep reruns it ~45 times off the main render path via `useDeferredValue`.
+- **Today is the anchor.** With a real split between the plans on sale, the model is fitted until it reproduces that split. Without one it assumes the plans sell equally, and says so.
+- **Always a range.** The comparison is rerun on resampled answers, and with buyers giving up at different points between the price they called expensive and the one they called too expensive. The result is the span of those runs, as a difference from today.
+- **Always labelled.** Every input is measured, estimated, typed in or assumed. Anything assumed can be replaced.
 
-- **Money left on the table:** customers who would still buy the same tier at a 20% higher price.
-- **Cannibalization:** customers choosing a cheaper tier than they did in the baseline.
-- **Insights:** each change vs baseline is rerun on its own, so every effect can be attributed ("Moving Pro from $79 to $99 lowers conversion 4% but lifts MRR 2%").
+`src/logic/packModel.test.ts` checks that two companies with different plans and answers get different results for a reason that can be explained.
 
-### Memo test plan
+### Price test
 
-Sample size per arm uses the two-proportion z-test at alpha 0.05 (two-sided) and 80% power. The minimum detectable effect is the modeled conversion change or 20% relative, whichever is larger. Duration is 2n divided by weekly trials.
+The sample size for each group uses the two-proportion z-test at 95% confidence (two-sided) and 80% power. If a side by side test would take too long, the plan suggests one price at a time.
 
-### AI memo
+### Where AI is used
 
-`api/memo.js` sends the already-computed figures (Van Westendorp price points, tier and segment revenue, test sizing) to Claude Haiku and forces a tool call, so the memo comes back as structured fields rather than prose: recommendation, rationale, risks and price-test plan. The model is told to cite only the figures it was given and never to do arithmetic of its own, and raw survey responses never leave the browser.
+Two optional features, both off until a key and a monthly spending limit are in place (see `LAUNCH.md`):
 
-Every number in the reply is then extracted and matched back against those figures, with a deliberately tight rounding tolerance (0.05 absolute below 100, 0.5% above). The memo screen shows the result as "✓ 17/17 numbers traced to your data" and highlights anything that is not. The check proves a number exists in the inputs, not that the sentence around it uses it correctly.
-
-The endpoint needs `ANTHROPIC_API_KEY` (locally in `.env.local`, on Vercel as a project environment variable), caps output at 1,500 tokens and rate-limits each IP to 10 memos an hour. Without a key it returns 503 and the button says the writer is not configured. `npm run dev` serves the frontend only; run `vercel dev` to exercise the function locally.
+- **Reading a pricing page.** The server opens the page, removes the code, and asks a model to copy the plans. It never calculates. A price that does not appear in the page's text is dropped, and the person checks the plans before they are used.
+- **Rewriting a recommendation.** The model gets the figures that were already calculated, never single answers. Every number in the reply is matched against those figures, and any that can't be traced is marked.
 
 ---
 
 ## Notes
 
-- Workspace state persists in `localStorage` under `goldilocks-workspace-v2`. *Settings → Workspace → Restore sample workspace* resets it.
-- *Download PDF* uses the browser's print dialog with a print stylesheet that shows only the memo.
-
+- Work is saved in `localStorage` under `goldilocks-workspace-v2`, and synced once someone has an account.
+- Printing uses the browser's print window with a print stylesheet that shows only the recommendation.

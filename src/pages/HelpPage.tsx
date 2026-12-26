@@ -33,7 +33,7 @@ const GUIDES: Entry[] = [
     id: 'recommendation',
     title: 'How the recommendation is written',
     body: [
-      'It uses this project’s survey answers and the few numbers you add yourself. It never uses the example market in Packages.',
+      'It uses this project’s survey answers and the few numbers you add yourself. If you recommend an option from Packages, it also shows how that option compares with what you sell today.',
       'Every number is one of four kinds. Select a number on the page to see its kind and its source.',
       <dl key="kinds" className="border-t border-line">
         {KINDS.map((k) => (
@@ -51,6 +51,7 @@ const GUIDES: Entry[] = [
     title: 'Bring answers you already have',
     body: [
       'Upload a CSV with one row for each person and four price columns: too cheap, cheap, expensive and too expensive. Any column names work, because you can match them by hand. Company size is optional.',
+      'Two more columns are optional: the features a person must have, and the ones they would pay extra for. Separate features with a comma or a semicolon. Packages uses them.',
       'The four prices in a row have to go up from left to right. Rows that don’t are listed with the reason, and left out.',
       'Prices are read as they are, in the project’s currency and billing period. Nothing is converted.',
     ],
@@ -59,9 +60,10 @@ const GUIDES: Entry[] = [
     id: 'packages',
     title: 'What Packages can and can’t tell you',
     body: [
-      'Packages runs on an example market of 2,000 simulated buyers, not on your customers. Your survey answers do not change it yet. Use it to compare ideas, not to forecast revenue.',
-      'Each simulated buyer needs a number of seats, has features they must have, and has a budget. They pick the plan that is worth the most to them after paying for it, or they buy nothing.',
-      'You can set how many buyers you get, how many start a trial and which company sizes they come from. Save a version as an option and compare up to three.',
+      'Packages runs on your own answers. Each person who answered becomes one buyer, with the prices they named and the company size they gave. They take the plan that is worth the most to them after paying for it, or they buy nothing.',
+      'It compares two sets of plans. The result is a difference and always a range, like “4 to 11% more than today”. Survey answers can’t predict exact revenue, so it never shows one number.',
+      'Where you have no data, it uses an assumption and says “Assumed” beside it. You can replace each one: how many users a typical company has, which company sizes buy from you, and what a feature is worth.',
+      'Two things make the result much better: the real split between the plans you sell today, and answers about which features people must have and which they would pay extra for.',
     ],
   },
 ];

@@ -15,13 +15,6 @@ export function money(v: number | null | undefined, c: Currency = 'USD', digits 
   })}`;
 }
 
-export function moneyCompact(v: number, c: Currency = 'USD'): string {
-  const abs = Math.abs(v);
-  if (abs >= 1_000_000) return `${v < 0 ? '-' : ''}${SYMBOL[c]}${(abs / 1_000_000).toFixed(2)}M`;
-  if (abs >= 10_000) return `${v < 0 ? '-' : ''}${SYMBOL[c]}${(abs / 1000).toFixed(1)}k`;
-  return money(v, c);
-}
-
 export function num(v: number, digits = 0): string {
   if (!isFinite(v)) return '—';
   return v.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });

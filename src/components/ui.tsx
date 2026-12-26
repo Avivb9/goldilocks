@@ -610,10 +610,6 @@ export function Menu({
 }
 
 /* ---------------- Misc ---------------- */
-export function Skeleton({ className }: { className?: string }) {
-  return <div className={clsx('skeleton', className)} />;
-}
-
 export function EmptyState({
   icon,
   title,

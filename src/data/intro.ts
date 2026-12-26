@@ -21,14 +21,14 @@ export const intro = {
     items: [
       'Ask. Name the product, send the survey link, or upload answers you already have.',
       'Range. Read the lowest and highest price buyers accept, and the one the fewest object to.',
-      'Packages. Optional. Try plans at different prices on an example market of simulated buyers.',
+      'Packages. Optional. Try other prices and plans on the buyers who answered, and keep the options worth comparing.',
       'Recommendation. Share one page with the price, the reason, the risk and a price test.',
     ],
   },
 
   demo: {
     heading: 'What is in the example',
-    body: "The example shows an invented company called Tidepool. Its survey answers and its market are simulated, so the numbers show how the method works and prove nothing about a real market. Your own projects never mix with them. Without an account, your work stays in this browser.",
+    body: "The example shows an invented company called Tidepool. Its survey answers are simulated, so the numbers show how the method works and prove nothing about a real market. Your own projects never mix with them. Without an account, your work stays in this browser.",
   },
 
   cta: 'See the example',
@@ -41,7 +41,7 @@ export const tourDetail = {
     heading: 'Compared with a spreadsheet',
     rows: [
       ['Where the price comes from', 'Competitor pages and a guess.', 'What your buyers say is too cheap and too expensive.'],
-      ['Seeing the trade-off', 'A tab of guesses nobody updates.', 'Try a price and see simulated revenue and customers.'],
+      ['Seeing the trade-off', 'A tab of guesses nobody updates.', 'Try a price and see whether revenue goes up or down, and who stops buying.'],
       ['Getting agreement', 'A slide with a number and no source.', 'One page where every number shows where it came from.'],
       ['Before you roll it out', 'Hope.', 'A price test plan with a sample size.'],
     ] as [string, string, string][],
