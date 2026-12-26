@@ -1,5 +1,6 @@
 import clsx from 'clsx';
 import { PLANS, TRIAL_DAYS, planById, seatPrice, type Billing } from '../data/pricing';
+import { NEEDS, useAbility } from '../lib/abilities';
 import { openPortal, planSummary, startCheckout, useCloud } from '../lib/cloud';
 import { problemText } from '../lib/problem';
 import { Bell, CreditCard, SlidersHorizontal, User, Users } from 'lucide-react';
@@ -189,12 +190,14 @@ function DefaultsTab() {
 }
 
 function NotificationsTab() {
+  const canShare = useAbility(NEEDS.sharing);
   const n = useStore((s) => s.settings.notifications);
   const update = useStore((s) => s.updateSettings);
   const toast = useStore((s) => s.toast);
   const rows: [keyof Settings['notifications'], string, string][] = [
     ['milestones', 'Survey progress', 'When a survey reaches half of its target'],
     ['completed', 'Survey finished', 'When a survey reaches its target'],
+    ...(canShare ? ([['comments', 'Comments', 'When someone comments on a recommendation you shared']] as [keyof Settings['notifications'], string, string][]) : []),
   ];
   const set = (k: keyof Settings['notifications'], v: boolean) => {
     update('notifications', { [k]: v });
@@ -211,7 +214,7 @@ function NotificationsTab() {
                 <div className="text-[13.5px] font-medium">{title}</div>
                 <div className="text-[12.5px] text-muted">{desc}</div>
               </div>
-              <Switch checked={n[k]} onChange={(v) => set(k, v)} label={title} />
+              <Switch checked={n[k] ?? true} onChange={(v) => set(k, v)} label={title} />
             </div>
           ))}
         </div>

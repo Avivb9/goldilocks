@@ -3,6 +3,7 @@ import { Check, Copy, Download, FileUp, MoreHorizontal, PenLine, Trash2 } from '
 import { Suspense, useState, type ReactNode } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate, useOutletContext, useParams } from 'react-router-dom';
 import { PageLoading } from '../lib/page';
+import { unsharePage } from '../lib/shares';
 import { publishStudy } from '../lib/surveys';
 import { downloadText, responsesToCsv } from '../logic/csv';
 import { num, slugify } from '../logic/format';
@@ -40,6 +41,12 @@ export function ProjectMenu({ study, onDeleted }: { study: Study; onDeleted?: ()
         toast('The project is still here, because its survey link could not be closed. Check your connection and try again.', 'error');
         return;
       }
+    }
+    try {
+      await unsharePage(study.id, true);
+    } catch {
+      toast('The project is still here, because its shared page could not be closed. Check your connection and try again.', 'error');
+      return;
     }
     deleteStudy(study.id);
     toast(`Deleted “${study.name}”`);
@@ -104,7 +111,7 @@ export function ProjectMenu({ study, onDeleted }: { study: Study; onDeleted?: ()
         open={renaming}
         onClose={() => setRenaming(false)}
         title="Rename this project"
-        description="Only you see this name. Buyers see the product name."
+        description="Buyers never see this name, they see the product name. It is at the top of the recommendation."
         width="max-w-md"
         footer={
           <>

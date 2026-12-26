@@ -10,7 +10,7 @@ import { computeTrimmed, computeVW, curvesAt, filterSegment, hasEnough, MIN_ANSW
  */
 export type FactKind = 'measured' | 'estimated' | 'entered' | 'assumed';
 
-export const FACT_LABEL: Record<FactKind, string> = { measured: 'Measured', estimated: 'Estimated', entered: 'You entered', assumed: 'Assumed' };
+export const FACT_LABEL: Record<FactKind, string> = { measured: 'Measured', estimated: 'Estimated', entered: 'Typed in', assumed: 'Assumed' };
 
 export interface Fact {
   key: string;
@@ -162,7 +162,7 @@ export function recommend(study: Study, inputs: RecommendationInputs = study.rec
   const high = fact('range.high', 'Top of the accepted range', vw.pme, m(vw.pme), 'measured', `Above this, more buyers call the price too expensive than say it is not expensive. ${from}`);
   const count = fact('answers', 'Answers', answers, num(answers), 'measured', study.sample ? 'Simulated answers for an invented company.' : 'Answers in this project, from your survey link and any file you imported.');
   const priceFact = custom
-    ? fact('price', 'Recommended price', price, m(price), 'entered', `You chose this price. The answers point to ${m(best)}, where the fewest buyers object.`)
+    ? fact('price', 'Recommended price', price, m(price), 'entered', `Chosen by hand. The answers point to ${m(best)}, where the fewest buyers object.`)
     : fact('price', 'Recommended price', price, m(price), 'measured', `The price where as many buyers say too cheap as say too expensive, so the fewest object. ${from}`);
 
   const react = reactionAt(kept, price);
@@ -180,7 +180,7 @@ export function recommend(study: Study, inputs: RecommendationInputs = study.rec
     ['At ', priceFact, ', ', accept, ' of buyers find the price fine: not too cheap to trust and not too expensive to consider.'],
   ];
   const current = inputs.currentPrice && inputs.currentPrice > 0 ? inputs.currentPrice : null;
-  const now = current ? fact('currentPrice', 'Price today', current, m(current), 'entered', 'The price you told us you charge today.') : null;
+  const now = current ? fact('currentPrice', 'Price today', current, m(current), 'entered', 'The price charged today, typed in by hand.') : null;
   if (now && current) {
     if (current === price) why.push(['You already charge ', now, '. The answers support keeping it.']);
     else {
@@ -282,8 +282,8 @@ function testPlan(x: {
   const { price, priceFact, vw, inputs, now, m, fact } = x;
   const buyers = inputs.buyers ?? DEFAULT_TEST.buyers;
   const buyRate = inputs.buyRate ?? DEFAULT_TEST.buyRate;
-  const buyersFact = fact('test.buyers', 'New buyers a month', buyers, num(buyers), inputs.buyers === undefined ? 'assumed' : 'entered', inputs.buyers === undefined ? 'A starting value. Change it to the trials, demos or sales calls you get in a month.' : 'The number of new buyers you told us you get in a month.');
-  const rateFact = fact('test.buyRate', 'Share who become customers', buyRate, pc(buyRate), inputs.buyRate === undefined ? 'assumed' : 'entered', inputs.buyRate === undefined ? 'A starting value. Change it to your own rate.' : 'The share of new buyers you told us become customers.');
+  const buyersFact = fact('test.buyers', 'New buyers a month', buyers, num(buyers), inputs.buyers === undefined ? 'assumed' : 'entered', inputs.buyers === undefined ? 'A starting value. The real one is how many people start a trial, book a demo or ask for a quote in a month.' : 'New buyers in a month, typed in by hand.');
+  const rateFact = fact('test.buyRate', 'Share who become customers', buyRate, pc(buyRate), inputs.buyRate === undefined ? 'assumed' : 'entered', inputs.buyRate === undefined ? 'A starting value. The real one is the share of new buyers who become customers today.' : 'The share of new buyers who become customers, typed in by hand.');
 
   // Nothing to compare with yet: the other price sits between the start price and the top of the range.
   const same = now !== null && now.value === price;

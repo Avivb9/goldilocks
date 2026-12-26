@@ -2,6 +2,8 @@
 create role anon;
 create role authenticated;
 create role service_role;
+-- Supabase gives these roles every new public function by itself, so each step has to take that back where it matters.
+alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;
 create schema auth;
 create table auth.users (id uuid primary key, email text);
 create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('test.uid', true), '')::uuid $$;

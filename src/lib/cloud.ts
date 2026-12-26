@@ -54,6 +54,9 @@ export const useCloud = create<CloudState>(() => ({ ready: false, session: null,
 
 export const isSignedIn = () => !!useCloud.getState().session;
 
+/** The name on the account. Empty when the person only gave an email: the server then writes "New user", which is nobody's name. */
+export const accountName = (a: Account | null | undefined): string => (a?.name && a.name !== 'New user' ? a.name.trim() : '');
+
 export function daysLeft(iso: string | null | undefined): number {
   if (!iso) return 0;
   return Math.max(0, Math.ceil((new Date(iso).getTime() - Date.now()) / 86_400_000));
@@ -72,7 +75,7 @@ const readPending = (): Pending | null => {
 const writePending = (p: Pending) => localStorage.setItem(PENDING, JSON.stringify(p));
 const clearPending = () => localStorage.removeItem(PENDING);
 
-async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
+export async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
   const { data, error } = await supabase.rpc(fn, args);
   if (error) throw new Error(error.message);
   return data as T;

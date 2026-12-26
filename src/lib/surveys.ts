@@ -9,7 +9,7 @@ import type { AskedFeature, Study, SurveyQuestions, VWResponse } from '../logic/
 import { announceProgress } from '../store/progress';
 import { useStore } from '../store/useStore';
 import { databaseStep, NEEDS } from './abilities';
-import { supabase, useCloud } from './cloud';
+import { rpc, useCloud } from './cloud';
 
 export interface PublicSurvey {
   product: string;
@@ -40,12 +40,6 @@ const NO_BRAND = 'Pricing survey';
 /** Who a survey says it is from. The name on the account is private, so it is never used here. */
 export function surveyBrand(study: Pick<Study, 'brand' | 'sample'>): string {
   return study.brand?.trim() || (study.sample ? SAMPLE_COMPANY : useCloud.getState().account?.company?.trim()) || NO_BRAND;
-}
-
-async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
-  const { data, error } = await supabase.rpc(fn, args);
-  if (error) throw new Error(error.message);
-  return data as T;
 }
 
 /** Publishes (or re-publishes) a study's survey. Returns how many answers the plan allows. */

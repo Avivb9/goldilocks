@@ -6,7 +6,7 @@ import { FACT_LABEL, type Fact, type FactKind, type Line } from '../logic/recomm
 export const FACT_MEANING: Record<FactKind, string> = {
   measured: 'Counted from the answers.',
   estimated: 'Calculated from the answers and the numbers typed in.',
-  entered: 'Typed in by you.',
+  entered: 'Typed in by hand.',
   assumed: 'A starting value nobody has checked yet.',
 };
 

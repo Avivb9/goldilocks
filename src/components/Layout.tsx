@@ -3,7 +3,7 @@ import { Bell, BookOpen, Check, ChevronsUpDown, CircleHelp, FolderKanban, Keyboa
 import { Suspense, useEffect, useMemo, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { planById } from '../data/pricing';
-import { planSummary, signOut as cloudSignOut, useCloud } from '../lib/cloud';
+import { accountName, planSummary, signOut as cloudSignOut, useCloud } from '../lib/cloud';
 import { PageLoading } from '../lib/page';
 import { num, relativeTime } from '../logic/format';
 import { hasRange, NEW_PROJECT, projectHref, projectStatus, STAGES } from '../logic/project';
@@ -16,6 +16,7 @@ import { Logo, LogoMark } from './Logo';
 import { Toaster } from './Toaster';
 import { Avatar, ConfirmModal, Kbd, Menu, Modal } from './ui';
 import { useFieldingEngine } from './useFieldingEngine';
+import { useNewComments } from '../lib/shares';
 import { useLiveResponses } from '../lib/surveys';
 
 const NAV = [
@@ -290,7 +291,7 @@ function UserMenu() {
   const session = useCloud((s) => s.session);
   const account = useCloud((s) => s.account);
   const [signOut, setSignOut] = useState(false);
-  const name = account?.name || profile.name || 'Guest';
+  const name = accountName(account) || profile.name || account?.email || 'Guest';
   const email = session?.user.email ?? 'Not signed in';
   return (
     <>
@@ -444,6 +445,7 @@ export function Layout() {
   const { pathname } = useLocation();
   useFieldingEngine();
   useLiveResponses();
+  useNewComments();
   useGlobalShortcuts();
   usePageTitle();
   useEffect(() => {

@@ -461,7 +461,7 @@ export function Modal({
             exit={{ opacity: 0, y: 8, scale: 0.98 }}
             transition={{ duration: 0.18, ease: 'easeOut' }}
           >
-            <div className="flex items-start justify-between gap-4 px-6 pt-5">
+            <div className={clsx('flex items-start justify-between gap-4 px-6 pt-5', !children && 'pb-5')}>
               <div>
                 <h2 id={titleId} className="text-[17px] font-semibold text-ink">{title}</h2>
                 {description && <p className="mt-1 text-[13px] leading-relaxed text-muted">{description}</p>}

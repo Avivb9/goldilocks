@@ -5,7 +5,7 @@ import { supabase } from './cloud';
  * Some features need a step in the database first (the numbered files in /database). The database says which
  * steps it has, and anything that needs a later step stays hidden instead of failing.
  */
-export const NEEDS = { featureQuestions: 1 } as const;
+export const NEEDS = { featureQuestions: 1, sharing: 3, teams: 4 } as const;
 
 let known: Promise<number> | null = null;
 

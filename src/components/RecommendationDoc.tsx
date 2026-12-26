@@ -33,7 +33,7 @@ function Lines({ id, lines, extras }: { id: string; lines: Line[]; extras?: Line
   return (
     <ul className="space-y-3 print:space-y-1.5">
       {lines.map((l, i) => (
-        <li key={i} className="max-w-[64ch] print:max-w-none">
+        <li key={i} className="group/line relative max-w-[64ch] print:max-w-none">
           <FactLine line={l} />
           {extras?.(`${id}.${i}`, l)}
         </li>
@@ -104,11 +104,11 @@ export function RecommendationDoc({ view, extras }: { view: RecommendationView; 
         </span>
       </p>
       <h1 className="mt-4 max-w-[17ch] font-display text-[clamp(36px,4.9vw,64px)] leading-[1.02] tracking-[-0.035em] text-balance print:mt-2 print:max-w-none print:text-[32px]">{r.title}</h1>
-      <p className="mt-4 max-w-[52ch] text-[clamp(17px,1.4vw,20px)] leading-relaxed text-ink-2 print:mt-2 print:text-[13px]">
+      <div className="group/line relative mt-4 max-w-[52ch] text-[clamp(17px,1.4vw,20px)] leading-relaxed text-ink-2 print:mt-2 print:text-[13px]">
         <FactLine line={r.summary} />
         {collecting && ` ${collecting}`}
-      </p>
-      {extras?.('summary', r.summary)}
+        {extras?.('summary', r.summary)}
+      </div>
       {note.trim() && <p className="mt-5 max-w-[60ch] border-t border-line pt-5 text-[16px] leading-relaxed whitespace-pre-line text-ink print:mt-2 print:pt-2 print:text-[12px]">{note.trim()}</p>}
 
       {r.option ? (
@@ -130,13 +130,13 @@ export function RecommendationDoc({ view, extras }: { view: RecommendationView; 
         <Lines id="risk" lines={r.risks} extras={extras} />
       </Section>
       <Section title="How to test it">
-        <p className="max-w-[64ch] print:max-w-none">
+        <div className="group/line relative max-w-[64ch] print:max-w-none">
           <FactLine line={r.test.intro} />
-        </p>
-        {extras?.('test.intro', r.test.intro)}
+          {extras?.('test.intro', r.test.intro)}
+        </div>
         <ol className="mt-4 space-y-3 print:mt-2 print:space-y-1.5">
           {r.test.steps.map((l, i) => (
-            <li key={i} className="grid max-w-[64ch] grid-cols-[28px_minmax(0,1fr)] print:max-w-none print:grid-cols-[18px_minmax(0,1fr)]">
+            <li key={i} className="group/line relative grid max-w-[64ch] grid-cols-[28px_minmax(0,1fr)] print:max-w-none print:grid-cols-[18px_minmax(0,1fr)]">
               <span aria-hidden className="font-semibold text-ink tabular">
                 {i + 1}
               </span>

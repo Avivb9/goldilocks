@@ -40,6 +40,8 @@ export interface Settings {
   notifications: {
     milestones: boolean;
     completed: boolean;
+    /** Missing in workspaces saved before pages could be shared, which counts as on. */
+    comments?: boolean;
   };
 }
 
@@ -58,6 +60,8 @@ interface State {
   settings: Settings;
   lab: LabState;
   compareIds: string[];
+  /** The newest comment the bell has told this person about. */
+  commentsSeen?: number;
 
   // session-only UI state
   toasts: Toast[];
@@ -87,6 +91,7 @@ interface State {
   notify: (n: Omit<AppNotification, 'id' | 'at' | 'read'>) => void;
   markAllRead: () => void;
   markRead: (id: string) => void;
+  setCommentsSeen: (id: number) => void;
   toast: (message: string, kind?: Toast['kind'], action?: Toast['action']) => void;
   dismissToast: (id: string) => void;
 
@@ -256,6 +261,7 @@ export const useStore = create<State>()(
       markAllRead: () => set((st) => ({ notifications: st.notifications.map((n) => ({ ...n, read: true })) })),
       markRead: (id) =>
         set((st) => ({ notifications: st.notifications.map((n) => (n.id === id ? { ...n, read: true } : n)) })),
+      setCommentsSeen: (id) => set({ commentsSeen: id }),
       toast: (message, kind = 'success', action) => {
         const id = uid('t');
         set((st) => ({ toasts: [...st.toasts.slice(-3), { id, message, kind, action }] }));
@@ -304,6 +310,7 @@ export const useStore = create<State>()(
         settings: s.settings,
         lab: s.lab,
         compareIds: s.compareIds,
+        commentsSeen: s.commentsSeen,
       }),
       // Runs on every load, including when a cloud copy arrives. The version stays at 1 on purpose:
       // a bump would make any older open tab discard the saved workspace and overwrite it.

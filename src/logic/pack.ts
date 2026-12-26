@@ -399,16 +399,16 @@ export function packFacts(study: Pick<Study, 'currency' | 'billing' | 'sample'>,
   const doubters = main && !pack.unsold ? answers.filter((r) => r.tooCheap >= main.price).length / Math.max(1, answers.length) : 0;
   if (main && doubters > 0)
     out.push(fact('doubt', `Find ${m(main.price)} too cheap to trust`, doubters, pc(doubters), 'measured', `Counted from the ${what}. You already sell at that price, so a higher one gets no credit for winning them.`));
-  for (const p of pack.today) out.push(fact(`price.${p.id}`, `${p.name}, price today`, p.price, m(p.price), pack.unsold ? 'assumed' : 'entered', pack.unsold ? 'A first idea. Nobody pays this yet.' : `The price you typed in, ${study.billing === 'annual' ? 'a year' : 'a month'}.`));
+  for (const p of pack.today) out.push(fact(`price.${p.id}`, `${p.name}, price today`, p.price, m(p.price), pack.unsold ? 'assumed' : 'entered', pack.unsold ? 'A first idea. Nobody pays this yet.' : `Typed in by hand, ${study.billing === 'annual' ? 'a year' : 'a month'}.`));
   if (pack.today.length > 1) {
     const { split, typed } = splitToday(pack.today);
     out.push(
-      fact('split', 'Who takes which plan today', 0, pack.today.map((p) => `${p.name} ${Math.round(split[p.id] * 100)}%`).join(', '), typed ? 'entered' : 'assumed', typed ? 'The split of new customers you typed in.' : 'An even split, until you type in the real one. It has a large effect on the result.'),
+      fact('split', 'Who takes which plan today', 0, pack.today.map((p) => `${p.name} ${Math.round(split[p.id] * 100)}%`).join(', '), typed ? 'entered' : 'assumed', typed ? 'The split of new customers, typed in by hand.' : 'An even split, until the real one is typed in. It has a large effect on the result.'),
     );
   }
   const mix = buyerMix(answers, pack.market.mix);
   out.push(
-    fact('mix', 'Company sizes among buyers', 0, SEGMENTS.filter((s) => mix[s] > 0).map((s) => `${SEGMENT_LABEL[s]} ${Math.round(mix[s] * 100)}%`).join(', '), pack.market.mix ? 'entered' : 'measured', pack.market.mix ? 'The mix you typed in. Answers from each size count for more or less to match it.' : `The mix in the ${what}. Change it if your real buyers differ.`),
+    fact('mix', 'Company sizes among buyers', 0, SEGMENTS.filter((s) => mix[s] > 0).map((s) => `${SEGMENT_LABEL[s]} ${Math.round(mix[s] * 100)}%`).join(', '), pack.market.mix ? 'entered' : 'measured', pack.market.mix ? 'Typed in by hand. Answers from each size count for more or less to match it.' : `The mix in the ${what}. The result is off if the real buyers differ.`),
   );
   const limits = [...pack.today, ...triedPlans(pack)].some((p) => p.seatLimit !== null) || pack.market.perSeat;
   if (limits)
@@ -422,7 +422,7 @@ export function packFacts(study: Pick<Study, 'currency' | 'billing' | 'sample'>,
     out.push(fact('worth', 'How much more a wanted feature is worth', pack.market.worth ?? ASSUMED.worth, `${Math.round((pack.market.worth ?? ASSUMED.worth) * 100)}% of the price`, pack.market.worth === undefined ? 'assumed' : 'entered', 'For buyers who would pay extra for it. The survey asks which features, not how much.'));
     for (const f of pack.features) {
       const s = shares[f.id];
-      const say = (kind: FactKind, name: string) => (kind === 'measured' ? `Counted from ${num(s.asked)} ${study.sample ? 'simulated ' : ''}answers to the feature questions.` : kind === 'entered' ? 'Typed in by you.' : `A starting value. Ask buyers which features they ${name}, or type in what you know.`);
+      const say = (kind: FactKind, name: string) => (kind === 'measured' ? `Counted from ${num(s.asked)} ${study.sample ? 'simulated ' : ''}answers to the feature questions.` : kind === 'entered' ? 'Typed in by hand.' : `A starting value. Nobody has asked buyers which features they ${name}.`);
       out.push(fact(`must.${f.id}`, `Won’t buy without ${f.name}`, s.must, pc(s.must), s.mustKind, say(s.mustKind, 'can’t do without')));
       out.push(fact(`extra.${f.id}`, `Would pay more for ${f.name}`, s.extra, pc(s.extra), s.extraKind, say(s.extraKind, 'would pay extra for')));
     }

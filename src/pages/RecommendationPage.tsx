@@ -1,18 +1,22 @@
-import { ArrowRight, Check, Copy, FilePenLine, Printer } from 'lucide-react';
+import { ArrowRight, Check, Copy, FilePenLine, Link2, Printer } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { EarlierComments, ThreadBox, type CommentActions } from '../components/comments';
 import { NumberField } from '../components/NumberField';
 import { StageTeaser, useProject } from '../components/project';
 import { RangeStrip } from '../components/RangeStrip';
 import { RecommendationDoc, type RecommendationView } from '../components/RecommendationDoc';
+import { CopyLink, OldVersion, ShareDialog, SharePanel } from '../components/SharePanel';
 import { Button, Label, Slider, Textarea } from '../components/ui';
 import { useAuthor } from '../lib/author';
 import { copyFormatted } from '../lib/copy';
+import { deleteComment, sendComment, setCommentDone, sharedUrl, useShared } from '../lib/shares';
 import { currencySymbol, money, num, relativeTime, uid } from '../logic/format';
 import { memoToHtml, memoToText } from '../logic/memoFormat';
 import { memosOf, NEW_PROJECT, projectHref } from '../logic/project';
 import { DEFAULT_TEST, plain, recommend, recommendationToMarkdown, type Recommendation } from '../logic/recommendation';
 import { recommendationFor } from '../logic/recommendOption';
+import { pageToShare, placeThreads, threadsOf } from '../logic/sharedPage';
 import type { Study } from '../logic/types';
 import { MIN_ANSWERS } from '../logic/vanWestendorp';
 import { useStore } from '../store/useStore';
@@ -95,6 +99,36 @@ function Ready({ study, r }: { study: Study; r: Recommendation }) {
     collecting: live && !study.sample ? 'Answers are still coming in, so this can move.' : undefined,
   };
 
+  const { can, signedIn, shared, look } = useShared(study.id, study.sample);
+  const [params, setParams] = useSearchParams();
+  const [sharing, setSharing] = useState(false);
+  // Back from signing up to share. The dialog opens again by itself.
+  const cameBack = params.get('share') === '1';
+  useEffect(() => {
+    if (!cameBack || !can) return;
+    setSharing(true);
+    setParams({}, { replace: true });
+  }, [cameBack, can, setParams]);
+  const page = pageToShare(view);
+  const slug = shared?.slug;
+  const { at, rest } = useMemo(() => placeThreads(threadsOf(shared?.comments ?? []), page.lines), [shared, page.stamp]); // eslint-disable-line react-hooks/exhaustive-deps
+  const unanswered = [...Object.values(at).flat(), ...rest].filter((t) => !t.done).length;
+  const actions: CommentActions = {
+    name: author,
+    answer: slug ? async (to, name, body) => { await sendComment(slug, { answer: to.id }, name, body); await look(); } : undefined,
+    canRemove: () => true,
+    remove: async (c) => { await deleteComment(c.id); await look(); },
+    settle: async (c, done) => { await setCommentDone(c.id, done); await look(); },
+  };
+  // A notice about a comment leads to the comment, once.
+  const { hash } = useLocation();
+  const [found, setFound] = useState(false);
+  useEffect(() => {
+    if (hash !== '#comments' || found || !shared) return;
+    setFound(true);
+    window.setTimeout(() => (document.querySelector('[data-thread="open"]') ?? document.querySelector('[data-thread]'))?.scrollIntoView({ block: 'center' }), 60);
+  }, [hash, found, shared]);
+
   const copy = async () => {
     const md = recommendationToMarkdown(r, note);
     if (!(await copyFormatted(memoToHtml(md), memoToText(md)))) {
@@ -116,7 +150,13 @@ function Ready({ study, r }: { study: Study; r: Recommendation }) {
     <div className="grid gap-x-10 gap-y-10 xl:grid-cols-[minmax(0,1fr)_288px] print:block">
       <div className="min-w-0">
         <div className="mb-4 flex flex-wrap items-center gap-2.5 no-print">
-          <Button variant="primary" size="lg" icon={<Printer size={16} />} onClick={() => window.print()}>
+          {can && !slug && (
+            <Button variant="primary" size="lg" icon={<Link2 size={16} />} disabled={signedIn && shared === undefined} onClick={() => setSharing(true)}>
+              Share with a link
+            </Button>
+          )}
+          {slug && <CopyLink url={sharedUrl(slug)} />}
+          <Button variant={can ? 'secondary' : 'primary'} size="lg" icon={<Printer size={16} />} onClick={() => window.print()}>
             Print or save as PDF
           </Button>
           <Button size="lg" icon={copied ? <Check size={16} /> : <Copy size={16} />} onClick={copy}>
@@ -126,9 +166,13 @@ function Ready({ study, r }: { study: Study; r: Recommendation }) {
             Edit the text
           </Button>
         </div>
-        <RecommendationDoc view={view} />
+        {shared && <OldVersion projectId={study.id} shared={shared} page={page} look={look} />}
+        <RecommendationDoc view={view} extras={(id) => at[id]?.map((t) => <ThreadBox key={t.comments[0].id} thread={t} actions={actions} />)} />
+        <EarlierComments threads={rest} actions={actions} />
+        {can && <ShareDialog open={sharing} onClose={() => setSharing(false)} projectId={study.id} signedIn={signedIn} shared={shared} page={page} look={look} />}
       </div>
       <aside className="space-y-9 no-print xl:sticky xl:top-6 xl:self-start">
+        {shared && <SharePanel projectId={study.id} shared={shared} look={look} unanswered={unanswered} />}
         <Settings study={study} r={r} />
         {texts.length > 0 && (
           <section>

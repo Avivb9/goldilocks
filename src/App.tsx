@@ -24,6 +24,7 @@ const ProjectsPage = page(() => import('./pages/ProjectsPage'), 'ProjectsPage');
 const RangePage = page(() => import('./pages/RangePage'), 'RangePage');
 const RecommendationPage = page(() => import('./pages/RecommendationPage'), 'RecommendationPage');
 const SettingsPage = page(() => import('./pages/SettingsPage'), 'SettingsPage');
+const SharedPage = page(() => import('./pages/SharedPage'), 'SharedPage');
 const StartPage = page(() => import('./pages/StartPage'), 'StartPage');
 const SurveyPage = page(() => import('./pages/SurveyPage'), 'SurveyPage');
 const TextPage = page(() => import('./pages/TextPage'), 'TextPage');
@@ -84,6 +85,7 @@ export default function App() {
       <Suspense fallback={<PageLoading />}>
         <Routes>
           <Route path="/s/:slug" element={<SurveyPage />} />
+          <Route path="/r/:slug" element={<SharedPage />} />
           <Route index element={<LandingPage />} />
           <Route path="/pricing" element={<PricingPage />} />
           <Route path="/start" element={<StartPage />} />

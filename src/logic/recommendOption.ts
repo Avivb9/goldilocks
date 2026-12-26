@@ -29,7 +29,7 @@ export function recommendOption(study: Study, trim = true): Recommendation | nul
   const all = packFacts(study, { ...pack, draft: option.plans }, answers, result);
   for (const p of option.plans) {
     const t = pack.today.find((x) => x.id === p.id);
-    if (p.price !== t?.price) all.push(fact(`newPrice.${p.id}`, `${p.name}, new price`, p.price, m(p.price), 'entered', `The price in the option you saved, ${per}.`));
+    if (p.price !== t?.price) all.push(fact(`newPrice.${p.id}`, `${p.name}, new price`, p.price, m(p.price), 'entered', `The price in the saved option, ${per}.`));
   }
   const find = (key: string) => all.find((f) => f.key === key) ?? base.facts.find((f) => f.key === key);
   const now = pack.unsold ? 'your first idea' : 'today';
@@ -97,7 +97,7 @@ export function recommendOption(study: Study, trim = true): Recommendation | nul
     ...(pack.features.length && all.some((f) => f.key.startsWith('must.') && f.kind === 'assumed') ? ['which features buyers can’t do without'] : []),
     ...(all.some((f) => f.key.startsWith('seats.') && f.kind === 'assumed') ? ['how many users a company has'] : []),
   ];
-  if (assumed.length) risks.push([`Part of this rests on starting values nobody has confirmed: ${list(assumed)}. Fill them in on the Packages page to firm it up.`]);
+  if (assumed.length) risks.push([`Part of this rests on starting values nobody has confirmed: ${list(assumed)}. Confirm them before you decide.`]);
 
   const test = optionTest({ study, pack, result, now, rough, per, fact, base });
   const limits = [...base.limits];
