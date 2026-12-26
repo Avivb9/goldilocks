@@ -30,11 +30,13 @@ export function Toaster() {
                 <button
                   className="mt-1.5 block font-semibold text-brand-300 hover:text-brand-200"
                   onClick={() => {
-                    navigate(t.action!.href);
+                    if (t.action!.href) navigate(t.action!.href);
+                    t.action!.run?.();
                     dismiss(t.id);
                   }}
                 >
-                  {t.action.label} →
+                  {t.action.label}
+                  {t.action.href && ' →'}
                 </button>
               )}
             </div>

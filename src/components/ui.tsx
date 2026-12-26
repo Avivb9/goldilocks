@@ -3,14 +3,14 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowDownRight, ArrowUpRight, Minus, X } from 'lucide-react';
 import {
   type ButtonHTMLAttributes,
-  createContext,
+ 
   forwardRef,
   type InputHTMLAttributes,
   type ReactNode,
   type RefObject,
   type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
-  useContext,
+ 
   useEffect,
   useId,
   useRef,
@@ -114,10 +114,6 @@ export function Card({
   );
 }
 
-/** True where figures come from the example market. Titles inside then say so. */
-export const ExampleMarket = createContext(false);
-const ExampleTag = () => (useContext(ExampleMarket) ? <span className="ml-2 inline-block rounded-[6px] border border-dashed border-ink/50 px-1.5 py-0.5 align-middle text-[11.5px] leading-none font-medium text-ink-2">Example market</span> : null);
-
 export function CardHeader({
   title,
   subtitle,
@@ -134,7 +130,6 @@ export function CardHeader({
       <div className="min-w-0">
         <h3 className="text-[16px] font-bold tracking-[-0.005em] text-ink">
           {title}
-          <ExampleTag />
         </h3>
         {subtitle && <p className="mt-0.5 text-[13px] text-muted">{subtitle}</p>}
       </div>
@@ -303,6 +298,7 @@ export function Slider({
   step = 1,
   onChange,
   label,
+  valueText,
 }: {
   value: number;
   min: number;
@@ -310,12 +306,15 @@ export function Slider({
   step?: number;
   onChange: (v: number) => void;
   label: string;
+  /** What a screen reader says instead of the bare number, such as "$89 a month". */
+  valueText?: string;
 }) {
-  const fill = ((value - min) / (max - min)) * 100;
+  const fill = Math.min(100, Math.max(0, ((value - min) / (max - min)) * 100));
   return (
     <input
       type="range"
       aria-label={label}
+      aria-valuetext={valueText}
       className="gl-range"
       min={min}
       max={max}

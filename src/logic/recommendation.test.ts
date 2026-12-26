@@ -5,7 +5,7 @@ import type { Study, VWResponse } from './types';
 import { computeTrimmed, MIN_ANSWERS } from './vanWestendorp';
 
 const sample = seedStudies(0)[0];
-const own = (patch: Partial<Study> = {}): Study => ({ ...sample, sample: false, product: 'Acme Pro', ...patch });
+const own = (patch: Partial<Study> = {}): Study => ({ ...sample, sample: false, product: 'Acme Pro', rec: undefined, ...patch });
 const get = (patch: Partial<Study> = {}) => recommend(own(patch))!;
 const allText = (r: Recommendation) => [r.title, plain(r.summary), ...[...r.why, ...r.risks, r.test.intro, ...r.test.steps, ...r.limits].map(plain)].join('\n');
 

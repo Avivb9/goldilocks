@@ -3,8 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { BookOpen, CircleHelp, CornerDownLeft, FileText, FolderKanban, Keyboard, MessageSquareText, Plus, Ruler, Search, Settings, SlidersHorizontal, type LucideIcon } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { money } from '../logic/format';
-import { hasRange, NEW_PROJECT, projectHref, projectStatus, rangeOf, STAGES, type StageId } from '../logic/project';
+import { hasRange, NEW_PROJECT, projectHref, projectStatus, recommendedLine, STAGES, type StageId } from '../logic/project';
 import { useStore } from '../store/useStore';
 import { Kbd } from './ui';
 
@@ -23,11 +22,9 @@ export function CommandPalette() {
   const open = useStore((s) => s.paletteOpen);
   const setOpen = useStore((s) => s.setPaletteOpen);
   const studies = useStore((s) => s.studies);
-  const scenarios = useStore((s) => s.scenarios);
   const memos = useStore((s) => s.memos);
   const setIntroOpen = useStore((s) => s.setIntroOpen);
   const setShortcutsOpen = useStore((s) => s.setShortcutsOpen);
-  const loadScenario = useStore((s) => s.loadScenario);
   const navigate = useNavigate();
   const [q, setQ] = useState('');
   const [active, setActive] = useState(0);
@@ -73,7 +70,7 @@ export function CommandPalette() {
       })),
       ...projects
         .filter((s) => hasRange(s))
-        .map((s) => ({ id: `rec-${s.id}`, group: 'Recommendations', label: s.name, hint: `${money(s.rec?.price ?? Math.round(rangeOf(s).opp!), s.currency)} a ${s.billing === 'annual' ? 'year' : 'month'}`, icon: FileText, run: go(projectHref(s.id, 'recommendation')) })),
+        .map((s) => ({ id: `rec-${s.id}`, group: 'Recommendations', label: s.name, hint: recommendedLine(s), icon: FileText, run: go(projectHref(s.id, 'recommendation')) })),
       ...memos.map((m) => ({
         id: `text-${m.id}`,
         group: 'Your versions',
@@ -82,18 +79,9 @@ export function CommandPalette() {
         icon: FileText,
         run: go(studies.some((s) => s.id === m.studyId) ? `${projectHref(m.studyId, 'recommendation')}/text/${m.id}` : `/texts/${m.id}`),
       })),
-      ...(here
-        ? scenarios.map((s) => ({
-            id: `option-${s.id}`,
-            group: 'Options',
-            label: s.name,
-            icon: SlidersHorizontal,
-            run: () => {
-              loadScenario(s.id);
-              navigate(projectHref(here.id, 'packages'));
-            },
-          }))
-        : []),
+      ...projects.flatMap((s) =>
+        (s.pack?.options ?? []).map((o) => ({ id: `option-${s.id}-${o.id}`, group: 'Saved options', label: o.name, hint: s.name, icon: SlidersHorizontal, run: go(`${projectHref(s.id, 'packages')}?option=${o.id}`) })),
+      ),
       { id: 'nav-projects', group: 'Go to', label: 'Projects', icon: FolderKanban, run: go('/projects') },
       { id: 'nav-example', group: 'Go to', label: 'Example workspace', icon: BookOpen, run: go('/example') },
       { id: 'nav-settings', group: 'Go to', label: 'Settings', icon: Settings, run: go('/settings/profile') },
@@ -103,7 +91,7 @@ export function CommandPalette() {
     ];
     // Reading the address on open is enough: the dialog closes on every move.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, studies, scenarios, memos, navigate, setIntroOpen, setShortcutsOpen, loadScenario]);
+  }, [open, studies, memos, navigate, setIntroOpen, setShortcutsOpen]);
 
   const filtered = useMemo(() => {
     const t = q.trim().toLowerCase();
@@ -162,7 +150,7 @@ export function CommandPalette() {
                   }
                 }}
                 aria-label="Search projects and actions"
-                placeholder="Search projects, recommendations and settings"
+                placeholder="Search projects, options, recommendations and settings"
                 className="palette-input h-13 flex-1 bg-transparent py-4 text-[15px] outline-none placeholder:text-faint"
               />
               <Kbd>Esc</Kbd>

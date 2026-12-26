@@ -117,10 +117,21 @@ export interface Recommendation {
   /** What this can't tell you. */
   limits: Line[];
   facts: Fact[];
+  /** Set when a saved option is recommended, not only one price. */
+  option?: { name: string; before: string; plans: OptionPlan[] };
+}
+
+export interface OptionPlan {
+  name: string;
+  /** Null for a plan that is not sold today. */
+  before: string | null;
+  /** Null for a plan that goes away. */
+  after: string | null;
+  notes: string[];
 }
 
 export const plain = (l: Line) => l.map((x) => (typeof x === 'string' ? x : x.display)).join('');
-const factsIn = (lines: Line[]) => lines.flat().filter((x): x is Fact => typeof x !== 'string');
+export const factsIn = (lines: Line[]) => lines.flat().filter((x): x is Fact => typeof x !== 'string');
 const pc = (v: number) => `${Math.round(v * 100)}%`;
 /** "a", "a and b", "a, b and c" */
 export const list = (xs: string[]) => (xs.length < 2 ? (xs[0] ?? '') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
@@ -342,7 +353,10 @@ export function recommendationToMarkdown(r: Recommendation, note = '', date = ne
     `_${day}${r.sample ? ' · Sample data, simulated answers' : ''}_`,
     ...(note.trim() ? [note.trim()] : []),
     plain(r.summary),
-    '## Why this price',
+    ...(r.option
+      ? ['## The plans', r.option.plans.map((p) => `- ${p.name}: ${p.after === null ? `no longer sold (was ${p.before})` : p.after}${p.notes.length ? ` (${p.notes.join(', ')})` : ''}`).join('\n')]
+      : []),
+    r.option ? '## Why these plans' : '## Why this price',
     bullets(r.why),
     '## What could go wrong',
     bullets(r.risks),

@@ -1,6 +1,9 @@
 import { generatePanel } from '../logic/panel';
+import { plansFromScenario } from '../logic/pack';
 import { recommend, recommendationToMarkdown } from '../logic/recommendation';
-import type { Assumptions, BillingPeriod, Memo, Scenario, Study, SurveyQuestions, Tier } from '../logic/types';
+import { hashString } from '../logic/rng';
+import type { Assumptions, BillingPeriod, Memo, Pack, PackOption, Scenario, Study, SurveyQuestions, Tier, VWResponse } from '../logic/types';
+import { FEATURES } from './features';
 
 const HOUR = 3600_000;
 const DAY = 24 * HOUR;
@@ -59,6 +62,35 @@ export const DEFAULT_ASSUMPTIONS: Assumptions = {
   mix: { smb: 0.5, mid: 0.35, ent: 0.15 },
 };
 
+/** The project whose plans fill the packaging example. */
+export const SAMPLE_PACK_STUDY = 'pro-q3';
+
+/** Adds what each simulated buyer said about features. The same buyer always says the same. */
+export function withFeatureAnswers(responses: VWResponse[]): VWResponse[] {
+  const chance = (key: string) => hashString(key) / 4294967296;
+  return responses.map((r) => ({
+    ...r,
+    must: FEATURES.filter((f) => chance(`${r.id}|must|${f.id}`) < f.mustHave[r.segment] * 0.5).map((f) => f.id),
+    extra: FEATURES.filter((f) => chance(`${r.id}|extra|${f.id}`) < 0.05 + (0.6 * f.niceValue[r.segment]) / 55).map((f) => f.id),
+  }));
+}
+
+/** The sample company's plans and saved options, and any a person made with them in the older lab. */
+export function samplePack(own: Scenario[] = [], now = Date.now()): Pack {
+  const [base, ...rest] = seedScenarios(now);
+  const option = (s: Scenario): PackOption => ({ id: s.id, name: s.name, note: s.note, plans: plansFromScenario(s), createdAt: s.createdAt, updatedAt: s.updatedAt });
+  const share: Record<string, number> = { starter: 52, pro: 36, business: 12 };
+  return {
+    features: FEATURES.map((f) => ({ id: f.id, name: f.name })),
+    today: plansFromScenario(base).map((p) => ({ ...p, share: share[p.id] })),
+    surveyed: 'pro',
+    draft: plansFromScenario(base).map((p) => (p.id === 'pro' ? { ...p, price: 89 } : p)),
+    options: [...rest, ...own].map(option),
+    compare: rest.map((s) => s.id),
+    market: {},
+  };
+}
+
 export function seedStudies(now = Date.now()): Study[] {
   const pro: Study = {
     id: 'pro-q3',
@@ -80,8 +112,10 @@ export function seedStudies(now = Date.now()): Study[] {
     questions: defaultQuestions(),
     anchors: { smb: 58, mid: 82, ent: 115 },
     responses: [],
+    rec: { currentPrice: 79 },
   };
-  pro.responses = generatePanel('pro', 212, pro.segmentMix, pro.anchors, now - 9 * DAY, 12 * 24);
+  pro.responses = withFeatureAnswers(generatePanel('pro', 212, pro.segmentMix, pro.anchors, now - 9 * DAY, 12 * 24));
+  pro.pack = samplePack([], now);
 
   const ent: Study = {
     id: 'ent-addons',
@@ -146,7 +180,7 @@ export function seedScenarios(now = Date.now()): Scenario[] {
   const s2: Scenario = {
     id: 'scn-pro99',
     name: 'Pro at $99 with SSO',
-    note: 'Move SSO down to Pro to unblock mid-market, and reprice Pro and Business.',
+    note: 'Put SSO in Pro for mid-market buyers, and raise Pro and Business.',
     tiers: proUp,
     assumptions: { ...DEFAULT_ASSUMPTIONS, mix: { ...DEFAULT_ASSUMPTIONS.mix } },
     createdAt: new Date(now - 4 * DAY).toISOString(),
@@ -157,8 +191,8 @@ export function seedScenarios(now = Date.now()): Scenario[] {
   lean[0].seatLimit = 5;
   const s3: Scenario = {
     id: 'scn-starter39',
-    name: 'Starter $39, 5 seats',
-    note: 'Tighter Starter fence to push growing teams into Pro.',
+    name: 'Starter at $39, 5 users',
+    note: 'A higher price and a lower user limit, so growing teams move to Pro.',
     tiers: lean,
     assumptions: { ...DEFAULT_ASSUMPTIONS, mix: { ...DEFAULT_ASSUMPTIONS.mix } },
     createdAt: new Date(now - 3 * DAY).toISOString(),

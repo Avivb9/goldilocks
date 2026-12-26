@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { defaultQuestions } from '../data/seed';
-import { labPrice, sameCurrencyAsLab, studyMoney, studyRange } from './studyPrice';
 import type { VWResponse } from './types';
 import { computeTrimmed, hasEnough, MIN_ANSWERS } from './vanWestendorp';
 import { vwSummary } from './vwSummary';
@@ -38,15 +37,3 @@ describe('survey questions follow the billing period', () => {
     expect(Object.values(defaultQuestions('monthly')).join(' ')).toMatch(/month/);
   });
 });
-
-describe('study prices next to lab prices', () => {
-  it('turns a yearly price into a monthly one and says which it is', () => {
-    expect(labPrice({ billing: 'annual' }, 1200)).toBe(100);
-    expect(labPrice({ billing: 'monthly' }, 100)).toBe(100);
-    expect(labPrice({ billing: 'annual' }, null)).toBeNull();
-    expect(studyMoney({ currency: 'USD', billing: 'annual' }, 900)).toBe('$900 a year');
-    expect(studyRange({ currency: 'EUR', billing: 'monthly' }, { pmc: 51, pme: 105 })).toBe('€51 to €105');
-    expect(sameCurrencyAsLab({ currency: 'EUR' })).toBe(false);
-  });
-});
-

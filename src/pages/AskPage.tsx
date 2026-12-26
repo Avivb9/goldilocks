@@ -168,6 +168,7 @@ function AskForm({ existing, made }: { existing: Study | undefined; made: Mutabl
         questions: now.questions,
         responses: source?.responses ?? [],
         rec: source?.rec,
+        pack: source?.pack,
         anchors: source?.anchors ?? { smb: Math.round(base * 0.75), mid: Math.round(base), ent: Math.round(base * 1.45) },
       };
     },

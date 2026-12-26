@@ -5,7 +5,7 @@ import { homeStage, projectStages, projectStatus } from './project';
 import type { Study } from './types';
 
 const full = seedStudies(0)[0];
-const own = (patch: Partial<Study>): Study => ({ ...full, sample: false, ...patch });
+const own = (patch: Partial<Study>): Study => ({ ...full, sample: false, pack: undefined, ...patch });
 const notes = (s?: Study) => projectStages(s).map((x) => x.note);
 
 describe('where a project stands', () => {

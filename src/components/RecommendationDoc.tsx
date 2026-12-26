@@ -1,14 +1,14 @@
 import { ChevronDown } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { num, shortDate } from '../logic/format';
-import type { Fact, FactKind, Line, Recommendation } from '../logic/recommendation';
+import type { Fact, FactKind, Line, OptionPlan, Recommendation } from '../logic/recommendation';
 import type { Currency } from '../logic/types';
 import { FactLine, FactTable } from './facts';
 import { RangeStrip } from './RangeStrip';
 
 /** Everything the page shows. The same shape is drawn in the app and on a shared link. */
 export interface RecommendationView {
-  r: Pick<Recommendation, 'title' | 'price' | 'range' | 'sample' | 'summary' | 'why' | 'risks' | 'test' | 'limits' | 'facts' | 'segments' | 'answers'>;
+  r: Pick<Recommendation, 'title' | 'price' | 'range' | 'sample' | 'summary' | 'why' | 'risks' | 'test' | 'limits' | 'facts' | 'segments' | 'answers' | 'option'>;
   currency: Currency;
   today: number | null;
   note: string;
@@ -39,6 +39,43 @@ function Lines({ id, lines, extras }: { id: string; lines: Line[]; extras?: Line
         </li>
       ))}
     </ul>
+  );
+}
+
+/** Today's plans next to the ones to move to. */
+function PlanTable({ before, plans }: { before: string; plans: OptionPlan[] }) {
+  return (
+    <table className="mt-9 mb-10 w-full border-collapse text-left print:mt-4 print:mb-4 print:text-[12px]">
+      <caption className="sr-only">The plans to move to, next to what is sold now</caption>
+      <thead>
+        <tr className="text-[14px] text-muted print:text-[11px]">
+          <th scope="col" className="pb-2.5 font-normal">Plan</th>
+          <th scope="col" className="w-[24%] pb-2.5 text-right font-normal">{before}</th>
+          <th scope="col" className="w-[24%] pb-2.5 text-right font-normal">New</th>
+        </tr>
+      </thead>
+      <tbody>
+        {plans.map((p) => {
+          const moved = p.before !== p.after;
+          return (
+            <tr key={p.name} className="border-t border-line-strong align-baseline">
+              <th scope="row" className="py-3.5 pr-3 font-normal print:py-1.5">
+                <span className="block text-[17px] font-semibold print:text-[13px]">{p.name}</span>
+                {p.notes.length > 0 && <span className="mt-0.5 block text-[14px] leading-snug text-muted print:text-[11px]">{p.notes.join('. ')}</span>}
+              </th>
+              <td className={`py-3.5 text-right text-[17px] text-muted tabular print:py-1.5 print:text-[13px] ${moved && p.before ? 'line-through decoration-1' : ''}`}>{p.before ?? 'Not sold'}</td>
+              <td className="py-3.5 text-right print:py-1.5">
+                {p.after ? (
+                  <span className={`tabular print:text-[15px] ${moved ? 'font-display text-[24px] leading-none font-semibold' : 'text-[17px]'}`}>{p.after}</span>
+                ) : (
+                  <span className="text-[15px]">No longer sold</span>
+                )}
+              </td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
   );
 }
 
@@ -74,15 +111,19 @@ export function RecommendationDoc({ view, extras }: { view: RecommendationView; 
       {extras?.('summary', r.summary)}
       {note.trim() && <p className="mt-5 max-w-[60ch] border-t border-line pt-5 text-[16px] leading-relaxed whitespace-pre-line text-ink print:mt-2 print:pt-2 print:text-[12px]">{note.trim()}</p>}
 
-      <RangeStrip
-        className="mt-9 mb-10 print:mt-4 print:mb-4"
-        currency={currency}
-        price={r.price}
-        today={today}
-        rows={[{ label: 'All buyers', low: r.range[0], high: r.range[1], best: r.price }, ...r.segments]}
-      />
+      {r.option ? (
+        <PlanTable before={r.option.before} plans={r.option.plans} />
+      ) : (
+        <RangeStrip
+          className="mt-9 mb-10 print:mt-4 print:mb-4"
+          currency={currency}
+          price={r.price}
+          today={today}
+          rows={[{ label: 'All buyers', low: r.range[0], high: r.range[1], best: r.price }, ...r.segments]}
+        />
+      )}
 
-      <Section title="Why this price">
+      <Section title={r.option ? 'Why these plans' : 'Why this price'}>
         <Lines id="why" lines={r.why} extras={extras} />
       </Section>
       <Section title="What could go wrong">

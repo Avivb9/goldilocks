@@ -1,11 +1,12 @@
-import { SAMPLE_MEMO_ID, SAMPLE_OWNER, seedMemos } from '../data/seed';
+import { DEFAULT_SCENARIO_IDS, SAMPLE_MEMO_ID, SAMPLE_OWNER, SAMPLE_PACK_STUDY, samplePack, seedMemos, withFeatureAnswers } from '../data/seed';
 import { separateSampleData } from '../logic/sample';
-import type { Memo, Study } from '../logic/types';
+import type { Memo, Scenario, Study } from '../logic/types';
 import type { AppNotification } from '../data/seed';
 import type { Settings } from './useStore';
 
 interface Saved {
   studies?: Study[];
+  scenarios?: Scenario[];
   memos?: Memo[];
   notifications?: AppNotification[];
   settings?: Settings;
@@ -35,6 +36,13 @@ export function repairWorkspace<T extends Saved>(saved: T | undefined): Partial<
     out.studies = separateSampleData(saved.studies).map((s) =>
       s.sample ? { ...s, owner: SAMPLE_OWNER } : placeholder && s.owner === OLD_NAME ? { ...s, owner: '' } : s,
     );
+  // Plans used to live in one lab for everyone. The sample's plans, and options people saved with them, now belong to the sample.
+  out.studies = out.studies?.map((s) => {
+    if (s.id !== SAMPLE_PACK_STUDY || !s.sample || s.pack) return s;
+    const own = (saved.scenarios ?? []).filter((x) => !DEFAULT_SCENARIO_IDS.includes(x.id));
+    return { ...s, responses: withFeatureAnswers(s.responses), pack: samplePack(own), rec: { currentPrice: 79, ...s.rec } };
+  });
+  if (!out.studies) delete out.studies;
   const sampleStudies = (out.studies ?? []).filter((s) => s.sample && s.responses.length > 0);
   if (saved.memos)
     out.memos = saved.memos.map((m) => {

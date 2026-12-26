@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { computeVW, trimOutliers } from './vanWestendorp';
 import { parseResponsesCsv } from './csv';
-import { simulate, priceSweep } from './choiceModel';
 import { sampleSizePerArm } from './recommendation';
-import type { Tier, VWResponse } from './types';
+import type { VWResponse } from './types';
 
 /**
  * Known dataset: 201 respondents whose answers are evenly spread over
@@ -98,40 +97,8 @@ abc,20,30,40,SMB
   });
 });
 
-describe('Choice model', () => {
-  const tiers: Tier[] = [
-    { id: 'starter', name: 'Starter', price: 29, seatLimit: 10, features: ['integrations', 'guests'] },
-    { id: 'pro', name: 'Pro', price: 79, seatLimit: 50, features: ['integrations', 'guests', 'timeTracking', 'analytics', 'automations', 'api'] },
-    { id: 'business', name: 'Business', price: 199, seatLimit: null, features: ['integrations', 'guests', 'timeTracking', 'analytics', 'automations', 'api', 'customRoles', 'sso', 'auditLogs', 'prioritySupport'] },
-  ];
-  const a = { leads: 1800, trialRate: 0.32, annualDiscount: 0.15, mix: { smb: 0.5, mid: 0.35, ent: 0.15 } };
-
-  it('raising a price lowers conversion', () => {
-    const base = simulate(tiers, a);
-    const up = simulate(tiers.map((t) => (t.id === 'pro' ? { ...t, price: 129 } : t)), a);
-    expect(up.conversion).toBeLessThan(base.conversion);
-  });
-
-  it('removing a must-have moves buyers up a plan', () => {
-    const base = simulate(tiers, a);
-    const cut = simulate(
-      tiers.map((t) => (t.id === 'starter' ? { ...t, features: ['guests'] } : t)),
-      a,
-      undefined,
-      base.choices,
-      tiers,
-    );
-    expect(cut.upgrades).toBeGreaterThan(0);
-  });
-
-  it('recomputes fast', () => {
-    const r = simulate(tiers, a);
-    expect(r.ms).toBeLessThan(100);
-    const s = priceSweep(tiers, 1, a);
-    expect(s.optimum.mrr).toBeGreaterThanOrEqual(s.current.mrr);
-  });
-
-  it('sample size formula', () => {
+describe('Sample size for a price test', () => {
+  it('matches the textbook formula', () => {
     // p1=.30 p2=.33 -> ~3,760 per arm
     const n = sampleSizePerArm(0.3, 0.33);
     expect(n).toBeGreaterThan(3500);

@@ -1,16 +1,18 @@
 import { ArrowRight, Check, Copy, FilePenLine, Printer } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { NumberField } from '../components/NumberField';
 import { StageTeaser, useProject } from '../components/project';
 import { RangeStrip } from '../components/RangeStrip';
 import { RecommendationDoc, type RecommendationView } from '../components/RecommendationDoc';
-import { Button, FieldError, Input, Label, Slider, Textarea } from '../components/ui';
+import { Button, Label, Slider, Textarea } from '../components/ui';
 import { useAuthor } from '../lib/author';
 import { copyFormatted } from '../lib/copy';
 import { currencySymbol, money, num, relativeTime, uid } from '../logic/format';
 import { memoToHtml, memoToText } from '../logic/memoFormat';
-import { hasRange, memosOf, NEW_PROJECT, projectHref } from '../logic/project';
+import { memosOf, NEW_PROJECT, projectHref } from '../logic/project';
 import { DEFAULT_TEST, plain, recommend, recommendationToMarkdown, type Recommendation } from '../logic/recommendation';
+import { recommendationFor } from '../logic/recommendOption';
 import type { Study } from '../logic/types';
 import { MIN_ANSWERS } from '../logic/vanWestendorp';
 import { useStore } from '../store/useStore';
@@ -18,15 +20,18 @@ import { exampleStudy } from './RangePage';
 
 export const textHref = (projectId: string, textId: string) => `${projectHref(projectId, 'recommendation')}/text/${textId}`;
 
-/** The project's recommendation. The note is left out so typing it does not redo the maths. */
+/** The project's recommendation: the option that was picked, or a price. The note is left out so typing it does not redo the maths. */
 export function useRecommendation(study: Study | undefined): Recommendation | null {
   const trim = useStore((s) => s.settings.defaults.trimOutliers);
   const { price, currentPrice, buyers, buyRate } = study?.rec ?? {};
+  // Trying things out on the plans screen changes the project all the time, but not what was picked.
+  const pack = study?.pack;
+  const option = pack?.options.find((o) => o.id === pack.chosen);
   return useMemo(
-    () => (study && hasRange(study) ? recommend(study, { price, currentPrice, buyers, buyRate }, trim) : null),
+    () => (study ? recommendationFor(study, trim) : null),
     // Only these parts of the project change the result.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [study?.id, study?.responses, study?.product, study?.name, study?.currency, study?.billing, price, currentPrice, buyers, buyRate, trim],
+    [study?.id, study?.responses, study?.product, study?.name, study?.currency, study?.billing, price, currentPrice, buyers, buyRate, trim, option?.id, option?.updatedAt, option && pack?.today, option && pack?.features, option && pack?.market, option && pack?.unsold],
   );
 }
 
@@ -154,72 +159,17 @@ function Ready({ study, r }: { study: Study; r: Recommendation }) {
 }
 
 /** A number that can be left empty. Only sensible values are saved. */
-function NumberField({
-  id,
-  label,
-  hint,
-  value,
-  placeholder,
-  prefix,
-  suffix,
-  min,
-  max,
-  error,
-  onCommit,
-}: {
-  id: string;
-  label: string;
-  hint?: string;
-  value: number | undefined;
-  placeholder?: string;
-  prefix?: string;
-  suffix?: string;
-  min: number;
-  max: number;
-  error: string;
-  onCommit: (v: number | undefined) => void;
-}) {
-  const shown = value === undefined ? '' : String(value);
-  const [text, setText] = useState(shown);
-  const [editing, setEditing] = useState(false);
-  const n = Number(text);
-  const bad = text.trim() !== '' && !(Number.isFinite(n) && n >= min && n <= max);
-  return (
-    <div>
-      <Label htmlFor={id} hint={hint}>
-        {label}
-      </Label>
-      <Input
-        id={id}
-        type="number"
-        inputMode="decimal"
-        className="h-10 text-[15px] tabular"
-        min={min}
-        max={max}
-        prefix={prefix}
-        suffix={suffix}
-        placeholder={placeholder}
-        value={editing ? text : shown}
-        invalid={editing && bad}
-        onFocus={() => {
-          setText(shown);
-          setEditing(true);
-        }}
-        onBlur={() => setEditing(false)}
-        onChange={(e) => {
-          setText(e.target.value);
-          const v = Number(e.target.value);
-          if (e.target.value.trim() === '') onCommit(undefined);
-          else if (Number.isFinite(v) && v >= min && v <= max) onCommit(v);
-        }}
-      />
-      <FieldError>{editing && bad ? error : undefined}</FieldError>
-    </div>
-  );
-}
-
 function Settings({ study, r }: { study: Study; r: Recommendation }) {
   const update = useStore((s) => s.updateRecommendation);
+  const updatePack = useStore((s) => s.updatePack);
+  const toast = useStore((s) => s.toast);
+  const saved = study.pack?.options ?? [];
+  const compareHref = `${projectHref(study.id, 'packages')}?view=compare`;
+  const priceOnly = () => {
+    const before = study.pack;
+    updatePack(study.id, (p) => p && (({ chosen: _, ...rest }) => rest)(p));
+    toast('This page now recommends one price.', 'info', { label: 'Undo', run: () => updatePack(study.id, () => before) });
+  };
   const rec = study.rec ?? {};
   const best = r.vw.opp!;
   const small = best < 10;
@@ -231,8 +181,32 @@ function Settings({ study, r }: { study: Study; r: Recommendation }) {
     <section>
       <h2 className="font-display text-[20px] leading-tight">Make it fit your business</h2>
       <p className="mt-1.5 text-[14.5px] leading-relaxed text-muted">The page updates as you type.</p>
+      {r.option ? (
+        <div className="mt-5 border-y border-line py-4 text-[14.5px] leading-relaxed">
+          <p className="text-ink-2">
+            This page recommends the saved option <span className="font-semibold text-ink">{r.option.name}</span>.
+          </p>
+          <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1">
+            <Link to={compareHref} className="inline-flex min-h-8 items-center font-semibold text-pine underline underline-offset-4">
+              Pick another option
+            </Link>
+            <button type="button" onClick={priceOnly} className="min-h-8 font-semibold text-pine underline underline-offset-4">
+              Recommend one price instead
+            </button>
+          </div>
+        </div>
+      ) : (
+        saved.length > 0 && (
+          <p className="mt-5 border-y border-line py-4 text-[14.5px] leading-relaxed text-ink-2">
+            You saved {saved.length === 1 ? 'a set of plans' : `${num(saved.length)} sets of plans`}.{' '}
+            <Link to={compareHref} className="font-semibold text-pine underline underline-offset-4">
+              Recommend {saved.length === 1 ? 'it' : 'one of them'} instead
+            </Link>
+          </p>
+        )
+      )}
       <div className="mt-5 space-y-5">
-        <div>
+        {!r.option && <div>
           <NumberField id="rec-price" label="Price to recommend" value={r.price} prefix={currencySymbol(study.currency)} suffix={per} min={0.01} max={1_000_000} error="Enter a price above zero." onCommit={set} />
           {!small && (
             <div className="mt-2">
@@ -251,8 +225,8 @@ function Settings({ study, r }: { study: Study; r: Recommendation }) {
               'Where the fewest buyers object.'
             )}
           </p>
-        </div>
-        <NumberField id="rec-today" label="What you charge today" hint="Optional" value={rec.currentPrice} prefix={currencySymbol(study.currency)} suffix={per} min={0.01} max={1_000_000} error="Enter a price above zero." onCommit={(v) => update(study.id, { currentPrice: v })} />
+        </div>}
+        {!r.option && <NumberField id="rec-today" label="What you charge today" hint="Optional" value={rec.currentPrice} prefix={currencySymbol(study.currency)} suffix={per} min={0.01} max={1_000_000} error="Enter a price above zero." onCommit={(v) => update(study.id, { currentPrice: v })} />}
         <NumberField
           id="rec-buyers"
           label="New buyers a month"

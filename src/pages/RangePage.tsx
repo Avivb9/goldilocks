@@ -84,7 +84,6 @@ export function RangePage() {
 }
 
 function Range({ study }: { study: Study }) {
-  const labTiers = useStore((s) => s.lab.tiers);
   const trimDefault = useStore((s) => s.settings.defaults.trimOutliers);
   const toast = useStore((s) => s.toast);
   const navigate = useNavigate();
@@ -117,7 +116,6 @@ function Range({ study }: { study: Study }) {
   const answersWord = study.sample ? 'simulated answers' : r.received === 1 ? 'answer' : 'answers';
   const range = (v: VWResult) => `${money(v.pmc, c)} to ${money(v.pme, c)}`;
   // The lab opens on sample plans, so its prices say nothing about a study of your own.
-  const matchedTier = study.sample ? labTiers.find((t) => study.product.toLowerCase().includes(t.name.toLowerCase())) : undefined;
 
   const cut = filterSegment(responses, segment);
   const rows = [...cut].reverse();
@@ -342,7 +340,7 @@ function Range({ study }: { study: Study }) {
                     </div>
                     {ok && (
                       <p className="mt-6 max-w-[80ch] border-t border-line pt-5 text-[14.5px] leading-relaxed text-ink-2">
-                        {vwSummary({ r, currency: c, segment, trimmed: trim ? removed.length : 0, product: study.product, bySegment, currentPrice: matchedTier?.price })}
+                        {vwSummary({ r, currency: c, segment, trimmed: trim ? removed.length : 0, product: study.product, bySegment, currentPrice: study.rec?.currentPrice })}
                       </p>
                     )}
                   </>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { seedMemos, seedStudies } from '../data/seed';
+import { seedMemos, seedScenarios, seedStudies } from '../data/seed';
 import type { Study } from '../logic/types';
 import { repairWorkspace } from './repair';
 import type { Settings } from './useStore';
@@ -40,6 +40,19 @@ describe('repairWorkspace', () => {
     const memo = { ...seedMemos(seedStudies(0), 0)[0], id: 'mine', content: '# T\n\n_Prepared by Aviv Braun, Product Marketing · Sep 1 · Sources_\n\nMy words' };
     const fixed = repairWorkspace({ memos: [memo] }).memos![0];
     expect(fixed.content).toBe('# T\n\n_Sep 1 · Sources_\n\nMy words');
+  });
+
+  it('moves plans from the older lab into the sample project, once', () => {
+    const studies: Study[] = seedStudies(0).map(({ pack: _p, rec: _r, ...s }) => ({ ...s, responses: s.responses.map(({ must: _m, extra: _e, ...r }) => r) }));
+    const mine = { ...seedScenarios(0)[1], id: 'scn_mine', name: 'My own idea' };
+    const once = repairWorkspace({ studies, scenarios: [...seedScenarios(0), mine] });
+    const pro = once.studies!.find((s) => s.id === 'pro-q3')!;
+    expect(pro.pack!.today.map((p) => p.price)).toEqual([29, 79, 199]);
+    expect(pro.pack!.options.map((o) => o.name)).toContain('My own idea');
+    expect(pro.responses[0].must).toBeDefined();
+    // Deleting it afterwards must not bring it back.
+    const later = { ...once, studies: once.studies!.map((s) => (s === pro ? { ...pro, pack: { ...pro.pack!, options: [] } } : s)) };
+    expect(repairWorkspace(later).studies!.find((s) => s.id === 'pro-q3')!.pack!.options).toEqual([]);
   });
 
   it('gives the same result when run twice', () => {

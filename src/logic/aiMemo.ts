@@ -18,7 +18,7 @@ export interface AiMemoInputs {
   project: { name: string; product: string; answers: number };
   title: string;
   /** What Goldilocks already concluded. The model may reword it, not change it. */
-  findings: { summary: string; why: string[]; risks: string[]; test: string[]; limits: string[] };
+  findings: { summary: string; plans?: string[]; why: string[]; risks: string[]; test: string[]; limits: string[] };
   figures: Figure[];
   conventions: string[];
 }
@@ -51,6 +51,7 @@ export function buildAiMemoInputs(study: Study, r: Recommendation): AiMemoInputs
     title: r.title,
     findings: {
       summary: plain(r.summary),
+      ...(r.option ? { plans: r.option.plans.map((p) => `${p.name}: ${p.after ?? 'no longer sold'}${p.before && p.before !== p.after ? `, was ${p.before}` : ''}${p.notes.length ? `. ${p.notes.join(', ')}` : ''}`) } : {}),
       why: r.why.map(plain),
       risks: r.risks.map(plain),
       test: [plain(r.test.intro), ...r.test.steps.map(plain)],
@@ -106,8 +107,11 @@ export function checkGrounding(memo: AiMemo, inputs: AiMemoInputs): Grounding {
     const figure = inputs.figures.find((f) => {
       if (matches(value, f.value)) return true;
       // The display can carry words after the number, such as "55 weeks" or "27% higher".
-      const shown = parseNumber(f.display.match(/\d[\d,]*(?:\.\d+)?/)?.[0] ?? '');
-      return shown !== null && matches(value, shown);
+      // A range shows two of them: "7% to 26% less".
+      return (f.display.match(/\d[\d,]*(?:\.\d+)?/g) ?? []).some((x) => {
+        const shown = parseNumber(x);
+        return shown !== null && matches(value, shown);
+      });
     });
     const convention = !figure && CONVENTION_VALUES.some((v) => matches(value, v));
     hits.push({

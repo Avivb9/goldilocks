@@ -3,11 +3,13 @@ import { createJSONStorage, persist, type StateStorage } from 'zustand/middlewar
 import {
   DEFAULT_ASSUMPTIONS,
   DEFAULT_TIERS,
+  SAMPLE_PACK_STUDY,
   seedMemos,
   seedScenarios,
   seedStudies,
   type AppNotification,
 } from '../data/seed';
+import { setToday, surveyedPlan } from '../logic/pack';
 import { acceptsResponses } from '../logic/sample';
 import { uid } from '../logic/format';
 import { repairWorkspace } from './repair';
@@ -15,8 +17,8 @@ import type {
   Assumptions,
   BillingPeriod,
   Currency,
-  FeatureId,
   Memo,
+  Pack,
   RecommendationInputs,
   Scenario,
   Study,
@@ -28,7 +30,8 @@ export interface Toast {
   id: string;
   message: string;
   kind: 'success' | 'info' | 'error';
-  action?: { label: string; href: string };
+  /** Opens a page, or runs something such as an undo. */
+  action?: { label: string; href?: string; run?: () => void };
 }
 
 export interface Settings {
@@ -67,28 +70,13 @@ interface State {
   updateStudy: (id: string, patch: Partial<Study>) => void;
   /** Changes what the recommendation is worked out with. A value of undefined clears it. */
   updateRecommendation: (id: string, patch: RecommendationInputs) => void;
+  /** Changes a project's plans and options. Return undefined to start over. */
+  updatePack: (id: string, change: (pack: Pack | undefined) => Pack | undefined) => void;
   deleteStudy: (id: string) => void;
   duplicateStudy: (id: string) => string | null;
   /** Returns false, and changes nothing, when simulated and real answers would mix. */
   addResponses: (id: string, responses: VWResponse[]) => boolean;
   completeStudy: (id: string) => void;
-
-  // lab
-  setTiers: (tiers: Tier[]) => void;
-  updateTier: (id: string, patch: Partial<Tier>) => void;
-  toggleFeature: (tierId: string, f: FeatureId) => void;
-  setAssumptions: (patch: Partial<Assumptions>) => void;
-  selectTier: (id: string) => void;
-  loadScenario: (id: string) => void;
-  resetLab: () => void;
-
-  // scenarios
-  saveScenario: (name: string, note: string) => string;
-  renameScenario: (id: string, name: string, note?: string) => void;
-  deleteScenario: (id: string) => void;
-  duplicateScenario: (id: string) => string | null;
-  setBaseline: (id: string) => void;
-  setCompareIds: (ids: string[]) => void;
 
   // memos
   addMemo: (m: Memo) => void;
@@ -184,7 +172,27 @@ export const useStore = create<State>()(
         })),
       updateRecommendation: (id, patch) =>
         set((st) => ({
-          studies: st.studies.map((s) => (s.id === id ? { ...s, rec: { ...s.rec, ...patch }, updatedAt: new Date().toISOString() } : s)),
+          studies: st.studies.map((s) => {
+            if (s.id !== id) return s;
+            // What is charged today is one fact, so the plan the survey asked about follows it.
+            const main = s.pack && surveyedPlan(s.pack);
+            const price = patch.currentPrice;
+            const pack = s.pack && main && price && price !== main.price ? setToday(s.pack, s.pack.today.map((p) => (p.id === main.id ? { ...p, price } : p)), { unsold: undefined }) : s.pack;
+            return { ...s, rec: { ...s.rec, ...patch }, ...(pack ? { pack } : {}), updatedAt: new Date().toISOString() };
+          }),
+        })),
+      updatePack: (id, change) =>
+        set((st) => ({
+          studies: st.studies.map((s) => {
+            if (s.id !== id) return s;
+            const pack = change(s.pack);
+            if (pack === s.pack) return s;
+            const was = s.pack && surveyedPlan(s.pack)?.price;
+            const now = pack && !pack.unsold ? surveyedPlan(pack)?.price : undefined;
+            const rec = now && now !== was ? { ...s.rec, currentPrice: now } : s.rec;
+            const { pack: _, ...rest } = s;
+            return { ...rest, ...(rec ? { rec } : {}), ...(pack ? { pack } : {}), updatedAt: new Date().toISOString() };
+          }),
         })),
       deleteStudy: (id) => set((st) => ({ studies: st.studies.filter((s) => s.id !== id) })),
       duplicateStudy: (id) => {
@@ -208,6 +216,7 @@ export const useStore = create<State>()(
           live: false,
           // What you charge and sell stays true. The price and the note belonged to the old answers.
           rec: src.rec ? { ...src.rec, price: undefined, note: undefined } : undefined,
+          pack: src.pack ? { ...src.pack, chosen: undefined } : undefined,
         };
         set((st) => ({ studies: [copy, ...st.studies] }));
         return nid;
@@ -232,108 +241,6 @@ export const useStore = create<State>()(
               : s,
           ),
         })),
-
-      setTiers: (tiers) => set((st) => ({ lab: { ...st.lab, tiers } })),
-      updateTier: (id, patch) =>
-        set((st) => ({ lab: { ...st.lab, tiers: st.lab.tiers.map((t) => (t.id === id ? { ...t, ...patch } : t)) } })),
-      toggleFeature: (tierId, f) =>
-        set((st) => ({
-          lab: {
-            ...st.lab,
-            tiers: st.lab.tiers.map((t) =>
-              t.id === tierId
-                ? { ...t, features: t.features.includes(f) ? t.features.filter((x) => x !== f) : [...t.features, f] }
-                : t,
-            ),
-          },
-        })),
-      setAssumptions: (patch) =>
-        set((st) => ({ lab: { ...st.lab, assumptions: { ...st.lab.assumptions, ...patch } } })),
-      selectTier: (id) => set((st) => ({ lab: { ...st.lab, selectedTierId: id } })),
-      loadScenario: (id) => {
-        const s = get().scenarios.find((x) => x.id === id);
-        if (!s) return;
-        set((st) => ({
-          lab: {
-            ...st.lab,
-            tiers: cloneTiers(s.tiers),
-            assumptions: { ...s.assumptions, mix: { ...s.assumptions.mix } },
-            loadedScenarioId: id,
-          },
-        }));
-      },
-      resetLab: () => {
-        const base = get().scenarios.find((s) => s.isBaseline);
-        set((st) => ({
-          lab: {
-            ...st.lab,
-            tiers: cloneTiers(base?.tiers ?? DEFAULT_TIERS),
-            assumptions: base ? { ...base.assumptions, mix: { ...base.assumptions.mix } } : { ...DEFAULT_ASSUMPTIONS },
-            loadedScenarioId: base?.id ?? null,
-          },
-        }));
-      },
-
-      saveScenario: (name, note) => {
-        const id = uid('scn');
-        const now = new Date().toISOString();
-        const { lab } = get();
-        const s: Scenario = {
-          id,
-          name,
-          note,
-          tiers: cloneTiers(lab.tiers),
-          assumptions: { ...lab.assumptions, mix: { ...lab.assumptions.mix } },
-          createdAt: now,
-          updatedAt: now,
-        };
-        set((st) => ({
-          scenarios: [...st.scenarios, s],
-          lab: { ...st.lab, loadedScenarioId: id },
-          compareIds: [...st.compareIds.filter((x) => x !== id), id].slice(-3),
-        }));
-        return id;
-      },
-      renameScenario: (id, name, note) =>
-        set((st) => ({
-          scenarios: st.scenarios.map((s) =>
-            s.id === id ? { ...s, name, note: note ?? s.note, updatedAt: new Date().toISOString() } : s,
-          ),
-        })),
-      deleteScenario: (id) =>
-        set((st) => ({
-          scenarios: st.scenarios.filter((s) => s.id !== id),
-          compareIds: st.compareIds.filter((x) => x !== id),
-          lab: st.lab.loadedScenarioId === id ? { ...st.lab, loadedScenarioId: null } : st.lab,
-        })),
-      duplicateScenario: (id) => {
-        const src = get().scenarios.find((s) => s.id === id);
-        if (!src) return null;
-        const nid = uid('scn');
-        const now = new Date().toISOString();
-        set((st) => ({
-          scenarios: [
-            ...st.scenarios,
-            {
-              ...src,
-              id: nid,
-              name: `${src.name} (copy)`,
-              tiers: cloneTiers(src.tiers),
-              assumptions: { ...src.assumptions, mix: { ...src.assumptions.mix } },
-              isBaseline: false,
-              createdAt: now,
-              updatedAt: now,
-            },
-          ],
-        }));
-        return nid;
-      },
-      setBaseline: (id) =>
-        set((st) => ({
-          scenarios: st.scenarios.map((s) => ({ ...s, isBaseline: s.id === id })),
-          compareIds: st.compareIds.filter((x) => x !== id),
-        })),
-      setCompareIds: (ids) => set({ compareIds: ids.slice(0, 3) }),
 
       addMemo: (m) => set((st) => ({ memos: [m, ...st.memos] })),
       updateMemo: (id, patch) =>
@@ -363,6 +270,15 @@ export const useStore = create<State>()(
           const fresh = initialData();
           const own = <T extends { id: string }>(mine: T[], samples: T[]) => mine.filter((x) => !samples.some((y) => y.id === x.id));
           const ownStudies = st.studies.filter((s) => !s.sample);
+          // Options a person saved with the sample's plans are their work, so they stay.
+          const old = st.studies.find((s) => s.id === SAMPLE_PACK_STUDY && s.sample)?.pack;
+          fresh.studies = fresh.studies.map((s) => {
+            if (s.id !== SAMPLE_PACK_STUDY || !s.pack || !old) return s;
+            const pack = s.pack;
+            const kept = old.options.filter((o) => !pack.options.some((x) => x.id === o.id));
+            const features = [...pack.features, ...old.features.filter((f) => !pack.features.some((x) => x.id === f.id))];
+            return { ...s, pack: { ...pack, features, options: [...pack.options, ...kept] } };
+          });
           const ownScenarios = own(st.scenarios, fresh.scenarios);
           const ownBaseline = ownScenarios.some((s) => s.isBaseline);
           return {
@@ -398,8 +314,3 @@ export const useStore = create<State>()(
 
 export const toast = (message: string, kind?: Toast['kind'], action?: Toast['action']) =>
   useStore.getState().toast(message, kind, action);
-
-export function useBaseline(): Scenario {
-  const scenarios = useStore((s) => s.scenarios);
-  return scenarios.find((s) => s.isBaseline) ?? scenarios[0];
-}

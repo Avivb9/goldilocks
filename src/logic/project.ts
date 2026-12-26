@@ -37,6 +37,12 @@ export function homeStage(study: Study): StageId {
   return 'range';
 }
 
+/** The saved option the recommendation is about, if one was picked and there is a range to stand on. */
+export const chosenOption = (study: Study) => (study.pack?.chosen && hasRange(study) ? study.pack.options.find((o) => o.id === study.pack!.chosen) : undefined);
+
+/** What a project with a range recommends, in a few words: "$66 a month", or the name of a saved option. */
+export const recommendedLine = (study: Study) => chosenOption(study)?.name ?? `${money(study.rec?.price ?? Math.round(rangeOf(study).opp!), study.currency)} a ${study.billing === 'annual' ? 'year' : 'month'}`;
+
 export interface StageState {
   id: StageId;
   label: string;
@@ -45,7 +51,8 @@ export interface StageState {
   done: boolean;
 }
 
-export function projectStages(study: Study | undefined, options = 0): StageState[] {
+export function projectStages(study: Study | undefined): StageState[] {
+  const options = study?.pack?.options.length ?? 0;
   const n = study?.responses.length ?? 0;
   const ready = !!study && hasRange(study);
   const r = study && n ? rangeOf(study) : null;
@@ -53,7 +60,7 @@ export function projectStages(study: Study | undefined, options = 0): StageState
     ask: !study || study.status === 'draft' ? ['Start here', false] : [`${num(n)} ${n === 1 ? 'answer' : 'answers'}${study.status === 'fielding' ? ' so far' : ''}`, n >= MIN_ANSWERS],
     range: ready && r ? [`${money(r.pmc, study.currency)} to ${money(r.pme, study.currency)}`, true] : n >= MIN_ANSWERS ? ['No clear range', false] : [n ? `${n} of ${MIN_ANSWERS} answers` : `Needs ${MIN_ANSWERS} answers`, false],
     packages: options > 0 ? [`${num(options)} saved ${options === 1 ? 'option' : 'options'}`, true] : ['Optional', false],
-    recommendation: ready && r ? [`${money(study.rec?.price ?? Math.round(r.opp!), study.currency)} a ${study.billing === 'annual' ? 'year' : 'month'}`, true] : ['Needs a range', false],
+    recommendation: ready && study ? [recommendedLine(study), true] : ['Needs a range', false],
   };
   return STAGES.map((s) => ({ ...s, note: notes[s.id][0], done: notes[s.id][1] }));
 }

@@ -140,10 +140,10 @@ export function ProjectMenu({ study, onDeleted }: { study: Study; onDeleted?: ()
 }
 
 /** The four stages, always in view, each saying where it stands. */
-function StageBar({ study, options }: { study: Study | undefined; options: number }) {
+function StageBar({ study }: { study: Study | undefined }) {
   const { pathname } = useLocation();
   const current = pathname.split('/')[3];
-  const stages = projectStages(study, options);
+  const stages = projectStages(study);
   return (
     <nav aria-label="Project stages" className="mt-3 mb-8 no-print md:mb-10">
       <ol className="grid grid-cols-2 overflow-hidden rounded-[10px] border border-line-strong bg-surface md:grid-cols-4">
@@ -209,7 +209,7 @@ export function ProjectShell() {
         </p>
         {study && <ProjectMenu study={study} onDeleted={() => navigate(home, { replace: true })} />}
       </div>
-      <StageBar study={study} options={0} />
+      <StageBar study={study} />
       <Outlet context={{ study }} />
     </div>
   );
