@@ -41,7 +41,10 @@ async function applySubscription(sub: Sub) {
 
 export async function POST(req: Request): Promise<Response> {
   const whsec = process.env.STRIPE_WEBHOOK_SECRET;
-  if (!whsec) return fail('STRIPE_WEBHOOK_SECRET is not set', 500);
+  if (!whsec) {
+    console.error('STRIPE_WEBHOOK_SECRET is not set');
+    return fail('Not set up.', 500);
+  }
   const payload = await req.text();
   if (!verifyStripe(payload, req.headers.get('stripe-signature'), whsec)) return fail('bad signature', 400);
   const event = JSON.parse(payload) as { type: string; data: { object: Record<string, any> } };
@@ -56,6 +59,6 @@ export async function POST(req: Request): Promise<Response> {
   } catch (e) {
     console.error(e);
     // A 500 makes Stripe retry later.
-    return fail(e instanceof Error ? e.message : 'webhook failed', 500);
+    return fail('Not saved.', 500);
   }
 }

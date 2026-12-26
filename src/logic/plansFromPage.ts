@@ -74,7 +74,7 @@ export function plansFromPage(read: PageRead, study: Pick<Study, 'billing' | 'cu
   const notes: string[] = [];
   if (read.currency && read.currency !== study.currency) notes.push(`The page shows prices in ${read.currency}, but this project uses ${study.currency}. Change the prices below to ${study.currency}.`);
   if (worked.length) notes.push(yearly ? `The page has no yearly price for ${names(worked)}, so the monthly price was multiplied by 12.` : `The price for ${names(worked)} is the monthly price on a yearly plan.`);
-  if (free.length) notes.push(`${names(free)} ${free.length === 1 ? 'is' : 'are'} free, so ${free.length === 1 ? 'it was' : 'they were'} left out. The comparison is about people who pay.`);
+  if (free.length) notes.push(`${free.length === 1 ? 'The plan' : 'The plans'} ${names(free)} ${free.length === 1 ? 'costs nothing, so it was' : 'cost nothing, so they were'} left out. The comparison is about people who pay.`);
   if (unpriced.length) notes.push(`${names(unpriced)} ${unpriced.length === 1 ? 'has' : 'have'} no price on the page. Add ${unpriced.length === 1 ? 'it' : 'them'} with what a typical customer pays.`);
   if (priced.length > kept.length) notes.push(`Only the first ${MAX_PLANS} plans were added.`);
   if (read.perUser && plans.length) notes.push('Prices are for each user, so larger companies count for more. You can change this under the market settings later.');

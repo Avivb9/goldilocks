@@ -1,6 +1,7 @@
 import clsx from 'clsx';
 import { PLANS, TRIAL_DAYS, planById, seatPrice, type Billing } from '../data/pricing';
 import { openPortal, planSummary, startCheckout, useCloud } from '../lib/cloud';
+import { problemText } from '../lib/problem';
 import { Bell, CreditCard, SlidersHorizontal, User, Users } from 'lucide-react';
 import { useState } from 'react';
 import { NavLink, useNavigate, useParams } from 'react-router-dom';
@@ -274,7 +275,7 @@ function BillingTab() {
     try {
       await fn();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : 'Billing is unavailable right now. Try again in a minute.');
+      setErr(problemText(e, 'Billing is unavailable right now. Try again in a minute.'));
       setBusy(null);
     }
   };

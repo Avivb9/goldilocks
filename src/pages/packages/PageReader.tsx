@@ -2,6 +2,7 @@ import { useEffect, useId, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Button, FieldError, Input, Label } from '../../components/ui';
 import { api, useCloud } from '../../lib/cloud';
+import { problemText } from '../../lib/problem';
 import { rememberReturn } from '../../lib/returnTo';
 import { plansFromPage, type PageRead, type PlansFound } from '../../logic/plansFromPage';
 import type { Study } from '../../logic/types';
@@ -67,7 +68,7 @@ export function PageReader({ study, onFound }: { study: Study; onFound: (f: Plan
         onFound(found);
       }
     } catch (e) {
-      setProblem(e instanceof Error && !/failed to fetch|request failed/i.test(e.message) ? e.message : 'The page could not be read just now. Try again in a minute, or type your plans in below.');
+      setProblem(problemText(e, 'The page could not be read just now. Try again in a minute, or type your plans in below.'));
     } finally {
       setBusy(false);
     }

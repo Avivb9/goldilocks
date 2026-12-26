@@ -8,6 +8,7 @@ import { Button, FieldError, Input, Label, Select, Slider, Textarea } from '../c
 import { defaultQuestions } from '../data/seed';
 import { useAuthor } from '../lib/author';
 import { refreshAccount, useCloud } from '../lib/cloud';
+import { problemText } from '../lib/problem';
 import { rememberReturn } from '../lib/returnTo';
 import { ANSWER_LIMIT, liveLimit, publishStudy, surveyBrand } from '../lib/surveys';
 import { useAbility, NEEDS } from '../lib/abilities';
@@ -285,7 +286,7 @@ function AskForm({ existing, made }: { existing: Study | undefined; made: Mutabl
       updateStudy(s.id, { ...(s.pack ? { pack: withAsked(s.pack, s.asks) } : {}), status: 'fielding', live: true, sample: false, launchedAt: new Date().toISOString(), targetResponses: Math.min(s.targetResponses, max), responses: [] });
       navigate(projectHref(s.id, 'ask'), { replace: true });
     } catch (e) {
-      toast(e instanceof Error ? e.message : 'Could not publish the survey. Try again.', 'error');
+      toast(problemText(e, 'Could not publish the survey. Try again.'), 'error');
     } finally {
       setBusy(false);
     }
@@ -312,7 +313,7 @@ function AskForm({ existing, made }: { existing: Study | undefined; made: Mutabl
       try {
         await publishStudy(s, existing.status === 'fielding' ? 'fielding' : 'completed');
       } catch (e) {
-        toast(e instanceof Error ? e.message : 'Could not save the survey. Try again.', 'error');
+        toast(problemText(e, 'Could not save the survey. Try again.'), 'error');
         return;
       } finally {
         setBusy(false);

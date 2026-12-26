@@ -224,6 +224,11 @@ interface Offer {
   /** What the plan is worth to each buyer, as a share of the plan the survey asked about. */
   worth: Float64Array;
   surveyed: boolean;
+  /**
+   * The price this plan sells at today. People already pay it, so nobody is counted as put off because it is
+   * too cheap, and a rise gets no credit for winning them. Infinity when nothing is on sale yet.
+   */
+  trusted: number;
 }
 
 function maskOf(plan: Pick<Plan, 'features'>, features: PackFeature[]): number {
@@ -245,7 +250,7 @@ function makeOffers(b: Buyers, plans: Plan[], pack: Pack, fit: Record<string, nu
     const k = fit[p.id] ?? 1;
     const worth = new Float64Array(b.n);
     for (let i = 0; i < b.n; i++) worth[i] = clamp(1 + each * (bits(b.extra[i] & more) - bits(b.extra[i] & less)), 0.2, 4) * k;
-    return { id: p.id, price: p.price, seatLimit: p.seatLimit ?? Infinity, mask, worth, surveyed: p.id === asked?.id };
+    return { id: p.id, price: p.price, seatLimit: p.seatLimit ?? Infinity, mask, worth, surveyed: p.id === asked?.id, trusted: pack.unsold || !asked ? Infinity : asked.price };
   });
 }
 
@@ -259,7 +264,8 @@ function choose(b: Buyers, offers: Offer[], stop: number): Int8Array {
       const o = offers[p];
       if ((b.must[i] & ~o.mask) !== 0 || b.seats[i] > o.seatLimit) continue;
       const w = o.worth[i];
-      if (o.surveyed && o.price <= b.tooCheap[i] * w) continue;
+      const doubt = b.tooCheap[i] * w;
+      if (o.surveyed && o.price <= doubt && doubt < o.trusted) continue;
       const left = limit * w - o.price;
       if (left >= 0 && left > best) {
         best = left;

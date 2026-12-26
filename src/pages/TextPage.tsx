@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Markdown } from '../components/text';
 import { Button, ConfirmModal, Segmented, Textarea } from '../components/ui';
 import { authHeader } from '../lib/cloud';
+import { problemText } from '../lib/problem';
 import { copyFormatted } from '../lib/copy';
 import { aiMemoToMarkdown, buildAiMemoInputs, checkGrounding, type Grounding } from '../logic/aiMemo';
 import { num, relativeTime, shortDate } from '../logic/format';
@@ -92,7 +93,7 @@ export function TextPage() {
       setGrounding(checkGrounding(payload.memo, inputs));
       setMode('view');
     } catch (err) {
-      setProblem(err instanceof Error ? err.message : 'The writer could not be reached. Your text has not changed. Try again in a minute.');
+      setProblem(problemText(err, 'The writer could not be reached. Your text has not changed. Try again in a minute.'));
     } finally {
       setWriting(false);
     }

@@ -396,6 +396,9 @@ export function packFacts(study: Pick<Study, 'currency' | 'billing' | 'sample'>,
     out.push(fact('revenue', 'Change in revenue from new buyers', result.revenue.mid, changeText(result.revenue), 'estimated', `Every buyer picks the plan that suits them best, today and with the change. That is repeated ${num(242)} times with a different group of buyers and a different point where they stop. The middle 80% of the results make the range.`));
   out.push(fact('leave', 'Buyers you win today and would lose', result.leave.mid, shareText(result.leave), 'estimated', 'Buyers who take one of today’s plans and none of the new ones, from the same repeats.'));
   out.push(fact('stop', 'Where a buyer stops', 0.5, 'Between their two highest prices', 'assumed', `The survey asked at what price ${main?.name || 'the plan'} is expensive and at what price it is too expensive. People stop somewhere in between. The repeats try the whole gap.`));
+  const doubters = main && !pack.unsold ? answers.filter((r) => r.tooCheap >= main.price).length / Math.max(1, answers.length) : 0;
+  if (main && doubters > 0)
+    out.push(fact('doubt', `Find ${m(main.price)} too cheap to trust`, doubters, pc(doubters), 'measured', `Counted from the ${what}. You already sell at that price, so a higher one gets no credit for winning them.`));
   for (const p of pack.today) out.push(fact(`price.${p.id}`, `${p.name}, price today`, p.price, m(p.price), pack.unsold ? 'assumed' : 'entered', pack.unsold ? 'A first idea. Nobody pays this yet.' : `The price you typed in, ${study.billing === 'annual' ? 'a year' : 'a month'}.`));
   if (pack.today.length > 1) {
     const { split, typed } = splitToday(pack.today);

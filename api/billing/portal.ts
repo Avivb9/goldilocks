@@ -14,6 +14,6 @@ export async function POST(req: Request): Promise<Response> {
     return json({ url: s.url });
   } catch (e) {
     console.error(e);
-    return fail(e instanceof Error ? e.message : 'Billing portal failed', 500);
+    return fail('The billing page did not open. Try again in a minute.', 500);
   }
 }

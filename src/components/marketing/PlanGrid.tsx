@@ -3,6 +3,7 @@ import { ArrowRight, Check, Loader2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { openPortal, startCheckout, useCloud } from '../../lib/cloud';
+import { problemText } from '../../lib/problem';
 import { PLANS, seatPrice, type Billing } from '../../data/pricing';
 import { PrimaryLink } from './Site';
 
@@ -22,7 +23,7 @@ function BuyButton({ plan, billing, featured, label }: { plan: string; billing: 
       if (subscribed) await openPortal();
       else await startCheckout(plan, billing);
     } catch (e) {
-      setErr(e instanceof Error ? e.message : 'Checkout is unavailable right now.');
+      setErr(problemText(e, 'Checkout did not open, and you have not been charged. Try again in a minute.'));
       setBusy(false);
     }
   };

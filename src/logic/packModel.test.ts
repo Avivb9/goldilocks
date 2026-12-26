@@ -71,6 +71,21 @@ describe('comparing plans', () => {
     expect(r.leave.mid).toBeGreaterThan(0.2);
   });
 
+  it('gives a price rise no credit for buyers who find today’s price too cheap', () => {
+    // Large companies who would not trust $90 or less. People already buy at $90, so they count as buyers today.
+    const large = buyers(40, 260, 'ent');
+    const mixed = [...rs, ...large];
+    const sold = pack([plan('Pro', 90)], { market: { perSeat: true } });
+    const up = comparePlans(mixed, sold, at(sold, 100));
+    expect(up.join.high).toBe(0);
+    expect(up.revenue!.high).toBeLessThan(100 / 90 - 1 + 0.005);
+    // Going below today's price can still lose buyers who trusted today's.
+    expect(comparePlans(mixed, sold, at(sold, 45)).leave.mid).toBeGreaterThan(0);
+    // With nothing on sale there is no price that people already trust.
+    const idea = pack([plan('Pro', 90)], { unsold: true });
+    expect(comparePlans(mixed, idea, at(idea, 170)).join.high).toBeGreaterThan(0);
+  });
+
   it('adds up: staying, leaving and joining make the change in revenue', () => {
     const r = comparePlans(rs, p, at(p, 110));
     expect(r.from.stay.mid + r.from.leave.mid + r.from.join.mid).toBeCloseTo(r.revenue!.mid, 1);

@@ -4,6 +4,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Logo } from '../components/Logo';
 import { TRIAL_DAYS, planById } from '../data/pricing';
 import { signUp, startAccount, useCloud } from '../lib/cloud';
+import { problemText } from '../lib/problem';
 import { peekReturn, takeReturn } from '../lib/returnTo';
 import { useOnboarding } from '../store/onboarding';
 import { FormError, inputCls, SubmitButton } from './AuthPages';
@@ -46,7 +47,7 @@ export function StartPage() {
       await startAccount(plan.id, NO_PROFILE);
       leave();
     } catch (x) {
-      setErr(x instanceof Error ? x.message : 'Your account could not be opened. Check your connection and try again.');
+      setErr(problemText(x, 'Your account could not be opened. Check your connection and try again.'));
     } finally {
       setBusy(false);
     }
@@ -85,7 +86,7 @@ export function StartPage() {
       }
       leave();
     } catch (x) {
-      setErr(x instanceof Error ? x.message : 'Your account could not be created. Check your connection and try again.');
+      setErr(problemText(x, 'Your account could not be created. Check your connection and try again.'));
     } finally {
       setBusy(false);
     }

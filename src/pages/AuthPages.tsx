@@ -5,6 +5,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Logo } from '../components/Logo';
 import { planById } from '../data/pricing';
 import { refreshAccount, sendReset, setPassword, signIn, useCloud } from '../lib/cloud';
+import { problemText } from '../lib/problem';
 import { rememberReturn, safePath, takeReturn } from '../lib/returnTo';
 
 export function AuthShell({ title, children, aside }: { title: string; children: ReactNode; aside?: ReactNode }) {
@@ -111,7 +112,7 @@ export function SignInPage() {
         await signIn(email, pw);
       }
     } catch (x) {
-      setErr(x instanceof Error ? x.message : 'Something went wrong.');
+      setErr(problemText(x, 'That did not work. Check your connection and try again.'));
     } finally {
       setBusy(false);
     }
@@ -210,7 +211,7 @@ export function AuthCallbackPage() {
         await setPassword(pw);
         nav('/projects', { replace: true });
       } catch (x) {
-        setErr(x instanceof Error ? x.message : 'Could not save the password.');
+        setErr(problemText(x, 'The password was not saved. Check your connection and try again.'));
       } finally {
         setBusy(false);
       }

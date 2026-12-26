@@ -36,7 +36,7 @@ describe('plans from a pricing page', () => {
     const r = plansFromPage(read([plan({ name: 'Free', monthly: '$0', features: ['Reports'] }), plan({ name: 'Pro', monthly: '$49', includes: 'Free', users: '5', features: ['SSO', 'reports'] }), plan({ name: 'Enterprise', includes: 'Pro', features: ['Audit log'] })]), monthly);
     expect(r.plans.map((p) => [p.name, p.price, p.seatLimit, p.features])).toEqual([['Pro', 49, 5, ['reports', 'sso']]]);
     expect(r.features.map((f) => f.name)).toEqual(['Reports', 'SSO']);
-    expect(r.notes).toEqual(['Free is free, so it was left out. The comparison is about people who pay.', 'Enterprise has no price on the page. Add it with what a typical customer pays.']);
+    expect(r.notes).toEqual(['The plan Free costs nothing, so it was left out. The comparison is about people who pay.', 'Enterprise has no price on the page. Add it with what a typical customer pays.']);
   });
 
   it('survives plans that include each other', () => {

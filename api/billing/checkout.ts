@@ -19,7 +19,10 @@ export async function POST(req: Request): Promise<Response> {
 
     const prices = await stripe<{ data: { id: string }[] }>('prices', { 'lookup_keys[]': lookupKey(plan, billing), active: 'true', limit: 1 }, 'GET');
     const price = prices.data[0]?.id;
-    if (!price) return fail('This plan is not on sale yet. Run the Stripe setup script.', 503);
+    if (!price) {
+      console.error(`No active Stripe price for ${plan}, ${billing}. Run scripts/stripe-setup.mjs.`);
+      return fail('This plan is not on sale yet.', 503);
+    }
 
     let customer = account.stripeCustomerId;
     if (!customer) {
@@ -49,6 +52,6 @@ export async function POST(req: Request): Promise<Response> {
     return json({ url: session.url });
   } catch (e) {
     console.error(e);
-    return fail(e instanceof Error ? e.message : 'Checkout failed', 500);
+    return fail('The payment page did not open. You have not been charged. Try again in a minute.', 500);
   }
 }
