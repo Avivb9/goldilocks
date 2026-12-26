@@ -7,7 +7,7 @@ import { NumberField } from '../../components/NumberField';
 import { Button, Label, Segmented, Select, Slider, Switch, Textarea } from '../../components/ui';
 import { currencySymbol, num } from '../../logic/format';
 import { addFeatures, changePlan, changeText, featureNames, newPlan, removeFeature, setDraft, setToday, seatsText, surveyedPlan, toggleFeature, triedPlans, updateFeature, type PlanChange } from '../../logic/pack';
-import { ASSUMED, buyerMix, comparePlans, featureShares, MAX_FEATURES, MAX_PLANS, splitToday, sweepPrice, type Fit, type PackResult, type Reason } from '../../logic/packModel';
+import { ASSUMED, buyerMix, comparePlans, featureShares, MAX_FEATURES, MAX_PLANS, poorFit, splitToday, sweepPrice, type Fit, type PackResult, type Reason } from '../../logic/packModel';
 import { SEGMENT_LABEL, SEGMENT_SIZE, SEGMENTS, type Pack, type Plan, type Segment, type SegmentMix, type Study, type VWResponse } from '../../logic/types';
 import { per, planColors, pricer, SpanBar, todayName } from './parts';
 
@@ -245,7 +245,7 @@ export function FeatureTable({ study, pack, answers, change, changeWithUndo }: {
 
 const pctTick = (v: number) => (v === 0 ? 'Same' : `${v > 0 ? '+' : '−'}${Math.abs(Math.round(v))}%`);
 
-export function PriceSweepChart({ study, pack, answers, planId, onPlan, onUse }: { study: Study; pack: Pack; answers: VWResponse[]; planId: string; onPlan: (id: string) => void; onUse: (planId: string, price: number) => void }) {
+export function PriceSweepChart({ study, pack, answers, planId, accepted, onPlan, onUse }: { study: Study; pack: Pack; answers: VWResponse[]; planId: string; accepted: [number, number] | null; onPlan: (id: string) => void; onUse: (planId: string, price: number) => void }) {
   const m = pricer(study);
   const id = useId();
   const plans = triedPlans(pack);
@@ -277,6 +277,9 @@ export function PriceSweepChart({ study, pack, answers, planId, onPlan, onUse }:
   const inside = best && plan.price >= best[0] && plan.price <= best[1];
   const target = best ? prices.filter((p) => p >= best[0] && p <= best[1]) : [];
   const use = target[Math.floor(target.length / 2)];
+  // The best price may lie beyond the last one tried.
+  const open = !!best && best[1] >= prices[prices.length - 1];
+  const above = !!best && !!accepted && plan.id === pack.surveyed && best[0] > accepted[1];
   // The far ends can fall off a cliff. Below 60% less nobody needs the detail.
   const floor = Math.max(-60, Math.floor(Math.min(...data.map((d) => d.band[0])) / 20) * 20);
   const ceil = Math.max(20, Math.ceil(Math.max(...data.map((d) => d.band[1])) / 20) * 20);
@@ -286,11 +289,16 @@ export function PriceSweepChart({ study, pack, answers, planId, onPlan, onUse }:
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
         <div>
           <h3 className="font-display text-[22px] leading-tight">
-            {best ? (best[0] === best[1] ? `Strongest around ${m(best[0])}` : `Strongest from ${m(best[0])} to ${m(best[1])}`) : 'No price stands out'}
+            {best ? (open ? `Strongest at ${m(best[0])} or more` : best[0] === best[1] ? `Strongest around ${m(best[0])}` : `Strongest from ${m(best[0])} to ${m(best[1])}`) : 'No price stands out'}
           </h3>
           <p className={clsx(lead, 'mt-1.5')}>
             {best ? (inside ? `${plan.name} at ${m(plan.price)} is inside that stretch.` : `${plan.name} is at ${m(plan.price)} in this option.`) : 'None of these prices brings in clearly more than the others.'} The other plans keep their prices.
           </p>
+          {above && (
+            <p className={clsx(lead, 'mt-1.5')}>
+              That is above {m(Math.round(accepted[1]))}, the top of the range buyers accept. Fewer customers who each pay more can still bring in more money, but more people will object. Test a smaller step first.
+            </p>
+          )}
         </div>
         <div className="flex flex-wrap items-end gap-3">
           {plans.length > 1 && (
@@ -305,7 +313,7 @@ export function PriceSweepChart({ study, pack, answers, planId, onPlan, onUse }:
               </Select>
             </div>
           )}
-          {best && !inside && use !== undefined && (
+          {best && !inside && !above && use !== undefined && (
             <Button className="h-10" onClick={() => onUse(plan.id, use)}>
               Try {m(use)}
             </Button>
@@ -575,6 +583,7 @@ export function MarketSettings({ study, pack, answers, fit, change, onEditToday 
   const market = (patch: Partial<Pack['market']>) => change((p) => ({ ...p, market: { ...p.market, ...patch } }));
   const worth = pack.market.worth ?? ASSUMED.worth;
   const { split, typed } = splitToday(pack.today);
+  const limited = pack.today.filter((p) => p.seatLimit !== null);
   const block = 'border-t border-line pt-5';
   const h3 = 'flex flex-wrap items-center gap-2.5 text-[16px] font-semibold';
   return (
@@ -613,7 +622,9 @@ export function MarketSettings({ study, pack, answers, fit, change, onEditToday 
 
       <section className={block}>
         <h3 className={h3}>Users at a typical company</h3>
-        <p className={clsx(lead, 'mt-1')}>This decides who outgrows a plan with a user limit.</p>
+        <p className={clsx(lead, 'mt-1')}>
+          This decides who outgrows a plan with a user limit{limited.length ? ` (${limited.map((p) => `${p.name}: ${seatsText(p.seatLimit).toLowerCase()}`).join(', ')})` : ''}.
+        </p>
         <div className="mt-4 grid gap-4 sm:grid-cols-3">
           {sizes.map((s) => (
             <NumberField key={s} id={`${id}-seats-${s}`} label={SEGMENT_LABEL[s]} hint={pack.market.seats?.[s] === undefined ? 'Assumed' : undefined} placeholder={String(ASSUMED.seats[s])} value={pack.market.seats?.[s]} min={1} max={1_000_000} error="1 or more." onCommit={(v) => market({ seats: { ...pack.market.seats, [s]: v } })} />
@@ -650,7 +661,7 @@ export function MarketSettings({ study, pack, answers, fit, change, onEditToday 
           <p className={clsx(lead, 'mt-1')}>
             {typed ? `${pack.today.map((p) => `${p.name} ${Math.round(split[p.id] * 100)}%`).join(', ')} of new customers.` : 'An even split, because the real one isn’t filled in. It has a large effect on the result.'}
           </p>
-          {fit && fit.off > 0.08 && (
+          {fit && poorFit(fit) && (
             <p className="mt-3 rounded-[10px] bg-dear-wash p-3 text-[14px] leading-relaxed text-dear-deep ring-1 ring-dear-line">
               The answers don’t fit this split. The closest match is {pack.today.map((p) => `${p.name} ${Math.round(fit.got[p.id] * 100)}%`).join(', ')}. Check the prices and which plan the survey asked about.
             </p>
@@ -662,10 +673,7 @@ export function MarketSettings({ study, pack, answers, fit, change, onEditToday 
           )}
         </section>
       )}
-      <p className="text-[14px] text-muted lg:col-span-2">
-        {study.sample ? 'The example starts from simulated answers. ' : ''}
-        {pack.today.some((p) => p.seatLimit !== null) ? `${pack.today.filter((p) => p.seatLimit !== null).map((p) => `${p.name}: ${seatsText(p.seatLimit).toLowerCase()}`).join('. ')}.` : ''}
-      </p>
+      {study.sample && <p className="text-[14px] text-muted lg:col-span-2">The example starts from simulated answers.</p>}
     </div>
   );
 }

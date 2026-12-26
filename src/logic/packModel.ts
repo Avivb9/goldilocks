@@ -312,6 +312,9 @@ export interface Fit {
   off: number;
 }
 
+/** The answers can't be matched with the split of customers, so the comparison starts from something else than reality. */
+export const poorFit = (fit: Fit | null) => !!fit && fit.off > 0.08;
+
 /**
  * How new customers split over today's plans, adding up to 1. Typed in, or an even split until someone does.
  * Without it the model would send nearly everyone to the cheapest plan, which is not what real companies see.

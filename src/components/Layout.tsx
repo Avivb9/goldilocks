@@ -480,8 +480,8 @@ export function Layout() {
         </header>
         <AccountBar />
         <MobileNav />
-        <main id="content" tabIndex={-1} className="flex-1 overflow-y-auto outline-none">
-          <div className="mx-auto max-w-[1320px] px-4 py-8 md:px-10">
+        <main id="content" tabIndex={-1} className="relative flex-1 overflow-y-auto outline-none">
+          <div className="mx-auto max-w-[1320px] px-4 py-8 md:px-10 print:max-w-none print:p-0">
             <Suspense fallback={<PageLoading />}>
               <Outlet />
             </Suspense>

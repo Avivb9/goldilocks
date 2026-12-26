@@ -76,10 +76,19 @@ export function ComparePlans({ study, pack }: { study: Study; pack: Pack }) {
                   <span className="min-w-0">
                     <span className="block text-[15px] font-semibold break-words">{o.name}</span>
                     {o.note && <span className="block text-[14px] leading-snug text-muted">{o.note}</span>}
+                    {pack.chosen === o.id && (
+                      <span className="mt-1 block sm:hidden">
+                        <Badge tone="green">Recommended</Badge>
+                      </span>
+                    )}
                   </span>
                 </label>
-                {pack.chosen === o.id && <Badge tone="green">Recommended</Badge>}
-                <Button className="hidden h-10 sm:inline-flex" onClick={() => open(o)}>
+                {pack.chosen === o.id && (
+                  <span className="hidden sm:block">
+                    <Badge tone="green">Recommended</Badge>
+                  </span>
+                )}
+                <Button className="h-10 max-sm:hidden" onClick={() => open(o)}>
                   Open
                 </Button>
                 <Menu
@@ -134,19 +143,7 @@ function CompareTable({ pack, rows, m, then, todayRoom, onRecommend, onOpen }: {
   const paid = (v: number) => m(v < 10 ? Math.round(v * 100) / 100 : Math.round(v));
   const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
   const some = (v: number) => (v < 0.005 ? 'Almost none' : about(v));
-  const line = (label: string, today: ReactNode, each: (r: (typeof rows)[number]) => ReactNode) => (
-    <tr>
-      <th scope="row" className={head}>
-        {label}
-      </th>
-      <td className={cell}>{today}</td>
-      {rows.map((r) => (
-        <td key={r.option.id} className={cell}>
-          {each(r)}
-        </td>
-      ))}
-    </tr>
-  );
+  type Row = (typeof rows)[number];
   const planList = (plans: Plan[], notes: boolean) => (
     <ul className="space-y-1.5">
       {plans.map((p) => {
@@ -163,66 +160,123 @@ function CompareTable({ pack, rows, m, then, todayRoom, onRecommend, onOpen }: {
       })}
     </ul>
   );
+  const revenue = (r: Row) =>
+    r.result.revenue ? (
+      <>
+        <span className="block font-semibold tabular">{changeText(r.result.revenue)}</span>
+        <span className="mt-2 mb-1.5 block">
+          <SpanBar span={r.result.revenue} scale={far} size="sm" />
+        </span>
+        <span className="text-[14px] text-muted">{verdictText(r.result.revenue)}</span>
+      </>
+    ) : (
+      'Nothing to compare with'
+    );
+  const changed = (r: Row) =>
+    r.changes.length ? (
+      <ul className="list-disc space-y-1 pl-4 text-[14px]">
+        {r.changes.map((c) => (
+          <li key={c.text}>{c.text}</li>
+        ))}
+      </ul>
+    ) : (
+      'Nothing'
+    );
+  const buttons = (r: Row) => (
+    <span className="flex flex-wrap gap-2">
+      <Button variant={pack.chosen === r.option.id ? 'secondary' : 'primary'} aria-pressed={pack.chosen === r.option.id} onClick={() => onRecommend(r.option)}>
+        {pack.chosen === r.option.id ? 'Take out of recommendation' : 'Recommend this'}
+      </Button>
+      <Button onClick={() => onOpen(r.option)}>Open</Button>
+    </span>
+  );
+  // `today` is null where there is nothing to say about today's plans.
+  const lines: { label: string; today: string | null; each: (r: Row) => string }[] = [
+    { label: 'Buyers who leave', today: null, each: (r) => cap(shareText(r.result.leave)) },
+    { label: 'New buyers', today: null, each: (r) => cap(shareText(r.result.join)) },
+    { label: 'Buyers who take a plan', today: about(1 - base.noneToday), each: (r) => about(1 - r.result.noneThen) },
+    ...(pack.market.perSeat ? [] : [{ label: 'A customer pays', today: base.paidToday ? `About ${paid(base.paidToday)}` : 'Nobody buys', each: (r: Row) => (r.result.paidThen ? `About ${paid(r.result.paidThen)}` : 'Nobody buys') }]),
+    ...(pack.today.length > 1
+      ? [
+          { label: 'Move to a dearer plan', today: null, each: (r: Row) => some(r.result.moveUp) },
+          { label: 'Move to a cheaper plan', today: null, each: (r: Row) => some(r.result.moveDown) },
+        ]
+      : []),
+    { label: 'Would pay 20% more', today: about(todayRoom), each: (r) => about(r.result.room) },
+  ];
+  const line = (label: string, today: ReactNode, each: (r: Row) => ReactNode) => (
+    <tr key={label}>
+      <th scope="row" className={head}>
+        {label}
+      </th>
+      <td className={cell}>{today}</td>
+      {rows.map((r) => (
+        <td key={r.option.id} className={cell}>
+          {each(r)}
+        </td>
+      ))}
+    </tr>
+  );
   return (
-    <div className="mt-3 overflow-x-auto" tabIndex={0} role="region" aria-label="Options next to each other">
-      <table className="w-full table-fixed border-collapse" style={{ minWidth: 330 + rows.length * 230 }}>
-        <thead>
-          <tr>
-            <td className="w-[150px]" />
-            <th scope="col" className="w-[190px] py-3 pr-5 text-left align-bottom text-[16px] font-semibold">
-              {then}
-            </th>
-            {rows.map((r) => (
-              <th key={r.option.id} scope="col" className="py-3 pr-5 text-left align-bottom text-[16px] font-semibold">
-                {r.option.name}
+    <>
+      {/* A small screen gets one block for each option, a wide one the table. */}
+      <div className="mt-4 space-y-4 lg:hidden">
+        {rows.map((r) => (
+          <section key={r.option.id} aria-label={r.option.name} className="rounded-[10px] border border-line bg-surface p-5">
+            <h3 className="text-[17px] leading-snug font-semibold">{r.option.name}</h3>
+            <div className="mt-3 text-[15px]">
+              <p className="mb-1 text-[14px] text-muted">Revenue from new buyers</p>
+              {revenue(r)}
+            </div>
+            <dl className="mt-4 text-[15px]">
+              {lines.map((l) => (
+                <div key={l.label} className="flex items-baseline justify-between gap-4 border-t border-line py-2.5">
+                  <dt className="text-[14px] text-muted">{l.label}</dt>
+                  <dd className="text-right">
+                    {l.each(r)}
+                    {l.today && (
+                      <span className="block text-[13px] text-muted">
+                        {then}: {l.today.toLowerCase()}
+                      </span>
+                    )}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            <div className="border-t border-line py-3 text-[15px]">{planList(r.option.plans, true)}</div>
+            <div className="border-t border-line pt-3 pb-4 text-[15px]">
+              <p className="mb-1 text-[14px] text-muted">What changes</p>
+              {changed(r)}
+            </div>
+            {buttons(r)}
+          </section>
+        ))}
+      </div>
+      <div className="mt-3 hidden overflow-x-auto lg:block" tabIndex={0} role="region" aria-label="Options next to each other">
+        <table className="w-full table-fixed border-collapse" style={{ minWidth: 330 + rows.length * 230 }}>
+          <thead>
+            <tr>
+              <td className="w-[150px]" />
+              <th scope="col" className="w-[190px] py-3 pr-5 text-left align-bottom text-[16px] font-semibold">
+                {then}
               </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {line('Revenue from new buyers', 'Your starting point', (r) =>
-            r.result.revenue ? (
-              <>
-                <span className="block font-semibold tabular">{changeText(r.result.revenue)}</span>
-                <span className="mt-2 mb-1.5 block">
-                  <SpanBar span={r.result.revenue} scale={far} size="sm" />
-                </span>
-                <span className="text-[14px] text-muted">{verdictText(r.result.revenue)}</span>
-              </>
-            ) : (
-              'Nothing to compare with'
-            ),
-          )}
-          {line('Buyers who leave', 'None', (r) => cap(shareText(r.result.leave)))}
-          {line('New buyers', 'None', (r) => cap(shareText(r.result.join)))}
-          {line('Buyers who take a plan', about(1 - base.noneToday), (r) => about(1 - r.result.noneThen))}
-          {!pack.market.perSeat && line('A customer pays', base.paidToday ? `About ${paid(base.paidToday)}` : 'Nobody buys', (r) => (r.result.paidThen ? `About ${paid(r.result.paidThen)}` : 'Nobody buys'))}
-          {pack.today.length > 1 && line('Move to a dearer plan', 'None', (r) => some(r.result.moveUp))}
-          {pack.today.length > 1 && line('Move to a cheaper plan', 'None', (r) => some(r.result.moveDown))}
-          {line('Would pay 20% more', about(todayRoom), (r) => about(r.result.room))}
-          {line('Plans', planList(pack.today, false), (r) => planList(r.option.plans, true))}
-          {line('What changes', 'Nothing', (r) =>
-            r.changes.length ? (
-              <ul className="list-disc space-y-1 pl-4 text-[14px]">
-                {r.changes.map((c) => (
-                  <li key={c.text}>{c.text}</li>
-                ))}
-              </ul>
-            ) : (
-              'Nothing'
-            ),
-          )}
-          {line('', '', (r) => (
-            <span className="flex flex-wrap gap-2">
-              <Button variant={pack.chosen === r.option.id ? 'secondary' : 'primary'} aria-pressed={pack.chosen === r.option.id} onClick={() => onRecommend(r.option)}>
-                {pack.chosen === r.option.id ? 'Take out of recommendation' : 'Recommend this'}
-              </Button>
-              <Button onClick={() => onOpen(r.option)}>Open</Button>
-            </span>
-          ))}
-        </tbody>
-      </table>
-    </div>
+              {rows.map((r) => (
+                <th key={r.option.id} scope="col" className="py-3 pr-5 text-left align-bottom text-[16px] font-semibold">
+                  {r.option.name}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {line('Revenue from new buyers', 'Your starting point', revenue)}
+            {lines.map((l) => line(l.label, l.today ?? 'None', l.each))}
+            {line('Plans', planList(pack.today, false), (r) => planList(r.option.plans, true))}
+            {line('What changes', 'Nothing', changed)}
+            {line('', '', buttons)}
+          </tbody>
+        </table>
+      </div>
+    </>
   );
 }
 

@@ -218,7 +218,7 @@ input[type='range'].gl-range::-moz-range-thumb {
 
 @media print {
   @page {
-    margin: 18mm 16mm;
+    margin: 13mm 16mm;
   }
   body {
     background: white !important;

@@ -1,6 +1,6 @@
-import { money, num } from './format';
+import { money, num, timeText } from './format';
 import { changesFrom, comparedWith, changeText, packFacts, percent, planNotes, shareText, surveyedPlan, verdictOf } from './pack';
-import { buyersFrom, comparePlans, splitToday, type PackResult } from './packModel';
+import { buyersFrom, comparePlans, fitToday, poorFit, splitToday, type PackResult } from './packModel';
 import { chosenOption, hasRange } from './project';
 import { DEFAULT_TEST, factsIn, list, MAX_SPLIT_WEEKS, recommend, sampleSizePerArm, type Fact, type FactKind, type Line, type OptionPlan, type Recommendation, type TestPlan } from './recommendation';
 import { SEGMENT_LABEL, SEGMENTS, type Pack, type Study } from './types';
@@ -103,6 +103,7 @@ export function recommendOption(study: Study, trim = true): Recommendation | nul
   const limits = [...base.limits];
   const thin = SEGMENTS.filter((s) => result.bySize[s].answers > 0 && result.bySize[s].answers < 20);
   if (thin.length) limits.push([`Under 20 answers came from ${list(thin.map((s) => SEGMENT_LABEL[s]))}, so what happens there is a guess.`]);
+  if (!pack.unsold && poorFit(fitToday(answers, pack))) limits.push(['The answers don’t match who takes which plan today, so the change in revenue is rougher than usual. The Packages page shows the difference.']);
   if (pack.today.length > 1 || option.plans.length > 1)
     limits.push([
       pack.unsold
@@ -155,7 +156,7 @@ function optionTest(x: { study: Study; pack: Pack; result: PackResult; now: stri
   const pay: Line = ['Keep the new plans if at least ', pass, ' of the buyers who see them become customers. They would pay about ', paidThen, ' on average instead of ', paidNow, ', so at that share you earn the same.'];
   if (Number.isFinite(weeks) && weeks <= MAX_SPLIT_WEEKS) {
     const armFact = fact('test.perArm', 'Buyers needed for each set of plans', perArm, num(perArm), 'estimated', `Enough to tell ${pc(buyRate)} from ${(needed * 100).toFixed(1)}% with 95% confidence and an 80% chance of seeing a real difference.`);
-    const weeksFact = fact('test.weeks', 'Length of the test', weeks, `${num(weeks)} ${weeks === 1 ? 'week' : 'weeks'}`, 'estimated', `${num(perArm * 2)} buyers at ${num(buyers)} a month.`);
+    const weeksFact = fact('test.weeks', 'Length of the test', weeks, timeText(weeks), 'estimated', `${num(perArm * 2)} buyers at ${num(buyers)} a month.`);
     return {
       mode: 'split',
       facts: [buyersFact, rateFact, pass, armFact, weeksFact, paidNow, paidThen],

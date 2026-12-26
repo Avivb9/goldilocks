@@ -7,7 +7,7 @@ import { OnRequest } from '../../components/OnRequest';
 import { Button, FieldError, Input, Label, Modal, Slider, Textarea } from '../../components/ui';
 import { currencySymbol, num, relChange, signedPct } from '../../logic/format';
 import { changePlan, changesFrom, comparedWith, DRAFT_NAME, hasUnsaved, openedOption, packFacts, planNotes, resetDraft, samePlans, saveOpened, saveOption, seatsText, shareText, suggestName, surveyedPlan, triedPlans } from '../../logic/pack';
-import { buyersFrom, comparePlans, FEW_ANSWERS, fitToday, type PackResult } from '../../logic/packModel';
+import { buyersFrom, comparePlans, FEW_ANSWERS, fitToday, poorFit, type PackResult } from '../../logic/packModel';
 import { projectHref } from '../../logic/project';
 import { SEGMENT_LABEL, SEGMENTS, type Pack, type Plan, type Study } from '../../logic/types';
 import { MIN_ANSWERS, type VWResult } from '../../logic/vanWestendorp';
@@ -32,6 +32,7 @@ export function TryPlans({ study, pack, range, onEditToday }: { study: Study; pa
   const trim = useStore((s) => s.settings.defaults.trimOutliers);
   const [picked, setPicked] = useState(pack.surveyed);
   const [saving, setSaving] = useState(false);
+  const [askMarket, setAskMarket] = useState(0);
 
   const change = useCallback((fn: (p: Pack) => Pack) => updatePack(study.id, (p) => (p ? fn(p) : p)), [study.id, updatePack]);
   /** For changes that throw something away. */
@@ -62,6 +63,7 @@ export function TryPlans({ study, pack, range, onEditToday }: { study: Study; pa
 
   const selected = plans.find((p) => p.id === picked) ?? plans.find((p) => p.id === pack.surveyed) ?? plans[0];
   const main = surveyedPlan(pack);
+  const fit = useMemo(() => fitToday(answers, shown), [answers, shown]);
   const accepted: [number, number] | null = range.pmc !== null && range.pme !== null ? [range.pmc, range.pme] : null;
 
   return (
@@ -101,6 +103,14 @@ export function TryPlans({ study, pack, range, onEditToday }: { study: Study; pa
             ))}
           </ul>
           <p className="mt-2 text-[13px] text-muted">{study.billing === 'annual' ? 'Yearly' : 'Monthly'} prices{pack.market.perSeat ? ' for each user' : ''}.</p>
+          {poorFit(fit) && (
+            <p className="mt-3 border-t border-line pt-3 text-[14px] leading-relaxed text-ink-2">
+              The answers don’t match who takes which plan {pack.unsold ? 'here' : 'today'}, so read the result with care.{' '}
+              <button type="button" onClick={() => setAskMarket((n) => n + 1)} className="font-semibold text-pine underline underline-offset-4">
+                See the difference
+              </button>
+            </p>
+          )}
         </section>
 
         <section aria-labelledby="pack-option" className="rounded-[10px] border border-ink bg-surface p-5">
@@ -160,7 +170,7 @@ export function TryPlans({ study, pack, range, onEditToday }: { study: Study; pa
           {() => <FeatureTable study={study} pack={pack} answers={answers} change={change} changeWithUndo={changeWithUndo} />}
         </OnRequest>
         <OnRequest title="Revenue at every price" note="One plan’s price moves, the rest stays as it is.">
-          {() => <PriceSweepChart study={study} pack={shown} answers={answers} planId={selected?.id ?? ''} onPlan={setPicked} onUse={(id, price) => change((x) => changePlan(x, id, { price }))} />}
+          {() => <PriceSweepChart study={study} pack={shown} answers={answers} planId={selected?.id ?? ''} accepted={accepted} onPlan={setPicked} onUse={(id, price) => change((x) => changePlan(x, id, { price }))} />}
         </OnRequest>
         {changes.length > 1 && (
           <OnRequest title="What each change does alone" note={`${changes.length} changes from ${pack.unsold ? 'your first idea' : 'today'}.`}>
@@ -181,8 +191,8 @@ export function TryPlans({ study, pack, range, onEditToday }: { study: Study; pa
             />
           )}
         </OnRequest>
-        <OnRequest title="Your market" note="Company sizes, users per company and what a feature is worth.">
-          {() => <MarketSettings study={study} pack={pack} answers={answers} fit={fitToday(answers, shown)} change={change} onEditToday={onEditToday} />}
+        <OnRequest title="Your market" asked={askMarket} note="Company sizes, users per company and what a feature is worth.">
+          {() => <MarketSettings study={study} pack={pack} answers={answers} fit={fit} change={change} onEditToday={onEditToday} />}
         </OnRequest>
         <OnRequest title="Where these numbers come from" note="Every number, marked measured, estimated, typed in or assumed.">
           {() => <FactTable facts={facts} />}

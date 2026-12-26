@@ -22,9 +22,9 @@ export type LineExtras = (id: string, text: Line) => ReactNode;
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="grid gap-x-8 gap-y-3 border-t border-line-strong py-7 md:grid-cols-[168px_minmax(0,1fr)] print:grid-cols-[34mm_minmax(0,1fr)] print:py-3.5">
+    <section className="grid gap-x-8 gap-y-3 border-t border-line-strong py-7 md:grid-cols-[168px_minmax(0,1fr)] print:grid-cols-[42mm_minmax(0,1fr)] print:gap-x-5 print:py-3">
       <h2 className="font-display text-[19px] leading-snug print:text-[13px]">{title}</h2>
-      <div className="min-w-0 text-[16px] leading-[1.65] text-ink-2 print:text-[12px] print:leading-[1.5]">{children}</div>
+      <div className="min-w-0 text-[16px] leading-[1.65] text-ink-2 print:text-[12px] print:leading-[1.45]">{children}</div>
     </section>
   );
 }

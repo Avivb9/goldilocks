@@ -52,6 +52,9 @@ export function startingPrices(low: number, best: number, high: number): [number
   return [cap(nicePrice(low * 0.5)), cap(middle >= low && middle <= high ? middle : Math.round(best)), cap(nicePrice(high * 2))];
 }
 
+/** A length of time people can picture: weeks, or years once there are more than two of them. */
+export const timeText = (weeks: number): string => (weeks > 104 ? `${num(Math.round(weeks / 52))} years` : `${num(weeks)} ${weeks === 1 ? 'week' : 'weeks'}`);
+
 export function relativeTime(iso: string, now = Date.now()): string {
   const diff = (now - new Date(iso).getTime()) / 1000;
   if (diff < 45) return 'just now';

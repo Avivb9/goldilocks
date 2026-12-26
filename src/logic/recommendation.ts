@@ -1,4 +1,4 @@
-import { money, num } from './format';
+import { money, num, timeText } from './format';
 import { hashString, mulberry32 } from './rng';
 import { SEGMENT_LABEL, SEGMENTS, type RecommendationInputs, type Segment, type Study, type VWResponse } from './types';
 import { computeTrimmed, computeVW, curvesAt, filterSegment, hasEnough, MIN_ANSWERS, quantile, trimOutliers, type VWResult } from './vanWestendorp';
@@ -298,7 +298,7 @@ function testPlan(x: {
   const perArm = sampleSizePerArm(buyRate, needed);
   const weeks = Math.ceil((perArm * 2) / (Math.max(1, buyers) / WEEKS_A_MONTH));
   const armFact = fact('test.perArm', 'Buyers needed for each price', perArm, num(perArm), 'estimated', `Enough to tell ${pc(buyRate)} from ${(needed * 100).toFixed(1)}% with 95% confidence and an 80% chance of seeing a real difference.`);
-  const weeksFact = fact('test.weeks', 'Length of the test', weeks, `${num(weeks)} ${weeks === 1 ? 'week' : 'weeks'}`, 'estimated', `${num(perArm * 2)} buyers at ${num(buyers)} a month.`);
+  const weeksFact = fact('test.weeks', 'Length of the test', weeks, timeText(weeks), 'estimated', `${num(perArm * 2)} buyers at ${num(buyers)} a month.`);
   const highFact = higher === price ? priceFact : other;
   const lowFact = higher === price ? other : priceFact;
   const facts = [buyersFact, rateFact, needFact, armFact, weeksFact];
