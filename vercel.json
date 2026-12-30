@@ -11,6 +11,13 @@
         { "key": "X-Robots-Tag", "value": "noindex" },
         { "key": "Referrer-Policy", "value": "no-referrer" }
       ]
+    },
+    {
+      "source": "/join/(.*)",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex" },
+        { "key": "Referrer-Policy", "value": "no-referrer" }
+      ]
     }
   ],
   "rewrites": [{ "source": "/((?!api/).*)", "destination": "/index.html" }]

@@ -1,3 +1,5 @@
+import type { SwitchedOn } from '../lib/abilities';
+
 /**
  * Plans shown on /, /pricing, /start and in Settings → Billing.
  * Proposed launch prices. Change them here and every page follows.
@@ -10,6 +12,11 @@ export const TRIAL_DAYS = 14;
 
 /** Months charged when billed yearly: 20% off, so 12 months cost 9.6. */
 export const ANNUAL_MONTHS_PAID = 9.6;
+
+/** How many people the owner can invite to one project. The database holds the same limit. */
+export const TEAM_PEOPLE = 25;
+
+const EVERY_STAGE = 'Range, packages and recommendation';
 
 export interface Plan {
   id: 'free' | 'starter' | 'team' | 'business';
@@ -31,7 +38,7 @@ export const PLANS: Plan[] = [
     price: 0,
     unit: 'forever',
     blurb: 'See the finished example, then run one small survey of your own.',
-    features: ['1 live survey', 'Up to 50 answers per project', 'CSV import and export', 'Range, packages and recommendation'],
+    features: ['1 live survey', 'Up to 50 answers per project', 'CSV import and export', EVERY_STAGE],
     cta: 'Start free',
   },
   {
@@ -40,7 +47,7 @@ export const PLANS: Plan[] = [
     price: 10,
     unit: 'per month',
     blurb: 'For one product marketer pricing one product.',
-    features: ['2 live surveys', 'Up to 500 answers per project', 'CSV import and export', 'Range, packages and recommendation'],
+    features: ['2 live surveys', 'Up to 500 answers per project', 'CSV import and export', EVERY_STAGE],
     cta: 'Start 14-day trial',
     trial: true,
   },
@@ -50,7 +57,7 @@ export const PLANS: Plan[] = [
     price: 40,
     unit: 'per month',
     blurb: 'For pricing several plans or products at once.',
-    features: ['10 live surveys', 'Up to 5,000 answers per project', 'CSV import and export', 'Range, packages and recommendation'],
+    features: ['10 live surveys', 'Up to 5,000 answers per project', 'CSV import and export', EVERY_STAGE],
     cta: 'Start 14-day trial',
     featured: true,
     trial: true,
@@ -66,6 +73,24 @@ export const PLANS: Plan[] = [
   },
 ];
 
+/** The plans with what works right now. */
+export const plansNow = (on: SwitchedOn): Plan[] =>
+  PLANS.map((p) => ({
+    ...p,
+    features: [
+      ...p.features.map((f) => (on.sharing && f === EVERY_STAGE ? 'Range, packages and a recommendation you can share' : f)),
+      ...(on.teams && p.id === 'team' ? [`Up to ${TEAM_PEOPLE} people in each project, at no extra cost`] : []),
+    ],
+  }));
+
+/** Whether other people can join in, as far as that works right now. */
+export const togetherAnswer = (on: SwitchedOn): string =>
+  on.teams
+    ? 'Yes, on the Team plan. You invite people by email address and work on the same project. They need a free account, not a plan. People who only read and comment need no account at all: send them a link to the recommendation.'
+    : on.sharing
+      ? 'They can read and comment. Send a link to the recommendation, and nobody needs an account to open it. Working in the same project is not possible yet.'
+      : 'Not yet. Each account is for one person. You can copy, print or save a recommendation and send it to anyone.';
+
 export type Billing = 'monthly' | 'annual';
 
 /** Monthly price for the chosen billing period, rounded to whole dollars. */
@@ -79,7 +104,7 @@ export function planById(id: string | null | undefined): Plan | undefined {
   return PLANS.find((p) => p.id === id);
 }
 
-export const BILLING_FAQ: [string, string][] = [
+export const billingQuestions = (on: SwitchedOn): [string, string][] => [
   [
     'How does the free trial work?',
     `Starter and Team come with a ${TRIAL_DAYS}-day trial with the full limits of the plan. No card is needed to start. When the trial ends you choose a plan or drop to Free, and your projects stay put.`,
@@ -88,6 +113,6 @@ export const BILLING_FAQ: [string, string][] = [
   ['What counts as a live survey?', 'A survey whose link is open and taking answers. Drafts, closed surveys, imported files and the example don’t count.'],
   ['Do the people who answer cost anything?', 'No. They never need an account. Your plan sets how many answers each project can collect.'],
   ['Is there a discount for paying yearly?', 'Yes. Paying yearly saves 20% on Starter and Team.'],
-  ['Can several people share a plan?', 'Not yet. Each account is for one person. You can copy, print or save a recommendation and send it to anyone.'],
+  ['Can several people work on one project?', togetherAnswer(on)],
   ['Can I try it with my own data?', 'Yes. Free runs one live survey of up to 50 answers. You can also import a CSV of answers you already have.'],
 ];

@@ -117,7 +117,7 @@ function Ready({ study, r }: { study: Study; r: Recommendation }) {
     name: author,
     answer: slug ? async (to, name, body) => { await sendComment(slug, { answer: to.id }, name, body); await look(); } : undefined,
     canRemove: () => true,
-    remove: async (c) => { await deleteComment(c.id); await look(); },
+    remove: async (c) => { await deleteComment(c.id); await look(); toast('The comment is deleted.'); },
     settle: async (c, done) => { await setCommentDone(c.id, done); await look(); },
   };
   // A notice about a comment leads to the comment, once.

@@ -162,6 +162,8 @@ export interface Study {
   pack?: Pack;
   /** Features the survey asks about, or that came with imported answers. */
   asks?: AskedFeature[];
+  /** Other people work in this project too. `version` is the shared copy this one is based on. */
+  team?: { id: string; role: 'owner' | 'member'; version: number; owner?: string };
 }
 
 export type FeatureId =

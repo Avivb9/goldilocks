@@ -103,7 +103,7 @@ export function recommendOption(study: Study, trim = true): Recommendation | nul
   const limits = [...base.limits];
   const thin = SEGMENTS.filter((s) => result.bySize[s].answers > 0 && result.bySize[s].answers < 20);
   if (thin.length) limits.push([`Under 20 answers came from ${list(thin.map((s) => SEGMENT_LABEL[s]))}, so what happens there is a guess.`]);
-  if (!pack.unsold && poorFit(fitToday(answers, pack))) limits.push(['The answers don’t match who takes which plan today, so the change in revenue is rougher than usual. The Packages page shows the difference.']);
+  if (!pack.unsold && poorFit(fitToday(answers, pack))) limits.push(['The answers don’t match who takes which plan today, so the change in revenue is rougher than usual.']);
   if (pack.today.length > 1 || option.plans.length > 1)
     limits.push([
       pack.unsold

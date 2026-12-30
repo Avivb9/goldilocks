@@ -10,7 +10,7 @@ export function NotFoundPage({ what }: { what?: string }) {
         as="h1"
         icon={<Compass size={20} />}
         title={what ? `We couldn’t find that ${what}` : 'This page doesn’t exist'}
-        body={what ? `It may have been deleted or the link is out of date.` : 'Check the address, or go back to your projects.'}
+        body={what ? 'It may have been deleted, or it is not shared with you any more.' : 'Check the address, or go back to your projects.'}
         action={
           <Button variant="primary" onClick={() => navigate('/projects')}>
             Go to my projects

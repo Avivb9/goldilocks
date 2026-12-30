@@ -28,6 +28,13 @@ describe('repairWorkspace', () => {
     expect(repairWorkspace({ studies, memos: [edited] }).memos![0].content).toMatch(/Revenue rises/);
   });
 
+  it('drops notes that the example left under the bell', () => {
+    const note = (id: string, href: string) => ({ id, title: '', body: '', at: '', read: false, href, kind: 'study' as const });
+    const sample = seedStudies().find((s) => s.sample)!;
+    const out = repairWorkspace({ studies: [sample, { ...sample, id: 'mine', sample: undefined, responses: [] }], notifications: [note('a', `/projects/${sample.id}/range`), note('b', '/projects/mine/range')] });
+    expect(out.notifications!.map((n) => n.id)).toEqual(['b']);
+  });
+
   it('points saved notifications at the new pages', () => {
     const at = (href: string) => repairWorkspace({ notifications: [{ id: 'x', title: '', body: '', at: '', read: false, href, kind: 'study' as const }] }).notifications![0].href;
     expect(at('/studies/s1/analysis')).toBe('/projects/s1/range');

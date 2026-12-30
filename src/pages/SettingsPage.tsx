@@ -1,6 +1,6 @@
 import clsx from 'clsx';
-import { PLANS, TRIAL_DAYS, planById, seatPrice, type Billing } from '../data/pricing';
-import { NEEDS, useAbility } from '../lib/abilities';
+import { plansNow, TRIAL_DAYS, planById, seatPrice, type Billing } from '../data/pricing';
+import { NEEDS, useAbility, useSwitchedOn } from '../lib/abilities';
 import { openPortal, planSummary, startCheckout, useCloud } from '../lib/cloud';
 import { problemText } from '../lib/problem';
 import { Bell, CreditCard, SlidersHorizontal, User, Users } from 'lucide-react';
@@ -230,6 +230,7 @@ const LIMITS: Record<string, { studies: number; answers: number }> = {
 };
 
 function BillingTab() {
+  const on = useSwitchedOn();
   const navigate = useNavigate();
   const studies = useStore((s) => s.studies);
   const { session, account } = useCloud();
@@ -352,7 +353,7 @@ function BillingTab() {
             </div>
           </div>
           <div className="mt-2 grid gap-3 sm:grid-cols-2">
-            {PLANS.filter((p) => p.trial).map((p) => (
+            {plansNow(on).filter((p) => p.trial).map((p) => (
               <div key={p.id} className={clsx('flex flex-col rounded-[10px] border p-4', p.featured ? 'border-brand-500 ring-3 ring-brand-500/15' : 'border-line')}>
                 <div className="flex items-baseline justify-between">
                   <span className="text-[15px] font-semibold">{p.name}</span>

@@ -4,7 +4,8 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { openPortal, startCheckout, useCloud } from '../../lib/cloud';
 import { problemText } from '../../lib/problem';
-import { PLANS, seatPrice, type Billing } from '../../data/pricing';
+import { useSwitchedOn } from '../../lib/abilities';
+import { plansNow, seatPrice, type Billing } from '../../data/pricing';
 import { PrimaryLink } from './Site';
 
 const SALES_MAIL = 'mailto:hello@avivbraun.com?subject=Goldilocks%20Business';
@@ -51,9 +52,10 @@ function BuyButton({ plan, billing, featured, label }: { plan: string; billing: 
 
 export function PlanGrid({ billing }: { billing: Billing }) {
   const hasAccount = useCloud((s) => !!s.account);
+  const on = useSwitchedOn();
   return (
     <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-      {PLANS.map((p) => {
+      {plansNow(on).map((p) => {
         const price = seatPrice(p, billing);
         const to = `/start?plan=${p.id}`;
         return (

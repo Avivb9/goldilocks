@@ -2,6 +2,8 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Button, PageHeader } from '../components/ui';
 import { FACT_MEANING } from '../components/facts';
+import { TEAM_PEOPLE } from '../data/pricing';
+import { useSwitchedOn } from '../lib/abilities';
 import { NEW_PROJECT, projectHref } from '../logic/project';
 import { FACT_LABEL, type FactKind } from '../logic/recommendation';
 import { MIN_ANSWERS } from '../logic/vanWestendorp';
@@ -68,6 +70,32 @@ const GUIDES: Entry[] = [
   },
 ];
 
+const SHARING: Entry = {
+  id: 'share',
+  title: 'Share a recommendation',
+  body: [
+    'Choose Share on the recommendation to get a link. Anyone with the link can read the page, see where each number comes from and comment on a line. They need no account. They can’t see single answers or open your project.',
+    'Comments show up on your own recommendation, next to the line they are about. You can answer a comment, mark it done or delete it. Everyone with the link can read the comments.',
+    'The shared page stays as it was when you shared it. After you change something, choose “Update the shared page”. “Stop sharing” closes the link for everyone.',
+  ],
+};
+
+const TOGETHER: Entry = {
+  id: 'together',
+  title: 'Work on a project with other people',
+  body: [
+    `Choose “Invite people” at the top of a project and enter an email address. The person who invites needs the Team plan. The others need only a free account with that same address. One project has room for ${TEAM_PEOPLE} invited people.`,
+    'Everyone in the project can change the survey, the plans and the recommendation, and changes reach the others by themselves. Only the person who made the project can invite people or delete it.',
+    'If two people change the same thing at the same moment, one version is kept and Goldilocks says so. What you are only trying out in Packages stays on your own screen until you save it as an option.',
+  ],
+};
+
+const GONE: Entry = {
+  id: 'gone-project',
+  title: 'A project someone shared with me is gone',
+  body: ['The person who made it may have deleted it, or taken you off it. Ask them for a new invite. Projects you made yourself are not affected.'],
+};
+
 const PROBLEMS: Entry[] = [
   {
     id: 'no-range',
@@ -107,6 +135,9 @@ function Entries({ items }: { items: Entry[] }) {
 }
 
 export function HelpPage() {
+  const on = useSwitchedOn();
+  const guides = [...GUIDES, ...(on.sharing ? [SHARING] : []), ...(on.teams ? [TOGETHER] : [])];
+  const problems = [...PROBLEMS, ...(on.teams ? [GONE] : [])];
   const setIntroOpen = useStore((s) => s.setIntroOpen);
   const setShortcutsOpen = useStore((s) => s.setShortcutsOpen);
   const go = (id: string) => {
@@ -123,17 +154,17 @@ export function HelpPage() {
         <div className="min-w-0 space-y-12">
           <div>
             <h2 className="mb-4 text-[16px] font-semibold text-muted">How it works</h2>
-            <Entries items={GUIDES} />
+            <Entries items={guides} />
           </div>
           <div>
             <h2 className="mb-4 text-[16px] font-semibold text-muted">When something looks wrong</h2>
-            <Entries items={PROBLEMS} />
+            <Entries items={problems} />
           </div>
         </div>
         <aside className="order-first lg:order-none">
           <nav aria-label="Help topics" className="lg:sticky lg:top-6">
             <ul className="grid gap-x-8 border-t border-line sm:grid-cols-2 lg:grid-cols-1">
-              {[...GUIDES, ...PROBLEMS].map((e) => (
+              {[...guides, ...problems].map((e) => (
                 <li key={e.id} className="border-b border-line">
                   <button type="button" onClick={() => go(e.id)} className="flex min-h-11 w-full items-center py-2 text-left text-[15px] leading-snug text-ink-2 hover:text-ink hover:underline hover:underline-offset-4">
                     {e.title}

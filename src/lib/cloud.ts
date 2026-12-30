@@ -167,13 +167,20 @@ export async function setPassword(password: string) {
   if (error) throw new Error(friendly(error.message));
 }
 
-export async function signOut() {
+/** The shared projects' last agreed copies (see teams.ts). */
+export const TEAM_KEY = `${PRODUCT}-team`;
+/** Things that have to be saved before the account closes. */
+export const beforeSignOut: (() => Promise<unknown>)[] = [];
+
+export async function signOut(to = '/') {
+  await Promise.all(beforeSignOut.map((save) => save().catch((e) => console.warn('not saved before signing out', e))));
   await flushSync();
   await supabase.auth.signOut();
   // Synced data belongs to the account, not this browser.
   for (const s of syncStores) localStorage.removeItem(s.key);
   localStorage.removeItem(SYNC_AT);
-  window.location.assign('/');
+  localStorage.removeItem(TEAM_KEY);
+  window.location.assign(to);
 }
 
 /** Bearer header for this product's /api routes. */

@@ -6,7 +6,7 @@ import { hasSurvey, ImportCsvModal } from '../components/study';
 import { Button, ConfirmModal, Textarea } from '../components/ui';
 import { copyText } from '../lib/copy';
 import { useCloud } from '../lib/cloud';
-import { ANSWER_LIMIT, liveLimit, publishStudy } from '../lib/surveys';
+import { ANSWER_LIMIT, liveLimit, planFor, publishStudy } from '../lib/surveys';
 import { money, num, relativeTime, shortDate, timeOfDay } from '../logic/format';
 import { mailto, outreach } from '../logic/outreach';
 import { hasRange, projectHref } from '../logic/project';
@@ -91,7 +91,7 @@ export function AnswersView({ study }: { study: Study }) {
       toast('Sign in to open this survey again.', 'error', { label: 'Sign in', href: '/signin' });
       return;
     }
-    const most = ANSWER_LIMIT[account.effective] ?? ANSWER_LIMIT.free;
+    const most = ANSWER_LIMIT[planFor(study, account.effective)] ?? ANSWER_LIMIT.free;
     if (n >= most) {
       toast(`This project has all ${num(most)} answers your plan collects.`, 'error', plans);
       return;

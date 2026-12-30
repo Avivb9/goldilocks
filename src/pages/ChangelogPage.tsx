@@ -1,9 +1,18 @@
+import { useSwitchedOn, type SwitchedOn } from '../lib/abilities';
 import { TextPage } from './AboutPage';
 
-const ENTRIES: { date: string; items: string[] }[] = [
+const entries = (on: SwitchedOn): { date: string; items: string[] }[] => [
   {
     date: 'December 2026',
     items: [
+      ...(on.teams ? ['Invite people to a project and work on it together. Everyone sees the same answers, plans and recommendation. The people you invite need only a free account.'] : []),
+      ...(on.sharing
+        ? [
+            'Share a recommendation with a link. Anyone who has it can read the page, see where each number comes from and comment on a line, without an account.',
+            'Comments show up on your own recommendation, next to the line they are about.',
+          ]
+        : []),
+      'A recommendation with several plans prints on one sheet.',
       'Packages now uses your own plans and your own survey answers. Until now it ran on an example market of simulated buyers.',
       'Try one change to a price, a limit or a feature, and see the difference as a range. Save it as an option and compare up to three.',
       'Every input in Packages says whether it was measured, estimated or assumed, and you can replace the assumed ones.',
@@ -34,9 +43,10 @@ const ENTRIES: { date: string; items: string[] }[] = [
 ];
 
 export function ChangelogPage() {
+  const on = useSwitchedOn();
   return (
     <TextPage title="Changelog" intro="What changed in Goldilocks, newest first.">
-      {ENTRIES.map((e) => (
+      {entries(on).map((e) => (
         <section key={e.date} className="border-t border-line-strong pt-5">
           <h2 className="font-display text-[22px] font-bold text-ink">{e.date}</h2>
           <ul className="mt-3 list-disc space-y-2 pl-5 text-[16.5px] leading-relaxed text-ink-2">

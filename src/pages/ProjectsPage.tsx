@@ -1,4 +1,4 @@
-import { ArrowRight, Plus, Search } from 'lucide-react';
+import { ArrowRight, Plus, Search, Users } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ProjectMenu } from '../components/project';
@@ -30,6 +30,11 @@ export function ProjectList({ projects }: { projects: Study[] }) {
               {s.name}
             </Link>
             {subtitle(s) && <p className="mt-0.5 truncate text-[14px] text-muted">{subtitle(s)}</p>}
+            {s.team && (
+              <p className="mt-0.5 flex items-center gap-1.5 text-[14px] text-muted">
+                <Users size={14} aria-hidden /> <span className="truncate">{s.team.role === 'owner' ? 'Shared with others' : s.team.owner ? `Shared by ${s.team.owner}` : 'Shared with you'}</span>
+              </p>
+            )}
           </div>
           <p className="col-start-1 mt-1.5 text-[14px] text-ink-2 tabular md:col-start-auto md:mt-0">{projectStatus(s)}</p>
           <p className="col-start-1 text-[15px] tabular md:col-start-auto">

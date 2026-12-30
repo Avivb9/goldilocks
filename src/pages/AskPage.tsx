@@ -10,11 +10,12 @@ import { useAuthor } from '../lib/author';
 import { refreshAccount, useCloud } from '../lib/cloud';
 import { problemText } from '../lib/problem';
 import { rememberReturn } from '../lib/returnTo';
-import { ANSWER_LIMIT, liveLimit, publishStudy, surveyBrand } from '../lib/surveys';
+import { ANSWER_LIMIT, liveLimit, planFor, publishStudy, surveyBrand } from '../lib/surveys';
 import { useAbility, NEEDS } from '../lib/abilities';
 import { num, slugify, uid } from '../logic/format';
 import { askedFrom, featureNames, MAX_ASKED, withAsked } from '../logic/pack';
 import { projectHref } from '../logic/project';
+import { same } from '../logic/team';
 import { SEGMENT_LABEL, SEGMENT_SIZE, SEGMENTS, type AskedFeature, type BillingPeriod, type Currency, type Segment, type SegmentMix, type Study, type SurveyQuestions } from '../logic/types';
 import { MIN_ANSWERS } from '../logic/vanWestendorp';
 import { useStore } from '../store/useStore';
@@ -80,6 +81,16 @@ function fromStudy(s: Study): Draft {
     questions: { ...s.questions },
     features: (s.asks ?? []).map((f) => f.name).join('\n'),
   };
+}
+
+/** What someone typed, in the form the project keeps it. */
+const tidy = (d: Draft): Draft => ({ ...d, name: d.name.trim(), product: d.product.trim(), about: d.about.trim(), brand: d.brand.trim(), description: d.description.trim(), features: featureNames(d.features).join('\n') });
+
+/** Someone else may change the project while this form is open. Fields that were not touched here follow. */
+function follow(was: Draft, mine: Draft, now: Draft): Draft {
+  const typed = tidy(mine);
+  const moved = (Object.keys(now) as (keyof Draft)[]).filter((k) => !same(now[k], was[k]) && same(typed[k], was[k]));
+  return moved.length ? { ...mine, ...Object.fromEntries(moved.map((k) => [k, now[k]])) } : mine;
 }
 
 export function AskPage() {
@@ -187,6 +198,7 @@ function AskForm({ existing, made }: { existing: Study | undefined; made: Mutabl
         responses: source?.responses ?? [],
         rec: source?.rec,
         pack: source?.pack,
+        team: source?.team,
         asks: asksOf(now.features, source),
         anchors: source?.anchors ?? { smb: Math.round(base * 0.75), mid: Math.round(base), ent: Math.round(base * 1.45) },
       };
@@ -206,6 +218,7 @@ function AskForm({ existing, made }: { existing: Study | undefined; made: Mutabl
     const now = latest.current;
     const current = useStore.getState().studies.find((s) => s.id === idRef.current);
     if (idRef.current && !current) return null; // deleted from the menu
+    if (current && current.status !== 'draft') return null; // sent by someone else a moment ago
     if (!current && !now.product.trim()) return null;
     dirty.current = false;
     const s = toStudy(now, 'draft', current);
@@ -237,6 +250,15 @@ function AskForm({ existing, made }: { existing: Study | undefined; made: Mutabl
       if (dirty.current && !liveRef.current) saveRef.current();
     };
   }, []);
+
+  const seen = useRef(existing ? fromStudy(existing) : null);
+  useEffect(() => {
+    if (!existing) return;
+    const was = seen.current;
+    const now = fromStudy(existing);
+    seen.current = now;
+    if (was && !same(was, now)) setD((mine) => follow(was, mine, now));
+  }, [existing]);
 
   const set = (patch: Partial<Draft>) => {
     dirty.current = true;
@@ -337,7 +359,7 @@ function AskForm({ existing, made }: { existing: Study | undefined; made: Mutabl
     navigate(projectHref(s.id, 'ask'));
   };
 
-  const answerLimit = ANSWER_LIMIT[account?.effective ?? 'free'] ?? ANSWER_LIMIT.free;
+  const answerLimit = ANSWER_LIMIT[planFor(existing, account?.effective)] ?? ANSWER_LIMIT.free;
   const smallest = SEGMENTS.reduce((a, b) => (d.mix[a] < d.mix[b] ? a : b));
   const smallestCount = Math.round((d.target * d.mix[smallest]) / 100);
 

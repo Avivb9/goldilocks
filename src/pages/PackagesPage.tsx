@@ -8,6 +8,7 @@ import { buyersFrom, comparePlans } from '../logic/packModel';
 import { projectHref } from '../logic/project';
 import type { Pack, Study } from '../logic/types';
 import { computeTrimmed, computeVW } from '../logic/vanWestendorp';
+import { joinLists } from '../logic/team';
 import { useStore } from '../store/useStore';
 import { ComparePlans, NoOptions } from './packages/ComparePlans';
 import { pricer, SpanBar, verdictText } from './packages/parts';
@@ -74,7 +75,7 @@ function Packages({ study }: { study: Study }) {
           onSubmit={(d: PlansDraft) => {
             updatePack(study.id, (p): Pack => {
               const extra = { surveyed: d.surveyed, unsold: d.unsold || undefined };
-              if (p) return setToday(p, d.today, extra);
+              if (p) return setToday(p, d.was ? joinLists(d.was, d.today, p.today) : d.today, extra);
               const main = d.today.find((x) => x.id === d.surveyed) ?? d.today[0];
               return withAsked(startPack(d.today, d.surveyed, range.opp ?? main.price * 1.1, { ...(d.unsold ? { unsold: true } : {}), ...(d.features ? { features: d.features } : {}), ...(d.perSeat ? { market: { perSeat: true } } : {}) }), study.asks);
             });

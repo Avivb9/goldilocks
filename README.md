@@ -42,7 +42,9 @@ What needs a key, a database step or an account is listed in [`LAUNCH.md`](LAUNC
 | **Ask** | A survey link (`/s/:slug`) with four price questions, or a CSV file. Rows that can't be used are listed with the reason. Real links need an account. |
 | **Range** | The answer in one sentence, a chart with the accepted range, company sizes once there are enough answers, and the method on request: four curves, four price points, every answer. No price is recommended below 50 answers. |
 | **Packages** | The plans you sell today, next to a change you try. One result, as a range. Details on request: who stops buying, company sizes, a price sweep, what each input rests on. Save options and compare up to three. |
-| **Recommendation** | One page with the price or the plans, the reason, the risk and a price test with a sample size. Select a number to see where it came from. Print it, copy it, or take it over as your own text. |
+| **Recommendation** | One page with the price or the plans, the reason, the risk and a price test with a sample size. Select a number to see where it came from. Print it, copy it, take it over as your own text, or share it with a link (`/r/:slug`) that people open and comment on without an account. |
+
+People can work on one project together: the owner invites them by email address, and changes join field by field (`src/logic/team.ts`). Sharing and teams appear once their database steps have run.
 
 Also: search across projects and saved options (Ctrl/Cmd+K), keyboard shortcuts (`?`), a finished example, and settings.
 
@@ -56,6 +58,7 @@ Design system: [`DESIGN.md`](DESIGN.md). Product context: [`PRODUCT.md`](PRODUCT
 api/         Server functions on Vercel
   plans.ts        reads a public pricing page into plans
   memo.js         rewrites a recommendation
+  invite.ts       emails an invitation to a project
   billing/        Stripe checkout, portal and webhook
   _budget.ts      one hard monthly limit for all model calls
   _page.ts        opens a web page safely: public addresses only, with limits
@@ -67,6 +70,8 @@ src/
     packModel.ts        buyers made from answers, plan choice, ranges
     pack.ts             plans, options and features: every change to them
     recommendation.ts   the recommendation and where each number came from
+    sharedPage.ts       the copy behind a link, and comments on its lines
+    team.ts             joins what several people changed in one project
     csv.ts              import with row checks, export
   data/      The example and all shared copy
   store/     Zustand, saved in the browser and synced to an account

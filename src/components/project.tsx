@@ -1,10 +1,11 @@
 import clsx from 'clsx';
-import { Check, Copy, Download, FileUp, MoreHorizontal, PenLine, Trash2 } from 'lucide-react';
+import { Check, Copy, Download, FileUp, LogOut, MoreHorizontal, PenLine, Trash2 } from 'lucide-react';
 import { Suspense, useState, type ReactNode } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate, useOutletContext, useParams } from 'react-router-dom';
 import { PageLoading } from '../lib/page';
 import { unsharePage } from '../lib/shares';
 import { publishStudy } from '../lib/surveys';
+import { endTeam, leaveTeam } from '../lib/teams';
 import { downloadText, responsesToCsv } from '../logic/csv';
 import { num, slugify } from '../logic/format';
 import { knownFeatures } from '../logic/pack';
@@ -13,6 +14,7 @@ import type { Study } from '../logic/types';
 import { NotFoundPage } from '../pages/NotFoundPage';
 import { useStore } from '../store/useStore';
 import { ImportCsvModal } from './study';
+import { TeamButton } from './TeamPanel';
 import { Badge, Button, ConfirmModal, FieldError, Input, Label, Menu, Modal } from './ui';
 
 /** The project the current stage belongs to. Undefined only while a new one is being written. */
@@ -32,6 +34,19 @@ export function ProjectMenu({ study, onDeleted }: { study: Study; onDeleted?: ()
   const n = study.responses.length;
   const open = !!study.live && study.status === 'fielding';
 
+  const member = study.team?.role === 'member';
+  const sharing = study.team?.role === 'owner';
+
+  const leave = async () => {
+    try {
+      await leaveTeam(study.id);
+    } catch {
+      toast('You are still in the project. Check your connection and try again.', 'error');
+      return;
+    }
+    toast(`You left “${study.name}”.`);
+    onDeleted?.();
+  };
   const remove = async () => {
     if (open) {
       try {
@@ -41,6 +56,12 @@ export function ProjectMenu({ study, onDeleted }: { study: Study; onDeleted?: ()
         toast('The project is still here, because its survey link could not be closed. Check your connection and try again.', 'error');
         return;
       }
+    }
+    try {
+      if (sharing) await endTeam(study.id);
+    } catch {
+      toast('The project is still here, because the people in it could not be taken off. Check your connection and try again.', 'error');
+      return;
     }
     try {
       await unsharePage(study.id, true);
@@ -104,14 +125,14 @@ export function ProjectMenu({ study, onDeleted }: { study: Study; onDeleted?: ()
               ]
             : []),
           'divider',
-          { label: 'Delete', icon: <Trash2 size={14} />, danger: true, onSelect: () => setDeleting(true) },
+          member ? { label: 'Leave project', icon: <LogOut size={14} />, danger: true, onSelect: () => setDeleting(true) } : { label: 'Delete', icon: <Trash2 size={14} />, danger: true, onSelect: () => setDeleting(true) },
         ]}
       />
       <Modal
         open={renaming}
         onClose={() => setRenaming(false)}
         title="Rename this project"
-        description="Buyers never see this name, they see the product name. It is at the top of the recommendation."
+        description={`Buyers never see this name, they see the product name. It is at the top of the recommendation.${study.team ? ' It changes for everyone in the project.' : ''}`}
         width="max-w-md"
         footer={
           <>
@@ -138,10 +159,14 @@ export function ProjectMenu({ study, onDeleted }: { study: Study; onDeleted?: ()
       <ConfirmModal
         open={deleting}
         onClose={() => setDeleting(false)}
-        title={`Delete “${study.name}”?`}
-        description={`This removes the project${n ? ` and its ${num(n)} ${n === 1 ? 'answer' : 'answers'}` : ''}. It can’t be undone.${open ? ' Its survey link stops working.' : ''}${n ? ' Export the answers first if you want to keep them.' : ''}`}
-        confirmLabel="Delete project"
-        onConfirm={() => void remove()}
+        title={member ? `Leave “${study.name}”?` : `Delete “${study.name}”?`}
+        description={
+          member
+            ? 'It goes out of your list. The others keep it, with everything you changed. To come back you need a new invite.'
+            : `This removes the project${n ? ` and its ${num(n)} ${n === 1 ? 'answer' : 'answers'}` : ''}${sharing ? ', for you and everyone you invited' : ''}. It can’t be undone.${open ? ' Its survey link stops working.' : ''}${n ? ' Export the answers first if you want to keep them.' : ''}`
+        }
+        confirmLabel={member ? 'Leave project' : 'Delete project'}
+        onConfirm={() => void (member ? leave() : remove())}
       />
       <ImportCsvModal study={study} open={importing} onClose={() => setImporting(false)} />
     </>
@@ -216,7 +241,12 @@ export function ProjectShell() {
             </Badge>
           )}
         </p>
-        {study && <ProjectMenu study={study} onDeleted={() => navigate(home, { replace: true })} />}
+        {study && (
+          <div className="flex shrink-0 items-center gap-1">
+            <TeamButton key={study.id} study={study} />
+            <ProjectMenu study={study} onDeleted={() => navigate(home, { replace: true })} />
+          </div>
+        )}
       </div>
       <StageBar study={study} />
       <Suspense fallback={<PageLoading />}>

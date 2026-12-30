@@ -9,7 +9,7 @@ export const LEGAL = {
   contact: 'hello@avivbraun.com',
   /** e.g. 'the State of Israel' or 'England and Wales'. Leave null until decided. */
   GOVERNING_LAW: null as string | null,
-  updated: '2026-12-10',
+  updated: '2026-12-30',
 };
 
 export interface LegalSection {
@@ -23,6 +23,8 @@ export interface ProductLegal {
   does: string;
   /** What a customer puts in, in plain words. */
   content: string;
+  /** Other personal data this product keeps, one sentence each. */
+  alsoCollects: string[];
   /** Third parties that process data for this product, beyond hosting, accounts and payments. */
   processors: string[];
   /** Product-specific note on AI output. */
@@ -127,6 +129,7 @@ export function privacy(p: ProductLegal): LegalSection[] {
       body: [
         'Account details: your name, email, company and role, and a password stored only as a secure hash by our authentication provider.',
         `Workspace content: ${p.content}.`,
+        ...p.alsoCollects,
         'Billing details: plan, billing period and subscription status. Card numbers go straight to Stripe; we never see or store them.',
         'Technical data: basic server logs (such as IP address, browser and time of request) kept for security and to fix problems.',
         'The app stores your session and a working copy of your workspace in your browser’s local storage so it loads quickly. We do not use advertising or tracking cookies.',
@@ -168,7 +171,7 @@ export function privacy(p: ProductLegal): LegalSection[] {
     {
       heading: 'Security',
       body: [
-        'Data travels over HTTPS and is encrypted at rest by our hosting providers. Access to your data is limited to your account, enforced in the database. If a breach affects your data, we will tell you without undue delay.',
+        'Data travels over HTTPS and is encrypted at rest by our hosting providers. Access to your data is limited to your account and the people you choose to share it with, enforced in the database. If a breach affects your data, we will tell you without undue delay.',
       ],
     },
     {

@@ -39,6 +39,8 @@ job: a spirit level. The bubble sits inside the marks, or it does not.
 - `MemoSheet` (landing page): the recommendation a study ends in, built from the sample project.
 - `AcceptanceChart`: how many people accept each price. The first thing on a result.
 - `VWChart`: the four survey curves, under "Show the method".
+- `PublicShell`: the frame for pages people open without an account: a shared recommendation, an invite, a closed link.
+- `ThreadBox`: comments on one line, right under the line they are about. Finished ones fold to one line. They never print.
 - `SpanBar`: a result as a range around “no change”, in pine and ink. It always sits under a sentence that says the same thing.
 
 ## Copy voice

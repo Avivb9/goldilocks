@@ -2,7 +2,6 @@ import { useEffect } from 'react';
 import { nextRespondent } from '../logic/panel';
 import { projectHref } from '../logic/project';
 import { canSimulate } from '../logic/sample';
-import { announceProgress } from '../store/progress';
 import { useStore } from '../store/useStore';
 
 /**
@@ -27,10 +26,10 @@ export function useFieldingEngine() {
           st.addResponses(s.id, fresh);
         }
         const total = have + Math.max(0, n);
-        announceProgress(s, have, total);
         if (total >= s.targetResponses) {
           st.completeStudy(s.id);
-          st.toast(`${s.name} reached ${total} answers`, 'success', {
+          // Only the example fills by itself, so it is only news to someone who is looking at it.
+          if (window.location.pathname.startsWith(`/projects/${s.id}/`)) st.toast(`${s.name} reached ${total} answers`, 'success', {
             label: 'See the result',
             href: projectHref(s.id, 'range'),
           });

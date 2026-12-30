@@ -15,6 +15,7 @@ const SignInPage = page(() => import('./pages/AuthPages'), 'SignInPage');
 const ChangelogPage = page(() => import('./pages/ChangelogPage'), 'ChangelogPage');
 const ExamplePage = page(() => import('./pages/ExamplePage'), 'ExamplePage');
 const HelpPage = page(() => import('./pages/HelpPage'), 'HelpPage');
+const JoinPage = page(() => import('./pages/JoinPage'), 'JoinPage');
 const LandingPage = page(() => import('./pages/LandingPage'), 'LandingPage');
 const PrivacyPage = page(() => import('./pages/LegalPages'), 'PrivacyPage');
 const TermsPage = page(() => import('./pages/LegalPages'), 'TermsPage');
@@ -86,6 +87,7 @@ export default function App() {
         <Routes>
           <Route path="/s/:slug" element={<SurveyPage />} />
           <Route path="/r/:slug" element={<SharedPage />} />
+          <Route path="/join/:token" element={<JoinPage />} />
           <Route index element={<LandingPage />} />
           <Route path="/pricing" element={<PricingPage />} />
           <Route path="/start" element={<StartPage />} />

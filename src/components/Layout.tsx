@@ -16,8 +16,10 @@ import { Logo, LogoMark } from './Logo';
 import { Toaster } from './Toaster';
 import { Avatar, ConfirmModal, Kbd, Menu, Modal } from './ui';
 import { useFieldingEngine } from './useFieldingEngine';
+import { NEEDS, useAbility } from '../lib/abilities';
 import { useNewComments } from '../lib/shares';
 import { useLiveResponses } from '../lib/surveys';
+import { useTeams } from '../lib/teams';
 
 const NAV = [
   { to: '/projects', label: 'Projects', icon: FolderKanban },
@@ -211,6 +213,7 @@ function Notifications() {
   const markRead = useStore((s) => s.markRead);
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
+  const sharing = useAbility(NEEDS.sharing, open);
   const unread = notifications.filter((n) => !n.read).length;
   useEffect(() => {
     if (!open) return;
@@ -228,7 +231,9 @@ function Notifications() {
   return (
     <div className="relative" data-notif>
       <button
+        type="button"
         aria-label={`Notifications${unread ? `, ${unread} unread` : ''}`}
+        aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
         className="relative flex h-9 w-9 items-center justify-center rounded-[10px] text-muted hover:bg-sunken hover:text-ink"
       >
@@ -240,15 +245,15 @@ function Notifications() {
         )}
       </button>
       {open && (
-        <div className="absolute right-0 z-40 mt-1.5 w-[360px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-[10px] border border-line bg-surface shadow-pop">
+        <div className="absolute right-0 z-40 mt-1.5 w-[380px] overflow-hidden rounded-[10px] border border-line-strong bg-surface shadow-pop max-sm:fixed max-sm:inset-x-4 max-sm:top-14 max-sm:w-auto">
           <div className="flex items-center justify-between border-b border-line px-4 py-3">
-            <span className="text-[14px] font-semibold">Notifications</span>
-            <button className="text-[12px] font-medium text-brand-700 hover:text-brand-800 disabled:text-faint" disabled={!unread} onClick={markAllRead}>
+            <span className="text-[15px] font-semibold">Notifications</span>
+            <button type="button" className="min-h-8 text-[13.5px] font-semibold text-pine underline-offset-4 hover:underline disabled:font-normal disabled:text-muted disabled:no-underline" disabled={!unread} onClick={markAllRead}>
               Mark all as read
             </button>
           </div>
           <div className="max-h-[380px] overflow-y-auto scrollbar-thin">
-            {notifications.length === 0 && <p className="px-4 py-6 text-center text-[13px] text-muted">Nothing yet. You will see a note here when a survey gets answers or reaches its target.</p>}
+            {notifications.length === 0 && <p className="px-4 py-6 text-[14px] leading-relaxed text-muted">Nothing yet. You get a note here when a survey is halfway and when it reaches its target{sharing ? ', and when someone comments on a page you shared' : ''}.</p>}
             {notifications.map((n) => (
               <button
                 key={n.id}
@@ -261,9 +266,9 @@ function Notifications() {
               >
                 <span className={clsx('mt-1.5 h-2 w-2 shrink-0 rounded-full', n.read ? 'bg-transparent' : 'bg-brand-600')} />
                 <span className="min-w-0 flex-1">
-                  <span className={clsx('block text-[13px]', n.read ? 'text-ink-2' : 'font-semibold text-ink')}>{n.title}</span>
-                  <span className="mt-0.5 block truncate text-[12px] text-muted">{n.body}</span>
-                  <span className="mt-1 block text-[11px] text-faint">{relativeTime(n.at)}</span>
+                  <span className={clsx('block text-[14px]', n.read ? 'text-ink-2' : 'font-semibold text-ink')}>{n.title}</span>
+                  <span className="mt-0.5 line-clamp-2 text-[13px] text-muted">{n.body}</span>
+                  <span className="mt-1 block text-[12.5px] text-muted">{relativeTime(n.at)}</span>
                 </span>
               </button>
             ))}
@@ -273,7 +278,7 @@ function Notifications() {
               setOpen(false);
               navigate('/settings/notifications');
             }}
-            className="block w-full border-t border-line bg-canvas px-4 py-2.5 text-center text-[12px] font-medium text-muted hover:text-ink"
+            className="block w-full border-t border-line bg-canvas px-4 py-3 text-center text-[13.5px] font-medium text-muted hover:text-ink"
           >
             Notification settings
           </button>
@@ -446,6 +451,7 @@ export function Layout() {
   useFieldingEngine();
   useLiveResponses();
   useNewComments();
+  useTeams();
   useGlobalShortcuts();
   usePageTitle();
   useEffect(() => {

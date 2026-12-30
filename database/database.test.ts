@@ -1,49 +1,8 @@
-import { PGlite } from '@electric-sql/pglite';
-import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { ANA, BEN, call, CAL, db, DEE, openDatabase, steps } from './test/db';
 
-const here = import.meta.dirname;
-const steps = readdirSync(here)
-  .filter((f) => /^\d+-.*\.sql$/.test(f))
-  .sort((a, b) => parseInt(a) - parseInt(b));
-
-const ANA = '00000000-0000-0000-0000-00000000000a';
-const BEN = '00000000-0000-0000-0000-00000000000b';
-const CAL = '00000000-0000-0000-0000-00000000000c';
-const DEE = '00000000-0000-0000-0000-00000000000d';
-
-let db: PGlite;
-/** Calls a function the way the app does: as a signed-in person, or as a visitor when `who` is null. */
-async function call<T>(who: string | null, fn: string, args: Record<string, unknown> = {}): Promise<T> {
-  await db.query(`select set_config('test.uid', $1, false)`, [who ?? '']);
-  await db.exec(`set role ${who ? 'authenticated' : 'anon'}`);
-  try {
-    const names = Object.keys(args);
-    const values = names.map((n) => (args[n] !== null && typeof args[n] === 'object' ? JSON.stringify(args[n]) : args[n]));
-    const r = await db.query<{ v: T }>(`select public.${fn}(${names.map((n, i) => `${n} => $${i + 1}`).join(', ')}) as v`, values);
-    return r.rows[0].v;
-  } finally {
-    await db.exec('reset role');
-  }
-}
-
-beforeAll(async () => {
-  db = await PGlite.create();
-  await db.exec(readFileSync(join(here, 'test/base.sql'), 'utf8'));
-  // Twice, because every file promises to be safe to run again.
-  for (const pass of [1, 2]) for (const f of steps) {
-    try {
-      await db.exec(readFileSync(join(here, f), 'utf8'));
-    } catch (e) {
-      throw new Error(`${f}, run ${pass}: ${(e as Error).message}`);
-    }
-  }
-  for (const [id, name, plan] of [[ANA, 'Ana', 'team'], [BEN, 'Ben', 'free'], [CAL, 'Cal', 'free'], [DEE, 'Dee', 'team']]) {
-    await db.query('insert into auth.users values ($1, $2)', [id, `${name.toLowerCase()}@example.com`]);
-    await db.query(`insert into saas.accounts (user_id, product, email, name, plan, status) values ($1, 'goldilocks', $2, $3, $4, $5)`, [id, `${name.toLowerCase()}@example.com`, name, plan, plan === 'free' ? 'free' : 'active']);
-  }
-}, 60_000);
+// Every step twice, because every file promises to be safe to run again.
+beforeAll(() => openDatabase(2), 60_000);
 
 describe('step 2: the monthly limit for model calls', () => {
   const secret = 'x'.repeat(40);
@@ -224,7 +183,7 @@ describe('step 4: projects with other people in them', () => {
     await expect(call(CAL, 'saas_gl_join', { p_token: token })).rejects.toThrow(/invite used/);
     const t = await team(BEN);
     expect(t).toMatchObject({ role: 'member', people: [{ name: 'Ben', joined: true, you: true, token: null }] });
-    expect(await call(BEN, 'saas_gl_projects')).toEqual([{ id: project, studyId: 'team1', version: 1, role: 'member' }]);
+    expect(await call(BEN, 'saas_gl_projects')).toEqual([{ id: project, studyId: 'team1', version: 1, role: 'member', owner: 'Ana' }]);
     expect(await call(CAL, 'saas_gl_projects')).toEqual([]);
   });
 

@@ -29,10 +29,16 @@ export const ACTIVE_STUDY_LIMIT: Record<string, number> = { free: 1, starter: 2,
 /** Answers a study can collect on each plan. The database enforces the same numbers. */
 export const ANSWER_LIMIT: Record<string, number> = { free: 50, starter: 500, team: 5000 };
 
+/** The plan whose limits count for a project: its owner's. Only the Team plan can invite people. */
+export const planFor = (study: Pick<Study, 'team'> | undefined, plan: string | undefined): string => (study?.team?.role === 'member' ? 'team' : (plan ?? 'free'));
+
 /** Why another survey cannot go live on this plan, or null when it can. */
 export function liveLimit(plan: string, id: string): string | null {
+  const { studies } = useStore.getState();
+  // A survey in someone else's project counts for them.
+  if (studies.find((x) => x.id === id)?.team?.role === 'member') return null;
   const cap = ACTIVE_STUDY_LIMIT[plan] ?? 1;
-  const active = useStore.getState().studies.filter((x) => x.live && x.status === 'fielding' && x.id !== id).length;
+  const active = studies.filter((x) => x.live && x.status === 'fielding' && x.id !== id && x.team?.role !== 'member').length;
   return active < cap ? null : `Your plan runs ${cap} live ${cap === 1 ? 'survey' : 'surveys'} at a time. Close one or choose a bigger plan.`;
 }
 
@@ -81,12 +87,13 @@ const ridOf = (r: VWResponse) => {
   return m ? Number(m[1]) : 0;
 };
 
-async function pull(study: Study) {
+/** Answers from the link that this project does not have yet. */
+async function newAnswers(study: Study): Promise<VWResponse[]> {
   const after = study.responses.reduce((m, r) => Math.max(m, ridOf(r)), 0);
   const rows = await rpc<Row[]>('saas_gl_responses', { p_slug: study.slug, p_after: after });
-  if (!rows.length && study.responses.length < study.targetResponses) return;
-  const st = useStore.getState();
-  const fresh: VWResponse[] = rows.map((r) => ({
+  // Two checks can run at once.
+  const have = new Set(useStore.getState().studies.find((s) => s.id === study.id)?.responses.map((r) => r.id));
+  const fresh = rows.map((r): VWResponse => ({
     id: `${study.id}-r${r.rid}`,
     segment: r.segment,
     tooCheap: Number(r.tooCheap),
@@ -97,6 +104,19 @@ async function pull(study: Study) {
     source: 'link',
     ...(Array.isArray(r.must) || Array.isArray(r.extra) ? { must: r.must ?? [], extra: r.extra ?? [] } : {}),
   }));
+  return fresh.filter((r) => !have.has(r.id));
+}
+
+/** Reads the answers so far without announcing them, for someone who joins a project later. */
+export async function catchUp(study: Study): Promise<void> {
+  const fresh = await newAnswers(study);
+  if (fresh.length) useStore.getState().addResponses(study.id, fresh);
+}
+
+async function pull(study: Study) {
+  const fresh = await newAnswers(study);
+  if (!fresh.length && study.responses.length < study.targetResponses) return;
+  const st = useStore.getState();
   if (fresh.length) st.addResponses(study.id, fresh);
   const total = study.responses.length + fresh.length;
   if (total >= study.targetResponses) {

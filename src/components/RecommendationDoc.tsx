@@ -22,7 +22,7 @@ export type LineExtras = (id: string, text: Line) => ReactNode;
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="grid gap-x-8 gap-y-3 border-t border-line-strong py-7 md:grid-cols-[168px_minmax(0,1fr)] print:grid-cols-[42mm_minmax(0,1fr)] print:gap-x-5 print:py-3">
+    <section className="grid gap-x-8 gap-y-3 border-t border-line-strong py-7 md:grid-cols-[168px_minmax(0,1fr)] print:grid-cols-[34mm_minmax(0,1fr)] print:gap-x-4 print:py-2.5">
       <h2 className="font-display text-[19px] leading-snug print:text-[13px]">{title}</h2>
       <div className="min-w-0 text-[16px] leading-[1.65] text-ink-2 print:text-[12px] print:leading-[1.45]">{children}</div>
     </section>
@@ -45,7 +45,7 @@ function Lines({ id, lines, extras }: { id: string; lines: Line[]; extras?: Line
 /** Today's plans next to the ones to move to. */
 function PlanTable({ before, plans }: { before: string; plans: OptionPlan[] }) {
   return (
-    <table className="mt-9 mb-10 w-full border-collapse text-left print:mt-4 print:mb-4 print:text-[12px]">
+    <table className="mt-9 mb-10 w-full border-collapse text-left print:mt-3 print:mb-3 print:text-[12px]">
       <caption className="sr-only">The plans to move to, next to what is sold now</caption>
       <thead>
         <tr className="text-[14px] text-muted print:text-[11px]">
@@ -104,12 +104,12 @@ export function RecommendationDoc({ view, extras }: { view: RecommendationView; 
         </span>
       </p>
       <h1 className="mt-4 max-w-[17ch] font-display text-[clamp(36px,4.9vw,64px)] leading-[1.02] tracking-[-0.035em] text-balance print:mt-2 print:max-w-none print:text-[32px]">{r.title}</h1>
-      <div className="group/line relative mt-4 max-w-[52ch] text-[clamp(17px,1.4vw,20px)] leading-relaxed text-ink-2 print:mt-2 print:text-[13px]">
+      <div className="group/line relative mt-4 max-w-[52ch] text-[clamp(17px,1.4vw,20px)] leading-relaxed text-ink-2 print:mt-2 print:max-w-none print:text-[13px]">
         <FactLine line={r.summary} />
         {collecting && ` ${collecting}`}
         {extras?.('summary', r.summary)}
       </div>
-      {note.trim() && <p className="mt-5 max-w-[60ch] border-t border-line pt-5 text-[16px] leading-relaxed whitespace-pre-line text-ink print:mt-2 print:pt-2 print:text-[12px]">{note.trim()}</p>}
+      {note.trim() && <p className="mt-5 max-w-[60ch] border-t border-line pt-5 text-[16px] leading-relaxed whitespace-pre-line text-ink print:mt-2 print:max-w-none print:pt-2 print:text-[12px]">{note.trim()}</p>}
 
       {r.option ? (
         <PlanTable before={r.option.before} plans={r.option.plans} />

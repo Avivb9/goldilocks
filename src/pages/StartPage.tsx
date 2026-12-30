@@ -18,6 +18,7 @@ export function StartPage() {
   const isTrial = !!plan.trial;
   // Someone sent here from "Create my survey" has a survey waiting, and should hear that it is safe.
   const [launching] = useState(() => peekReturn().includes('launch=1'));
+  const [joining] = useState(() => peekReturn().startsWith('/join/'));
   const setSignup = useOnboarding((s) => s.setSignup);
   const [touched, setTouched] = useState({ email: false, pw: false });
   const [email, setEmail] = useState('');
@@ -99,10 +100,12 @@ export function StartPage() {
           <Logo />
         </Link>
         <div className="my-auto py-7 lg:py-12">
-          <h1 className="max-w-[14ch] font-display text-[clamp(34px,4.6vw,64px)] leading-[1] tracking-[-0.03em]">{launching ? 'Your survey is ready to send.' : 'Find the price buyers accept.'}</h1>
+          <h1 className="max-w-[14ch] font-display text-[clamp(34px,4.6vw,64px)] leading-[1] tracking-[-0.03em]">{launching ? 'Your survey is ready to send.' : joining ? 'Your project is waiting.' : 'Find the price buyers accept.'}</h1>
           <p className="mt-4 max-w-[42ch] text-[16px] leading-relaxed text-ink-2">
             {launching
               ? 'Create a free account and you get the link. Your questions are saved in this browser until then.'
+              : joining
+                ? 'Create a free account and the project you were invited to opens.'
               : isTrial
                 ? `${TRIAL_DAYS} days of ${plan.name}, free. After that it costs $${plan.price} ${plan.unit}, only if you add a card.`
                 : 'Your projects are saved to your account, so you can open them in any browser.'}
@@ -128,7 +131,7 @@ export function StartPage() {
             <MailCheck className="text-pine" size={30} aria-hidden />
             <h2 className="mt-3 font-display text-[32px] leading-tight text-ink">Confirm your email</h2>
             <p className="mt-2 text-[16px] leading-relaxed text-ink-2">
-              We sent a link to <strong className="text-ink">{sentTo}</strong>. Open it in this browser{launching ? ' and your survey link is created straight away.' : ' and you are in.'}
+              We sent a link to <strong className="text-ink">{sentTo}</strong>. Open it in this browser{launching ? ' and your survey link is created straight away.' : joining ? ' and your invite opens.' : ' and you are in.'}
             </p>
             <p className="mt-6 text-[14.5px] text-muted">
               Nothing after a few minutes? Check spam, or{' '}
@@ -211,7 +214,7 @@ export function StartPage() {
               </Link>
             )}
             <SubmitButton busy={busy}>
-              {launching ? 'Create account and get my link' : isTrial ? `Start my ${plan.name} trial` : 'Create my account'} <ArrowRight size={16} aria-hidden />
+              {launching ? 'Create account and get my link' : joining ? 'Create account and open the project' : isTrial ? `Start my ${plan.name} trial` : 'Create my account'} <ArrowRight size={16} aria-hidden />
             </SubmitButton>
             <p className="mt-3 text-[14px] leading-relaxed text-muted">
               By continuing you agree to the{' '}
@@ -226,7 +229,7 @@ export function StartPage() {
             </p>
             <p className="mt-5 border-t border-line pt-5 text-[15px] text-ink-2">
               Have an account?{' '}
-              <Link to={launching ? `/signin?next=${encodeURIComponent(peekReturn())}` : '/signin'} className="font-semibold text-pine underline underline-offset-4">
+              <Link to={launching || joining ? `/signin?next=${encodeURIComponent(peekReturn())}` : '/signin'} className="font-semibold text-pine underline underline-offset-4">
                 Sign in
               </Link>
             </p>

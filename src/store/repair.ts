@@ -61,7 +61,14 @@ export function repairWorkspace<T extends Saved>(saved: T | undefined): Partial<
         status: 'draft',
       };
     });
-  if (saved.notifications) out.notifications = saved.notifications.filter((n) => !OLD_NOTIFICATIONS.includes(n.id)).map((n) => ({ ...n, href: newAddress(n.href) }));
+  if (saved.notifications) {
+    // The example used to leave notes under the bell as if it were someone's own survey.
+    const samples = (out.studies ?? []).filter((s) => s.sample).map((s) => `/projects/${s.id}/`);
+    out.notifications = saved.notifications
+      .filter((n) => !OLD_NOTIFICATIONS.includes(n.id))
+      .map((n) => ({ ...n, href: newAddress(n.href) }))
+      .filter((n) => !samples.some((p) => n.href.startsWith(p)));
+  }
   if (saved.settings && placeholder) {
     const p = saved.settings.profile;
     const untouched = p.name === OLD_NAME;

@@ -7,7 +7,8 @@ import { LevelFigure } from '../components/marketing/LevelFigure';
 import { PlanGrid } from '../components/marketing/PlanGrid';
 import { PrimaryLink, SiteFooter, SiteHeader } from '../components/marketing/Site';
 import { RangeStrip } from '../components/RangeStrip';
-import { PLANS, TRIAL_DAYS, type Billing } from '../data/pricing';
+import { useSwitchedOn } from '../lib/abilities';
+import { PLANS, togetherAnswer, TRIAL_DAYS, type Billing } from '../data/pricing';
 import { defaultQuestions, seedStudies } from '../data/seed';
 import { NEW_PROJECT, projectHref } from '../logic/project';
 import { recommend } from '../logic/recommendation';
@@ -76,7 +77,6 @@ const FAQ: [string, string][] = [
     'Where does my data live?',
     'Until you create an account, your work stays in the browser you are using. With an account, it is saved there and opens on any device. The people who answer your survey never need an account.',
   ],
-  ['Can I invite my team?', 'Not yet. Each account is for one person. You can copy, print or save the recommendation and send it to anyone.'],
 ];
 
 /** The page a project ends in, worked out live from the example's survey answers. */
@@ -120,6 +120,7 @@ function SampleRecommendation() {
 }
 
 export function LandingPage() {
+  const on = useSwitchedOn();
   useTitle('Goldilocks | Know what price your buyers will accept');
   useHashScroll();
   const [billing, setBilling] = useState<Billing>('monthly');
@@ -283,7 +284,7 @@ export function LandingPage() {
           <div className={`${wrap} grid gap-x-16 gap-y-8 py-12 md:py-24 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]`}>
             <h2 className={h2}>Questions</h2>
             <div className="border-t border-line-strong">
-              {FAQ.map(([q, a]) => (
+              {[...FAQ, ['Can my team join in?', togetherAnswer(on)]].map(([q, a]) => (
                 <details key={q} className="group border-b border-line">
                   <summary className="flex cursor-pointer list-none items-center justify-between gap-6 py-4 text-[17px] font-semibold">
                     {q}

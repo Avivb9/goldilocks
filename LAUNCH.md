@@ -7,9 +7,11 @@ The code for accounts, billing, legal pages and the paid feature is in place. Th
 | Variable | What it does | Status |
 |---|---|---|
 | `SAAS_SERVER_SECRET` | Lets the server meter usage and update billing in Supabase. | Set (production and preview) |
-| `ANTHROPIC_API_KEY` | Turns on the two AI features (section 5). They also need database step 2. | Not set yet |
+| `ANTHROPIC_API_KEY` | Turns on the two AI features (section 6). They also need database step 2. | Not set yet |
 | `MODEL_MONTHLY_LIMIT_USD` | The most all AI features together may cost in a month. | Optional; 20 without it |
-| `PLAN_READER_MODEL` | Which model reads pricing pages (section 5). | Optional; `claude-opus-5-6` without it |
+| `PLAN_READER_MODEL` | Which model reads pricing pages (section 6). | Optional; `claude-opus-5-6` without it |
+| `RESEND_API_KEY` | Sends the emails that invite people to a project (section 7). They also need database step 4. | Not set yet |
+| `MAIL_FROM` | The sender of those emails, for example `Goldilocks <hello@your-domain>`. The domain must be verified in Resend. | Not set yet |
 | `STRIPE_SECRET_KEY` | Checkout and the billing portal. | Not set yet (step 3) |
 | `STRIPE_WEBHOOK_SECRET` | Verifies Stripe’s calls to `/api/billing/webhook`. | Not set yet (step 3) |
 | `PUBLIC_URL` | Your real domain, e.g. `https://goldilocks.com`. Used for Stripe return links. Optional; falls back to the request’s host. | Optional |
@@ -47,6 +49,15 @@ Accounts live in the shared Supabase project **event-companion** (schema `saas`)
 
 The files in [`database/`](database/README.md) add what newer features need. Run them in order in the Supabase SQL editor. They are safe to run twice and only touch Goldilocks functions and tables. The app notices each step by itself, so nothing needs a new deploy.
 
+| Step | What people get |
+|---|---|
+| 1 | Two survey questions about features |
+| 2 | The spending limit that both AI features need before they work |
+| 3 | A link that opens a recommendation without an account, and comments on its lines |
+| 4 | Inviting people to work on the same project (Team plan). Needs step 3 |
+
+The help page, the privacy policy, the plans and the changelog mention sharing and teams only after steps 3 and 4 have run.
+
 ## 6. AI features: what they cost
 
 Both stay off until the key is set and database step 2 has run. Before every call the server sets aside the most it can cost. When the month's limit is reached it says no, and the person types their plans or edits their text by hand.
@@ -64,8 +75,18 @@ All of them share one hard limit: **$20 a month** unless `MODEL_MONTHLY_LIMIT_US
 - `claude-opus-5-6` needs an Anthropic account that keeps data for 30 days, which is the normal setting.
 - Set a spending limit in the Anthropic Console too. It is a second lock on the same door.
 
+## 7. Invitation emails (you)
+
+Without this step inviting works too: the person who invites copies the link and sends it.
+
+1. Create a Resend account and verify your sending domain (DNS records).
+2. Set `RESEND_API_KEY` and `MAIL_FROM` on Vercel and redeploy. The button in the app changes to “Send the invite” by itself.
+
+What it costs: Resend's free plan covers 3,000 emails a month and 100 a day. The next plan is $20 a month for 50,000 (looked up in December 2026). The database allows 5 emails for one invite, one every 2 minutes, and 60 a day for each person who invites.
+
 ## Known limits
 
-- Teams: inviting teammates into one workspace is not built yet, so no page or plan mentions it. Each person has their own account.
+- Shared projects: changes reach the others within about 10 seconds, not letter by letter. One project has room for 25 invited people. An invite runs out after 14 days.
+- Two people who change the same field at the same moment end up with one version, and the app says whose was kept. Two people who write in the same text both keep their paragraphs.
 - Response caps per study (50 free, 500 Starter, 5,000 Team) are enforced in the database.
 - Trials are 14 days with no card. When a trial ends, the account drops to the free plan.

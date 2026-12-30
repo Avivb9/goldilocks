@@ -30,6 +30,8 @@ const toPlan = (r: Row): Plan => {
 };
 
 export interface PlansDraft {
+  /** The plans when the form opened. Someone else may have changed them since. */
+  was?: Plan[];
   today: Plan[];
   surveyed: string;
   unsold: boolean;
@@ -47,6 +49,7 @@ export function PlansForm({ study, pack, range, start, submitLabel, onSubmit, on
   const [unsold, setUnsold] = useState(!!pack?.unsold);
   const first = (): Row[] => (pack?.today ?? start ?? [newPlan({ name: study.product.slice(0, 40), price: study.rec?.currentPrice ?? 0 })]).map(toRow);
   const [rows, setRows] = useState<Row[]>(first);
+  const [was] = useState(pack?.today);
   const [surveyed, setSurveyed] = useState(pack?.surveyed ?? rows[0].id);
   const [more, setMore] = useState(rows.some((r) => r.seats !== ''));
   const [tried, setTried] = useState(false);
@@ -79,7 +82,7 @@ export function PlansForm({ study, pack, range, start, submitLabel, onSubmit, on
     }
     // A split only helps when every plan has one.
     const complete = !unsold && many && shares.every((v) => v !== undefined);
-    onSubmit({ today: plans.map(({ share, ...p }) => (complete ? { ...p, share: share! } : p)), surveyed: main, unsold, ...(read ? { features: read.features.filter((f) => plans.some((p) => p.features.includes(f.id))), perSeat: read.perSeat } : {}) });
+    onSubmit({ was, today: plans.map(({ share, ...p }) => (complete ? { ...p, share: share! } : p)), surveyed: main, unsold, ...(read ? { features: read.features.filter((f) => plans.some((p) => p.features.includes(f.id))), perSeat: read.perSeat } : {}) });
   };
 
   return (
@@ -142,7 +145,7 @@ export function PlansForm({ study, pack, range, start, submitLabel, onSubmit, on
                 )}
               </div>
               {(more || (many && !unsold)) && (
-                <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                <div className="mt-3 grid items-end gap-3 sm:grid-cols-2">
                   {many && !unsold && (
                     <div>
                       <Label htmlFor={`${base}-share-${r.id}`} hint="Optional">

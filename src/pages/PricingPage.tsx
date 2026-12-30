@@ -4,9 +4,11 @@ import { Link } from 'react-router-dom';
 import { BillingToggle } from '../components/marketing/BillingToggle';
 import { PlanGrid } from '../components/marketing/PlanGrid';
 import { SiteFooter, SiteHeader } from '../components/marketing/Site';
-import { BILLING_FAQ, SHOW_PLACEHOLDER_NOTICE, TRIAL_DAYS, type Billing } from '../data/pricing';
+import { useSwitchedOn } from '../lib/abilities';
+import { billingQuestions, SHOW_PLACEHOLDER_NOTICE, TRIAL_DAYS, type Billing } from '../data/pricing';
 
 export function PricingPage() {
+  const on = useSwitchedOn();
   const [billing, setBilling] = useState<Billing>('monthly');
   useEffect(() => {
     document.title = 'Pricing | Goldilocks';
@@ -71,7 +73,7 @@ export function PricingPage() {
           </Link>
         </div>
         <div className="divide-y divide-line border-y border-line">
-          {BILLING_FAQ.map(([q, a]) => (
+          {billingQuestions(on).map(([q, a]) => (
             <details key={q} className="group py-5">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-6 text-[19px] text-ink">
                 {q}

@@ -205,7 +205,7 @@ begin
       update saas.gl_members x set user_id = auth.uid(), joined_at = now() where x.id = m.id;
     end if;
   end if;
-  return jsonb_build_object('id', p.id, 'studyId', p.study_id, 'version', p.version, 'data', p.data, 'role', saas.gl_role_in(p.id));
+  return jsonb_build_object('id', p.id, 'studyId', p.study_id, 'version', p.version, 'data', p.data, 'role', saas.gl_role_in(p.id), 'owner', saas.gl_name_of(p.owner));
 end $function$;
 
 -- Projects I can work in, for a new browser.
@@ -216,7 +216,7 @@ stable
 security definer
 set search_path to ''
 as $function$
-  select coalesce(jsonb_agg(jsonb_build_object('id', p.id, 'studyId', p.study_id, 'version', p.version, 'role', saas.gl_role_in(p.id)) order by p.updated_at desc), '[]'::jsonb)
+  select coalesce(jsonb_agg(jsonb_build_object('id', p.id, 'studyId', p.study_id, 'version', p.version, 'role', saas.gl_role_in(p.id), 'owner', saas.gl_name_of(p.owner)) order by p.updated_at desc), '[]'::jsonb)
   from saas.gl_projects p
   where auth.uid() is not null and (p.owner = auth.uid() or exists (select 1 from saas.gl_members m where m.project = p.id and m.user_id = auth.uid()))
 $function$;

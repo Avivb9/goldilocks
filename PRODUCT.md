@@ -20,7 +20,8 @@ Research → model → decision in one place. Every number is computed by tested
 
 ## Operating Context
 
-- Workflow: one project with four stages: Ask (survey link or CSV), Range (accepted range, company sizes, method), Packages (today's plans, a change to try, options, compare up to 3), Recommendation (price or option, reason, risk, price test; print, copy, or edit as text).
+- Workflow: one project with four stages: Ask (survey link or CSV), Range (accepted range, company sizes, method), Packages (today's plans, a change to try, options, compare up to 3), Recommendation (price or option, reason, risk, price test; print, copy, edit as text, or share with a link).
+- Other people: anyone with a link (`/r/:slug`) reads a recommendation and comments on its lines without an account. People invited to a project change everything in it with the owner. Both stay hidden until their database steps have run.
 - Public survey links at `/s/:slug` are taken by respondents, not users.
 - Desktop-first working tool; marketing pages must work on mobile.
 

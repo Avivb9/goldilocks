@@ -219,6 +219,7 @@ export const useStore = create<State>()(
           owner: get().settings.profile.name,
           sample: false,
           live: false,
+          team: undefined,
           // What you charge and sell stays true. The price and the note belonged to the old answers.
           rec: src.rec ? { ...src.rec, price: undefined, note: undefined } : undefined,
           pack: src.pack ? { ...src.pack, chosen: undefined } : undefined,
@@ -264,7 +265,8 @@ export const useStore = create<State>()(
       setCommentsSeen: (id) => set({ commentsSeen: id }),
       toast: (message, kind = 'success', action) => {
         const id = uid('t');
-        set((st) => ({ toasts: [...st.toasts.slice(-3), { id, message, kind, action }] }));
+        // The same news twice is one message, shown again.
+        set((st) => ({ toasts: [...st.toasts.filter((t) => t.message !== message).slice(-3), { id, message, kind, action }] }));
         setTimeout(() => get().dismissToast(id), action ? 6500 : 4000);
       },
       dismissToast: (id) => set((st) => ({ toasts: st.toasts.filter((t) => t.id !== id) })),

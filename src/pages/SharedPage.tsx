@@ -1,45 +1,15 @@
 import { Loader2, MessageSquarePlus, Printer } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { EarlierComments, LineComments, type CommentActions } from '../components/comments';
-import { LogoMark } from '../components/Logo';
+import { PublicMessage, PublicShell } from '../components/PublicShell';
 import { RecommendationDoc } from '../components/RecommendationDoc';
-import { Toaster } from '../components/Toaster';
 import { Button } from '../components/ui';
 import { useAuthor } from '../lib/author';
 import { deleteComment, openPage, reader, sendComment, setCommentDone, type OpenPage } from '../lib/shares';
 import { projectHref } from '../logic/project';
 import { linesOf, placeThreads, threadsOf } from '../logic/sharedPage';
 import { useStore } from '../store/useStore';
-
-function Shell({ children, actions }: { children: ReactNode; actions?: ReactNode }) {
-  return (
-    <div className="print-shell min-h-screen bg-canvas px-4 pb-14 md:px-8">
-      <div className="mx-auto max-w-[1060px]">
-        <header className="flex min-h-16 flex-wrap items-center justify-between gap-x-6 gap-y-2 py-3 no-print">
-          <Link to="/" className="flex items-center gap-2.5 text-[15px] font-semibold" aria-label="Goldilocks, home page">
-            <LogoMark size={26} /> Goldilocks
-          </Link>
-          {actions}
-        </header>
-        <main>{children}</main>
-      </div>
-      <Toaster />
-    </div>
-  );
-}
-
-function Message({ title, body, action }: { title: string; body: string; action?: ReactNode }) {
-  return (
-    <Shell>
-      <div className="mx-auto mt-[12vh] max-w-lg rounded-[10px] border border-line bg-surface p-8">
-        <h1 className="font-display text-[24px] leading-tight">{title}</h1>
-        <p className="mt-2 text-[15.5px] leading-relaxed text-ink-2">{body}</p>
-        {action && <div className="mt-5">{action}</div>}
-      </div>
-    </Shell>
-  );
-}
 
 /** A recommendation someone shared. Whoever has the link reads it here and can comment, with no account. */
 export function SharedPage() {
@@ -88,7 +58,7 @@ export function SharedPage() {
 
   if (failed)
     return (
-      <Message
+      <PublicMessage
         title="The page didn’t load"
         body="The link may be fine. Check your connection and try again."
         action={
@@ -100,14 +70,14 @@ export function SharedPage() {
     );
   if (page === undefined)
     return (
-      <Shell>
+      <PublicShell>
         <p role="status" className="flex items-center justify-center gap-2 py-24 text-[15px] text-muted">
           <Loader2 size={16} className="animate-spin" aria-hidden /> Loading the recommendation…
         </p>
-      </Shell>
+      </PublicShell>
     );
-  if (page === 'unreadable') return <Message title="This page needs an update" body="It was shared from an older version. Ask the person who sent it to open the project and choose Update the shared page." />;
-  if (!open) return <Message title="This link doesn’t open a page" body="The person who shared it may have stopped sharing, or part of the link is missing. Ask them for a new one." />;
+  if (page === 'unreadable') return <PublicMessage title="This page needs an update" body="It was shared from an older version. Ask the person who sent it to open the project and choose Update the shared page." />;
+  if (!open) return <PublicMessage title="This link doesn’t open a page" body="The person who shared it may have stopped sharing, or part of the link is missing. Ask them for a new one." />;
 
   const add = (to: { line: string } | { answer: number }) => async (name: string, body: string) => {
     const c = await sendComment(slug, to, name, body);
@@ -122,6 +92,7 @@ export function SharedPage() {
     remove: async (c) => {
       await deleteComment(c.id);
       setPage({ ...open, comments: open.comments.filter((x) => x.id !== c.id) });
+      toast('The comment is deleted.');
     },
     settle: open.studyId
       ? async (c, done) => {
@@ -132,12 +103,14 @@ export function SharedPage() {
   };
 
   return (
-    <Shell
+    <PublicShell
       actions={
         <div className="flex items-center gap-2.5">
           {open.studyId && (
-            <Link to={projectHref(open.studyId, 'recommendation')} className="press inline-flex h-9 items-center rounded-[10px] px-3 text-sm font-semibold text-pine underline underline-offset-4">
-              Open the project
+            <Link to={projectHref(open.studyId, 'recommendation')} className="press inline-flex h-9 items-center rounded-[10px] px-3 text-sm font-semibold text-pine underline underline-offset-4 max-sm:px-1">
+              <span>
+                Open<span className="max-sm:hidden"> the</span> project
+              </span>
             </Link>
           )}
           <Button icon={<Printer size={15} />} onClick={() => window.print()}>
@@ -159,6 +132,6 @@ export function SharedPage() {
           See how it works
         </Link>
       </p>
-    </Shell>
+    </PublicShell>
   );
 }

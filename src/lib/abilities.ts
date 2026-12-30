@@ -24,8 +24,8 @@ export function databaseStep(): Promise<number> {
   return known;
 }
 
-/** True once the database is known to have this step. */
-export function useAbility(needs: number, when = true): boolean {
+/** The steps the database has. 0 until it has answered. */
+function useStep(when = true): number {
   const [step, setStep] = useState(0);
   useEffect(() => {
     if (!when) return;
@@ -35,5 +35,19 @@ export function useAbility(needs: number, when = true): boolean {
       on = false;
     };
   }, [when]);
-  return step >= needs;
+  return step;
+}
+
+/** True once the database is known to have this step. */
+export const useAbility = (needs: number, when = true): boolean => useStep(when) >= needs;
+
+/** What works right now. Texts about plans, help and privacy follow it, so the site never promises more than that. */
+export interface SwitchedOn {
+  sharing: boolean;
+  teams: boolean;
+}
+
+export function useSwitchedOn(): SwitchedOn {
+  const step = useStep();
+  return { sharing: step >= NEEDS.sharing, teams: step >= NEEDS.teams };
 }
