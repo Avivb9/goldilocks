@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import { money } from '../logic/format';
+import { money, niceTicks, typedPrice } from '../logic/format';
 import type { Currency } from '../logic/types';
 
 export interface StripRow {
@@ -7,15 +7,6 @@ export interface StripRow {
   low: number;
   high: number;
   best: number;
-}
-
-/** Round steps for the axis, so it reads $0, $50, $100. */
-function niceTicks(from: number, to: number): number[] {
-  const raw = (to - from) / 4;
-  const mag = 10 ** Math.floor(Math.log10(raw));
-  const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => s >= raw) ?? raw;
-  const first = Math.ceil(from / step) * step;
-  return Array.from({ length: 8 }, (_, i) => first + i * step).filter((t) => t <= to);
 }
 
 /**
@@ -30,20 +21,21 @@ export function RangeStrip({ rows, price, today, currency, className }: { rows: 
   const hi = Math.max(...all) + span * 0.3;
   const share = (v: number) => (v - lo) / (hi - lo);
   const at = (v: number) => `${share(v) * 100}%`;
-  const m = (v: number) => money(v, currency, v < 10 && v % 1 !== 0 ? 2 : 0);
+  const m = (v: number) => money(v, currency);
+  const exact = (v: number) => typedPrice(v, currency);
   const showToday = !!today && today !== price;
   const [main, ...rest] = rows;
 
   return (
     <figure className={clsx('print-exact', className)}>
       <figcaption className="sr-only">
-        {main.label}: {m(main.low)} to {m(main.high)} is accepted, {m(price)} is the price here{showToday ? `, ${m(today!)} is the price today` : ''}.
-        {rest.map((r) => ` ${r.label}: ${m(r.low)} to ${m(r.high)}, fewest objections at ${m(r.best)}.`)}
+        {main.label}: {m(main.low)} to {m(main.high)} is accepted, {exact(price)} is the price here{showToday ? `, ${exact(today!)} is the price today` : ''}.
+        {rest.map((r) => ` ${r.label}: ${m(r.low)} to ${m(r.high)}, start at ${m(r.best)}.`)}
       </figcaption>
       <div aria-hidden>
         <div className="relative h-8">
           <span className="absolute bottom-1 -translate-x-1/2 text-[17px] font-semibold tabular" style={{ left: at(price) }}>
-            {m(price)}
+            {exact(price)}
           </span>
         </div>
         <div className="relative h-9">
@@ -61,7 +53,7 @@ export function RangeStrip({ rows, price, today, currency, className }: { rows: 
         {showToday && (
           <div className="relative h-7">
             <span className="absolute top-1.5 -translate-x-1/2 text-[13px] whitespace-nowrap text-ink-2 tabular" style={{ left: at(today!) }}>
-              {m(today!)} today
+              {exact(today!)} today
             </span>
           </div>
         )}
@@ -85,7 +77,7 @@ export function RangeStrip({ rows, price, today, currency, className }: { rows: 
           {/* A label right at an edge would stick out, and be cut off on paper. */}
           {niceTicks(lo, hi).filter((t) => share(t) > 0.05 && share(t) < 0.95).map((t) => (
             <span key={t} className="absolute top-1.5 -translate-x-1/2 text-[12px] text-muted tabular" style={{ left: at(t) }}>
-              {m(t)}
+              {exact(t)}
             </span>
           ))}
         </div>

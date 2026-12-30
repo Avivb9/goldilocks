@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { seedStudies } from '../data/seed';
 import { mailto, outreach } from './outreach';
-import { homeStage, projectStages, projectStatus } from './project';
+import { homeStage, hopedFor, projectStages, projectStatus } from './project';
 import type { Study } from './types';
 
 const full = seedStudies(0)[0];
@@ -37,6 +37,13 @@ describe('messages to send', () => {
     expect(o.email).not.toMatch(/\.\./);
     for (const text of [o.email, o.linkedin]) expect(text).toContain(link);
     expect(outreach({ product: 'Acme Pro', link }).email).not.toContain('In short');
+  });
+  it('splits the goal by company size into whole numbers that add up to it', () => {
+    expect(hopedFor(50, { smb: 0.45, mid: 0.35, ent: 0.2 })).toEqual({ smb: 23, mid: 17, ent: 10 });
+    for (const target of [50, 77, 200, 500]) {
+      const h = hopedFor(target, { smb: 1 / 3, mid: 1 / 3, ent: 1 / 3 });
+      expect(h.smb + h.mid + h.ent).toBe(target);
+    }
   });
   it('makes a mail link that survives odd characters', () => {
     const o = outreach({ product: 'Q&A + Co?', link });

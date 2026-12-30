@@ -348,7 +348,6 @@ function UserMenu() {
 
 /** One line under the header: sample-mode nudge, trial countdown or a billing problem. */
 function AccountBar() {
-  const navigate = useNavigate();
   const { pathname } = useLocation();
   const { ready, session, account } = useCloud();
   const canBuy = usePayments((s) => s.open);
@@ -376,9 +375,9 @@ function AccountBar() {
       )}
     >
       <span>{text}</span>
-      <button onClick={() => navigate(action.to)} className="font-semibold text-brand-900 underline underline-offset-2">
+      <Link to={action.to} className="font-semibold text-brand-900 underline underline-offset-2">
         {action.label}
-      </button>
+      </Link>
     </div>
   );
 }

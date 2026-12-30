@@ -73,6 +73,16 @@
     font-family: var(--font-sans);
     font-feature-settings: 'kern', 'liga';
   }
+  /* A one-column grid is as wide as its box, never as wide as a long link inside it. */
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* No single word left alone on the last line. */
+  p,
+  li,
+  dd {
+    text-wrap: pretty;
+  }
   button:not(:disabled),
   [role='button']:not(:disabled) {
     cursor: pointer;

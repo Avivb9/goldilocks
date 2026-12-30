@@ -121,7 +121,7 @@ export function JoinPage() {
         }
       />
     );
-  if (info.state === 'expired') return <PublicMessage title="This invite has run out" body={`Invites work for 14 days. Ask ${from} for a new one to “${info.project}”.`} action={account ? <Link to="/projects" className={quiet}>Go to your projects</Link> : undefined} />;
+  if (info.state === 'expired') return <PublicMessage title="This invite has run out" body={`Invites work for 14 days. Ask ${from} for a new one to “${info.project}”.`} action={account ? <Link to="/projects" className={quiet}>Go to your projects</Link> : <Link to="/" className={quiet}>See what Goldilocks does</Link>} />;
   if (info.state === 'used')
     return (
       <PublicMessage

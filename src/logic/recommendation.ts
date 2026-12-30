@@ -1,7 +1,7 @@
-import { money, num, timeText } from './format';
+import { money, num, roundPrice, share, shareToReach, timeText, typedPrice } from './format';
 import { hashString, mulberry32 } from './rng';
 import { SEGMENT_LABEL, SEGMENTS, type RecommendationInputs, type Segment, type Study, type VWResponse } from './types';
-import { computeTrimmed, computeVW, curvesAt, filterSegment, hasEnough, MIN_ANSWERS, quantile, trimOutliers, type VWResult } from './vanWestendorp';
+import { accepts, computeTrimmed, computeVW, curvesAt, filterSegment, hasEnough, MIN_ANSWERS, quantile, trimOutliers, type VWResult } from './vanWestendorp';
 
 /**
  * Where a number comes from.
@@ -56,7 +56,7 @@ function curveArrays(rs: VWResponse[]) {
 export function reactionAt(responses: VWResponse[], price: number): { tooCheap: number; accept: number; tooExpensive: number } {
   if (!responses.length) return { tooCheap: 0, accept: 0, tooExpensive: 0 };
   const p = curvesAt(curveArrays(responses), price);
-  return { tooCheap: p.tooCheap, tooExpensive: p.tooExpensive, accept: Math.max(0, 1 - p.tooCheap - p.tooExpensive) };
+  return { tooCheap: p.tooCheap, tooExpensive: p.tooExpensive, accept: accepts(p) };
 }
 
 /**
@@ -133,11 +133,10 @@ export interface OptionPlan {
 export const plain = (l: Line) => l.map((x) => (typeof x === 'string' ? x : x.display)).join('');
 export const factsIn = (lines: Line[]) => lines.flat().filter((x): x is Fact => typeof x !== 'string');
 const pc = (v: number) => `${Math.round(v * 100)}%`;
+/** A change in percent. A very small one keeps a decimal, so it never reads as no change. */
+const step = (v: number) => (v < 0.02 ? share(v) : pc(v));
 /** "a", "a and b", "a, b and c" */
 export const list = (xs: string[]) => (xs.length < 2 ? (xs[0] ?? '') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
-
-/** Prices worth showing on a page: whole numbers, or cents when they are small. */
-const roundPrice = (v: number) => (v < 10 ? Math.round(v * 100) / 100 : Math.round(v));
 
 /**
  * The recommendation for a project, worked out from its own survey answers and nothing else.
@@ -150,7 +149,7 @@ export function recommend(study: Study, inputs: RecommendationInputs = study.rec
 
   const c = study.currency;
   const per = study.billing === 'annual' ? 'a year' : 'a month';
-  const m = (v: number) => money(v, c, v < 10 && v % 1 !== 0 ? 2 : 0);
+  const m = (v: number) => typedPrice(v, c);
   const best = roundPrice(vw.opp);
   const price = inputs.price && inputs.price > 0 ? inputs.price : best;
   const custom = price !== best;
@@ -158,12 +157,12 @@ export function recommend(study: Study, inputs: RecommendationInputs = study.rec
   const from = `Counted from ${num(vw.n)} ${study.sample ? 'simulated ' : ''}answers${answers > vw.n ? `, after leaving out ${num(answers - vw.n)} extreme ${answers - vw.n === 1 ? 'one' : 'ones'}` : ''}.`;
   const fact = (key: string, label: string, value: number, display: string, kind: FactKind, source: string): Fact => ({ key, label, value, display, kind, source });
 
-  const low = fact('range.low', 'Bottom of the accepted range', vw.pmc, m(vw.pmc), 'measured', `Below this, more buyers call the price too cheap than say it is not cheap. ${from}`);
-  const high = fact('range.high', 'Top of the accepted range', vw.pme, m(vw.pme), 'measured', `Above this, more buyers call the price too expensive than say it is not expensive. ${from}`);
+  const low = fact('range.low', 'Bottom of the accepted range', vw.pmc, money(vw.pmc, c), 'measured', `Below this, more buyers call the price too cheap than say it is not cheap. ${from}`);
+  const high = fact('range.high', 'Top of the accepted range', vw.pme, money(vw.pme, c), 'measured', `Above this, more buyers call the price too expensive than say it is not expensive. ${from}`);
   const count = fact('answers', 'Answers', answers, num(answers), 'measured', study.sample ? 'Simulated answers for an invented company.' : 'Answers in this project, from your survey link and any file you imported.');
   const priceFact = custom
-    ? fact('price', 'Recommended price', price, m(price), 'entered', `Chosen by hand. The answers point to ${m(best)}, where the fewest buyers object.`)
-    : fact('price', 'Recommended price', price, m(price), 'measured', `The price where as many buyers say too cheap as say too expensive, so the fewest object. ${from}`);
+    ? fact('price', 'Recommended price', price, m(price), 'entered', `Chosen by hand. The answers point to ${m(best)}, where about as many buyers say too cheap as too expensive.`)
+    : fact('price', 'Recommended price', price, m(price), 'measured', `The price where as many buyers say too cheap as say too expensive, to the nearest ${best < 10 ? 'cent' : 'whole price'}. ${from}`);
 
   const react = reactionAt(kept, price);
   const accept = fact('accept', `Buyers fine with ${m(price)}`, react.accept, pc(react.accept), 'measured', `Buyers who call ${m(price)} neither too cheap nor too expensive. ${from}`);
@@ -175,8 +174,8 @@ export function recommend(study: Study, inputs: RecommendationInputs = study.rec
     position !== 'inside'
       ? [priceFact, ` is ${position} the range buyers accept. The answers point to ${m(best)}.`]
       : custom
-        ? [priceFact, ` is inside the range buyers accept. The fewest object at ${m(best)}.`]
-        : [priceFact, ' is the price the fewest buyers object to: as many call it too cheap as too expensive.'],
+        ? [priceFact, ` is inside the range buyers accept. The answers point to ${m(best)}.`]
+        : [priceFact, ' is the middle ground: about as many buyers call it too cheap as too expensive.'],
     ['At ', priceFact, ', ', accept, ' of buyers find the price fine: not too cheap to trust and not too expensive to consider.'],
   ];
   const current = inputs.currentPrice && inputs.currentPrice > 0 ? inputs.currentPrice : null;
@@ -185,7 +184,7 @@ export function recommend(study: Study, inputs: RecommendationInputs = study.rec
     if (current === price) why.push(['You already charge ', now, '. The answers support keeping it.']);
     else {
       const was = reactionAt(kept, current);
-      const change = fact('change', 'Price change', price / current - 1, `${pc(Math.abs(price / current - 1))} ${price > current ? 'higher' : 'lower'}`, 'estimated', `${m(price)} compared with ${m(current)}.`);
+      const change = fact('change', 'Price change', price / current - 1, `${step(Math.abs(price / current - 1))} ${price > current ? 'higher' : 'lower'}`, 'estimated', `${m(price)} compared with ${m(current)}.`);
       const wasFine = fact('acceptNow', `Buyers fine with ${m(current)}`, was.accept, pc(was.accept), 'measured', `Buyers who call ${m(current)} neither too cheap nor too expensive. ${from}`);
       why.push(['You charge ', now, ' today, which ', wasFine, ' of buyers find fine. The new price is ', change, '.']);
     }
@@ -194,12 +193,12 @@ export function recommend(study: Study, inputs: RecommendationInputs = study.rec
   const bySegment = SEGMENTS.map((s) => ({ s, rs: filterSegment(study.responses, s) })).map((x) => ({ ...x, r: computeTrimmed(x.rs) }));
   const clear = bySegment.filter((x) => hasEnough(x.r) && x.r.pmc !== null && x.r.pme !== null && x.r.opp !== null);
   const segFact = (s: Segment, k: 'opp' | 'pme' | 'pmc', v: number) => {
-    const what = { opp: 'Fewest objections', pme: 'Top of the range', pmc: 'Bottom of the range' }[k];
-    return fact(`segment.${s}.${k}`, `${what}, ${SEGMENT_LABEL[s]}`, v, m(v), 'measured', `Counted from ${num(filterSegment(study.responses, s).length)} ${SEGMENT_LABEL[s]} answers only.`);
+    const what = { opp: 'Start price', pme: 'Top of the range', pmc: 'Bottom of the range' }[k];
+    return fact(`segment.${s}.${k}`, `${what}, ${SEGMENT_LABEL[s]}`, v, money(v, c), 'measured', `Counted from ${num(filterSegment(study.responses, s).length)} ${SEGMENT_LABEL[s]} answers only.`);
   };
   const priciest = [...clear].sort((a, b) => b.r.opp! - a.r.opp!);
   if (priciest.length > 1 && priciest[0].r.opp! / priciest[priciest.length - 1].r.opp! > 1.15) {
-    const line: Line = ['Company size matters. The fewest object at '];
+    const line: Line = ['Company size matters. The answers point to '];
     priciest.forEach((x, i) => line.push(segFact(x.s, 'opp', x.r.opp!), ` for ${SEGMENT_LABEL[x.s]}${i === priciest.length - 1 ? '.' : i === priciest.length - 2 ? ' and ' : ', '}`));
     why.push(line);
   }
@@ -227,12 +226,12 @@ export function recommend(study: Study, inputs: RecommendationInputs = study.rec
   }
   if (now && current && price > current) {
     const lose = 1 - current / price;
-    const lost = fact('breakEven', 'New customers you can lose', lose, pc(lose), 'estimated', `${m(current)} divided by ${m(price)}. Fewer customers paying more brings in the same money at that point.`);
+    const lost = fact('breakEven', 'New customers you can lose', lose, step(lose), 'estimated', `${m(current)} divided by ${m(price)}. Fewer customers paying more brings in the same money at that point.`);
     risks.push(['You can lose up to ', lost, ' of new customers before the higher price earns you less.']);
   }
   if (now && current && price < current) {
     const need = current / price - 1;
-    const more = fact('breakEven', 'Extra new customers you need', need, pc(need), 'estimated', `${m(current)} divided by ${m(price)}. That many more customers paying less brings in the same money.`);
+    const more = fact('breakEven', 'Extra new customers you need', need, step(need), 'estimated', `${m(current)} divided by ${m(price)}. That many more customers paying less brings in the same money.`);
     risks.push(['You need ', more, ' more new customers for the lower price to earn the same.']);
   }
 
@@ -284,7 +283,7 @@ function testPlan(x: {
   const buyers = inputs.buyers ?? DEFAULT_TEST.buyers;
   const buyRate = inputs.buyRate ?? DEFAULT_TEST.buyRate;
   const buyersFact = fact('test.buyers', 'New buyers a month', buyers, num(buyers), inputs.buyers === undefined ? 'assumed' : 'entered', inputs.buyers === undefined ? 'A starting value. The real one is how many people start a trial, book a demo or ask for a quote in a month.' : 'New buyers in a month, typed in by hand.');
-  const rateFact = fact('test.buyRate', 'Share who become customers', buyRate, pc(buyRate), inputs.buyRate === undefined ? 'assumed' : 'entered', inputs.buyRate === undefined ? 'A starting value. The real one is the share of new buyers who become customers today.' : 'The share of new buyers who become customers, typed in by hand.');
+  const rateFact = fact('test.buyRate', 'Share who become customers', buyRate, share(buyRate), inputs.buyRate === undefined ? 'assumed' : 'entered', inputs.buyRate === undefined ? 'A starting value. The real one is the share of new buyers who become customers today.' : 'The share of new buyers who become customers, typed in by hand.');
 
   // Nothing to compare with yet: the other price sits between the start price and the top of the range.
   const same = now !== null && now.value === price;
@@ -295,10 +294,10 @@ function testPlan(x: {
   // The higher price wins as long as it keeps this share of customers.
   const keep = lower / higher;
   const needed = buyRate * keep;
-  const needFact = fact('test.pass', 'Share who must still buy', needed, `${(needed * 100).toFixed(1)}%`, 'estimated', `${pc(buyRate)} times ${m(lower)} divided by ${m(higher)}. Above this share, ${m(higher)} earns more.`);
+  const needFact = fact('test.pass', 'Share who must still buy', needed, shareToReach(needed, buyRate), 'estimated', `${share(buyRate)} times ${m(lower)} divided by ${m(higher)}. Above this share, ${m(higher)} earns more.`);
   const perArm = sampleSizePerArm(buyRate, needed);
   const weeks = Math.ceil((perArm * 2) / (Math.max(1, buyers) / WEEKS_A_MONTH));
-  const armFact = fact('test.perArm', 'Buyers needed for each price', perArm, num(perArm), 'estimated', `Enough to tell ${pc(buyRate)} from ${(needed * 100).toFixed(1)}% with 95% confidence and an 80% chance of seeing a real difference.`);
+  const armFact = fact('test.perArm', 'Buyers needed for each price', perArm, num(perArm), 'estimated', `Enough to tell ${share(buyRate)} from ${shareToReach(needed, buyRate)} with 95% confidence and an 80% chance of seeing a real difference.`);
   const weeksFact = fact('test.weeks', 'Length of the test', weeks, timeText(weeks), 'estimated', `${num(perArm * 2)} buyers at ${num(buyers)} a month.`);
   const highFact = higher === price ? priceFact : other;
   const lowFact = higher === price ? other : priceFact;
@@ -332,7 +331,8 @@ function testPlan(x: {
   const switchTo = priceFact;
   const switchFrom = now;
   const up = switchTo.value > switchFrom.value;
-  const bar = up ? needFact : fact('test.pass', 'Share who must buy', Math.min(1, buyRate * (switchFrom.value / switchTo.value)), `${(Math.min(1, buyRate * (switchFrom.value / switchTo.value)) * 100).toFixed(1)}%`, 'estimated', `${pc(buyRate)} times ${m(switchFrom.value)} divided by ${m(switchTo.value)}. Below this share, the lower price earns less.`);
+  const more = Math.min(1, buyRate * (switchFrom.value / switchTo.value));
+  const bar = up ? needFact : fact('test.pass', 'Share who must buy', more, shareToReach(more, buyRate), 'estimated', `${share(buyRate)} times ${m(switchFrom.value)} divided by ${m(switchTo.value)}. Below this share, the lower price earns less.`);
   return {
     mode: 'switch',
     facts: [buyersFact, rateFact, bar, armFact, weeksFact],

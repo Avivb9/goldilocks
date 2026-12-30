@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { seedStudies } from '../data/seed';
+import { projectStages } from './project';
 import { MAX_SPLIT_WEEKS, plain, reactionAt, recommend, recommendationToMarkdown, sampleSizePerArm, startPriceSpread, type Recommendation } from './recommendation';
 import type { Study, VWResponse } from './types';
 import { computeTrimmed, MIN_ANSWERS } from './vanWestendorp';
@@ -10,7 +11,7 @@ const get = (patch: Partial<Study> = {}) => recommend(own(patch))!;
 const allText = (r: Recommendation) => [r.title, plain(r.summary), ...[...r.why, ...r.risks, r.test.intro, ...r.test.steps, ...r.limits].map(plain)].join('\n');
 
 describe('the recommendation', () => {
-  it('recommends the price with the fewest objections, inside the accepted range', () => {
+  it('recommends the start price, inside the accepted range', () => {
     const r = get();
     const vw = computeTrimmed(sample.responses);
     expect(r.price).toBe(Math.round(vw.opp!));
@@ -114,6 +115,27 @@ describe('the wording', () => {
   });
 });
 
+describe('prices with cents', () => {
+  // The same answers for a product that costs a tenth as much, and more.
+  const cheap = sample.responses.map((r) => ({ ...r, tooCheap: r.tooCheap / 15, cheap: r.cheap / 15, expensive: r.expensive / 15, tooExpensive: r.tooExpensive / 15 }));
+
+  it('names the same price in the title, the text and the stage of a cheap product', () => {
+    const study = own({ responses: cheap });
+    const r = recommend(study)!;
+    expect(r.price).toBeLessThan(10);
+    expect(r.price).toBe(Number(r.price.toFixed(2)));
+    expect(r.title).toContain(`$${r.price}`);
+    expect(projectStages(study).find((s) => s.id === 'recommendation')!.note).toContain(`$${r.price}`);
+  });
+
+  it('writes a typed price with its cents', () => {
+    const r = get({ rec: { price: 62.5, currentPrice: 49.99 } });
+    expect(r.title).toContain('$62.50');
+    expect(allText(r)).toContain('$49.99');
+    expect(allText(r)).not.toMatch(/\$(63|50)\b/);
+  });
+});
+
 describe('the price test', () => {
   it('splits buyers when there are enough of them, and switches when there are not', () => {
     const big = get({ rec: { currentPrice: 59, buyers: 5000 } });
@@ -122,6 +144,13 @@ describe('the price test', () => {
     const small = get({ rec: { currentPrice: 59, buyers: 60 } });
     expect(small.test.mode).toBe('switch');
     expect(plain(small.test.intro)).toMatch(/too long/);
+  });
+
+  it('keeps the decimals of a share that was typed in', () => {
+    const { test } = get({ rec: { currentPrice: 60, price: 80, buyers: 300, buyRate: 0.025 } });
+    const all = [plain(test.intro), ...test.steps.map(plain), ...test.facts.map((f) => `${f.display} ${f.source}`)].join(' ');
+    expect(test.facts.find((f) => f.key === 'test.buyRate')?.display).toBe('2.5%');
+    expect(all).not.toMatch(/\b3%/);
   });
 
   it('asks for the share that breaks even', () => {

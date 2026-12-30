@@ -16,6 +16,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { Link } from 'react-router-dom';
 
 export { clsx as cx };
 
@@ -29,6 +30,8 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   icon?: ReactNode;
   iconRight?: ReactNode;
   loading?: boolean;
+  /** A page to open. Makes it a real link, so it also opens in a new tab. */
+  to?: string;
 }
 
 const variants: Record<Variant, string> = {
@@ -45,19 +48,28 @@ const sizes: Record<Size, string> = {
 };
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
-  { variant = 'secondary', size = 'md', icon, iconRight, loading, className, children, disabled, ...rest },
+  { variant = 'secondary', size = 'md', icon, iconRight, loading, className, children, disabled, to, ...rest },
   ref,
 ) {
+  const look = clsx(
+    'press inline-flex items-center justify-center font-semibold whitespace-nowrap select-none disabled:cursor-not-allowed [&>svg]:shrink-0',
+    variants[variant],
+    sizes[size],
+    className,
+  );
+  if (to !== undefined)
+    return (
+      <Link to={to} className={look}>
+        {icon}
+        {children}
+        {iconRight}
+      </Link>
+    );
   return (
     <button
       ref={ref}
       type="button"
-      className={clsx(
-        'press inline-flex items-center justify-center font-semibold whitespace-nowrap select-none disabled:cursor-not-allowed [&>svg]:shrink-0',
-        variants[variant],
-        sizes[size],
-        className,
-      )}
+      className={look}
       disabled={disabled || loading}
       {...rest}
     >
@@ -206,6 +218,8 @@ export const Input = forwardRef<
         className,
       )}
       aria-invalid={invalid || undefined}
+      // Scrolling the page with the pointer over a number field would change the number.
+      onWheel={rest.type === 'number' ? (e) => e.currentTarget.blur() : undefined}
       {...rest}
     />
   );
@@ -247,9 +261,23 @@ export function Select({ className, children, ...rest }: SelectHTMLAttributes<HT
   );
 }
 
-export function FieldError({ children }: { children?: ReactNode }) {
-  if (!children) return null;
-  return <p className="mt-1 text-[12px] text-dear-deep">{children}</p>;
+/** What is wrong with a field. Ties itself to the field beside it, so a screen reader says both. */
+export function FieldError({ children, id }: { children?: ReactNode; id?: string }) {
+  const own = useId();
+  const line = useRef<HTMLParagraphElement>(null);
+  const shown = !!children;
+  useEffect(() => {
+    const field = line.current?.parentElement?.querySelector('input, textarea, select');
+    if (!shown || !field || field.hasAttribute('aria-describedby')) return;
+    field.setAttribute('aria-describedby', line.current!.id);
+    return () => field.removeAttribute('aria-describedby');
+  }, [shown]);
+  if (!shown) return null;
+  return (
+    <p ref={line} id={id ?? own} className="mt-1 text-[13px] leading-snug text-dear-deep">
+      {children}
+    </p>
+  );
 }
 
 export function Switch({

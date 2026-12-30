@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
 import { CartesianGrid, Line, LineChart, ReferenceArea, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { money } from '../logic/format';
+import { money, niceStep, niceTicks, typedPrice } from '../logic/format';
 import type { Currency } from '../logic/types';
-import type { VWResult } from '../logic/vanWestendorp';
+import { accepts, type VWResult } from '../logic/vanWestendorp';
 
 const share = (v: number) => `${Math.round(v)}%`;
 
@@ -13,21 +13,17 @@ const share = (v: number) => `${Math.round(v)}%`;
 export function AcceptanceChart({ r, currency, height = 340 }: { r: VWResult; currency: Currency; height?: number }) {
   // Past the point where nearly everyone walks away the line is flat, so the chart stops there.
   const { lo, hi, ticks } = useMemo(() => {
-    const tail = r.points.find((p) => p.price > (r.pme ?? 0) && 1 - p.tooCheap - p.tooExpensive < 0.03);
+    const tail = r.points.find((p) => p.price > (r.pme ?? 0) && accepts(p) < 0.03);
     const end = Math.min(r.domain[1], tail?.price ?? r.domain[1], (r.pme ?? 0) * 1.9);
-    // Round steps, so the axis reads $0, $50, $100 and not $17, $67, $117.
-    const raw = (end - r.domain[0]) / 4;
-    const mag = 10 ** Math.floor(Math.log10(raw));
-    const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => s >= raw) ?? raw;
+    const step = niceStep(r.domain[0], end, 5);
     const from = Math.floor(r.domain[0] / step) * step;
-    const steps = Array.from({ length: 12 }, (_, i) => from + i * step).filter((t) => t <= end);
-    return { lo: from, hi: end, ticks: steps };
+    return { lo: from, hi: end, ticks: niceTicks(from, end, 5) };
   }, [r]);
   const data = useMemo(
     () =>
       r.points
         .filter((p) => p.price <= hi)
-        .map((p) => ({ price: p.price, ok: Math.max(0, 1 - p.tooCheap - p.tooExpensive) * 100, cheap: p.tooCheap * 100, dear: p.tooExpensive * 100 })),
+        .map((p) => ({ price: p.price, ok: accepts(p) * 100 })),
     [r, hi],
   );
   if (r.pmc === null || r.pme === null || r.opp === null) return null;
@@ -37,14 +33,14 @@ export function AcceptanceChart({ r, currency, height = 340 }: { r: VWResult; cu
     <figure>
       <div style={{ height }} className="w-full">
         <ResponsiveContainer>
-          <LineChart accessibilityLayer data={data} margin={{ top: 30, right: 12, bottom: 4, left: 0 }}>
+          <LineChart accessibilityLayer data={data} margin={{ top: 30, right: 20, bottom: 4, left: 0 }}>
             <CartesianGrid stroke="#e4ebe7" vertical={false} />
             <ReferenceArea x1={r.pmc} x2={r.pme} fill="#b9e769" fillOpacity={0.6} stroke="none" ifOverflow="hidden" />
             <XAxis
               dataKey="price"
               type="number"
               domain={[lo, hi]}
-              tickFormatter={(v) => money(v, currency)}
+              tickFormatter={(v) => typedPrice(v, currency)}
               tick={{ fontSize: 12, fill: '#50635a' }}
               tickLine={false}
               axisLine={{ stroke: '#b9c7bf' }}
@@ -56,15 +52,17 @@ export function AcceptanceChart({ r, currency, height = 340 }: { r: VWResult; cu
               content={({ active, payload }) => {
                 const d = payload?.[0]?.payload as (typeof data)[number] | undefined;
                 if (!active || !d) return null;
+                // Counted at the price it names, so it agrees with the recommendation.
+                const here = r.at(r.near(d.price));
                 return (
                   <div className="rounded-[10px] border border-line-strong bg-surface px-3.5 py-2.5 text-[13px] text-ink">
-                    <div className="text-[16px] font-semibold tabular">{money(d.price, currency)}</div>
-                    <div className="mt-1 font-medium tabular">{share(d.ok)} would accept it</div>
+                    <div className="text-[16px] font-semibold tabular">{money(here.price, currency)}</div>
+                    <div className="mt-1 font-medium tabular">{share(accepts(here) * 100)} would accept it</div>
                     <div className="mt-1 flex items-center gap-1.5 text-muted tabular">
-                      <span className="h-2 w-2 rounded-full bg-cheap" /> {share(d.cheap)} say too cheap
+                      <span className="h-2 w-2 rounded-full bg-cheap" /> {share(here.tooCheap * 100)} say too cheap
                     </div>
                     <div className="flex items-center gap-1.5 text-muted tabular">
-                      <span className="h-2 w-2 rounded-full bg-dear" /> {share(d.dear)} say too expensive
+                      <span className="h-2 w-2 rounded-full bg-dear" /> {share(here.tooExpensive * 100)} say too expensive
                     </div>
                   </div>
                 );
@@ -80,7 +78,7 @@ export function AcceptanceChart({ r, currency, height = 340 }: { r: VWResult; cu
               fill="#14532d"
               stroke="#fff"
               strokeWidth={2}
-              label={{ value: money(r.opp, currency), position: 'bottom', offset: 12, fontSize: 14, fontWeight: 600, fill: '#10231c' }}
+              label={{ value: money(r.opp, currency), position: 'bottom', offset: 12, fontSize: 14, fontWeight: 600, fill: '#10231c', stroke: '#d5f1a5', strokeWidth: 5, style: { paintOrder: 'stroke' } }}
             />
           </LineChart>
         </ResponsiveContainer>

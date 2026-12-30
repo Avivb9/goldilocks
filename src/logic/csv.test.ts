@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { countAlreadyImported, MAX_CSV_ROWS, normalizeSegment, parseMoney, parseResponsesCsv, responsesToCsv } from './csv';
+import { countAlreadyImported, MAX_CSV_ROWS, normalizeSegment, parseResponsesCsv, responsesToCsv } from './csv';
+import { parseMoney } from './parseMoney';
 
 const opts = { defaultSegment: 'mid' as const, idPrefix: 'x' };
 

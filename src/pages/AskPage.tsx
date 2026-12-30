@@ -396,7 +396,7 @@ function AskForm({ existing, made }: { existing: Study | undefined; made: Mutabl
             ? 'Fix the name, currency or billing period. The answers you imported stay as they are.'
             : isLive
               ? 'Changes apply to new answers. Answers you already have stay as they are.'
-              : 'Three answers from you, and your survey is ready to send. Everything else already has a sensible setting.'}
+              : 'Two lines from you, and your survey is ready to send. Everything else already has a sensible setting.'}
         </p>
 
         <div className="mt-8 max-w-[560px] space-y-6">
@@ -464,7 +464,7 @@ function AskForm({ existing, made }: { existing: Study | undefined; made: Mutabl
                 <Button type="submit" variant="primary" size="lg" disabled={busy}>
                   {busy ? 'Saving…' : 'Save changes'}
                 </Button>
-                <Button size="lg" type="button" onClick={() => navigate(projectHref(existing.id, 'ask'))}>
+                <Button size="lg" to={projectHref(existing.id, 'ask')}>
                   Cancel
                 </Button>
               </>

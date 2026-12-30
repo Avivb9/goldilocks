@@ -24,7 +24,7 @@ const entries = (on: SwitchedOn): { date: string; items: string[] }[] => [
       'Removed the lead count, trial rate and yearly discount from Packages. They described the example market, not yours.',
       'Pages open faster, because each one loads only what it needs.',
       'Everything about one price now lives in one project with four stages: Ask, Range, Packages and Recommendation.',
-      'A survey needs three things: the product, one line about it and the currency. Everything else has a default you can change.',
+      'A survey needs two lines from you: the product and what it is. Everything else has a default you can change.',
       'The recommendation is one page, and every number on it shows whether it was measured, estimated, typed in or assumed. It uses your survey answers only.',
       'Signing up needs an email and a password, nothing else.',
       'The finished example has its own place, apart from your projects.',

@@ -200,12 +200,14 @@ function People({ study, open, onClose, team, failed, refresh }: { study: Study;
         <form noValidate onSubmit={add}>
           <Label htmlFor="invite-email">Their email</Label>
           <div className="flex gap-2 max-sm:flex-col">
-            <Input ref={field} id="invite-email" type="email" data-autofocus autoComplete="off" placeholder="sam@company.com" className="h-11 min-w-0 flex-1 text-[15px]" value={email} invalid={!!bad} onChange={(e) => setEmail(e.target.value)} />
+            <div className="min-w-0 sm:flex-1">
+              <Input ref={field} id="invite-email" type="email" data-autofocus autoComplete="off" placeholder="sam@company.com" className="h-11 text-[15px]" value={email} invalid={!!bad} onChange={(e) => setEmail(e.target.value)} />
+              <FieldError>{bad}</FieldError>
+            </div>
             <Button type="submit" variant="primary" size="lg" loading={busy === 'add'}>
               {mail === false ? 'Create an invite' : 'Send the invite'}
             </Button>
           </div>
-          <FieldError>{bad}</FieldError>
         </form>
       )}
       <p role={said?.problem ? 'alert' : 'status'} className={clsx(said && 'mt-3 rounded-[10px] p-3 text-[14.5px] leading-relaxed', said && (said.problem ? 'bg-dear-wash text-dear-deep ring-1 ring-dear-line' : 'bg-sunken text-ink-2'))}>
@@ -216,7 +218,7 @@ function People({ study, open, onClose, team, failed, refresh }: { study: Study;
         <ul className={clsx('border-t border-line', !member && 'mt-5')} aria-label="People in this project">
           <Row name={team.owner} you={team.role === 'owner'} note="Made this project" />
           {people.map((p) => (
-            <Row key={p.id} name={p.name ?? p.email} you={p.you} note={p.joined ? (p.name && p.name !== p.email ? p.email : 'In the project') : p.expired ? 'The invite ran out. Invite this address again.' : `Has not joined yet${p.sentAt ? `. Emailed ${relativeTime(p.sentAt)}` : ''}`} waiting={!p.joined}>
+            <Row key={p.id} name={p.name ?? p.email} you={p.you} note={p.joined ? (p.name && p.name !== p.email ? p.email : 'In the project') : p.expired ? (member ? 'The invite ran out.' : 'The invite ran out. Invite this address again.') : `Has not joined yet${p.sentAt ? `. Emailed ${relativeTime(p.sentAt)}` : ''}`} waiting={!p.joined}>
               {!member && (
                 <>
                   {!p.joined && !p.expired && p.token && <CopyInvite url={joinUrl(p.token)} email={p.email} />}

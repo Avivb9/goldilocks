@@ -6,8 +6,27 @@ export function currencySymbol(c: Currency = 'USD'): string {
   return SYMBOL[c];
 }
 
-export function money(v: number | null | undefined, c: Currency = 'USD', digits = 0): string {
+/** Prices worth showing on a page: whole numbers, or cents when they are small. */
+export const roundPrice = (v: number) => (v < 10 ? Math.round(v * 100) / 100 : Math.round(v));
+
+/** A round step for an axis, so it reads $0, $50, $100 and not $17, $67, $117. */
+export function niceStep(from: number, to: number, parts = 4): number {
+  const raw = (to - from) / parts;
+  const mag = 10 ** Math.floor(Math.log10(raw));
+  return [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => s >= raw) ?? raw;
+}
+
+/** The round numbers between two ends of an axis. */
+export function niceTicks(from: number, to: number, parts = 4): number[] {
+  const step = niceStep(from, to, parts);
+  const first = Math.ceil(from / step - 1e-9);
+  return Array.from({ length: parts * 2 }, (_, i) => Number(((first + i) * step).toFixed(4))).filter((t) => t <= to);
+}
+
+/** A price as text. Below 10 it keeps its cents, because there a dollar is a big step. */
+export function money(v: number | null | undefined, c: Currency = 'USD', digits?: number): string {
   if (v === null || v === undefined || !isFinite(v)) return '—';
+  digits ??= roundPrice(Math.abs(v)) % 1 === 0 ? 0 : 2;
   const sign = v < 0 ? '-' : '';
   return `${sign}${SYMBOL[c]}${Math.abs(v).toLocaleString('en-US', {
     minimumFractionDigits: digits,
@@ -19,6 +38,14 @@ export function num(v: number, digits = 0): string {
   if (!isFinite(v)) return '—';
   return v.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 }
+
+/** A price somebody typed, with the cents they typed. */
+export const typedPrice = (v: number, c: Currency = 'USD') => money(v, c, v % 1 === 0 ? 0 : 2);
+
+/** A share with one decimal only when it says something: 15%, 12.5%. */
+export const share = (v: number) => `${Number((v * 100).toFixed(1))}%`;
+/** The share a test has to reach, seen from today's share. Whole numbers, unless that hides the gap. */
+export const shareToReach = (v: number, today: number) => (v >= 0.1 && Math.abs(today - v) >= 0.02 ? share(Math.round(v * 100) / 100) : share(v));
 
 export function pct(v: number, digits = 1): string {
   if (!isFinite(v)) return '—';
@@ -44,7 +71,7 @@ export function nicePrice(x: number): number {
   return Math.round((x + 1) / step) * step - 1;
 }
 
-/** Three starting plan prices from the accepted range and the price fewest buyers object to. */
+/** Three starting plan prices from the accepted range and the start price. */
 export function startingPrices(low: number, best: number, high: number): [number, number, number] {
   const cap = (p: number) => Math.min(5000, Math.max(1, p));
   // Rounding must never push the middle plan out of the range buyers accept.

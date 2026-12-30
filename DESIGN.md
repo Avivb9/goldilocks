@@ -52,7 +52,7 @@ the person pricing something.
 | Say | Not |
 | --- | --- |
 | Accepted range | Acceptable price range, PMC to PME |
-| Fewest objections | Optimal price point |
+| Start price | Optimal price point |
 | Seen as normal | Indifference price point |
 | Ignore extreme answers | Trim outliers |
 | Not enough answers yet | Any price from under 50 answers |

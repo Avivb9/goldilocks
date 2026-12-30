@@ -30,7 +30,7 @@ Research → model → decision in one place. Every number is computed by tested
 - Vite + React 18 + Tailwind v4 + Zustand (localStorage), Recharts. Accounts, live surveys and billing run on Supabase, Stripe and Vercel functions; the sample workspace runs in the browser.
 - The finished example, "Tidepool", has three projects with simulated answers, saved options and one text. Two optional AI features need a key and a monthly spending limit: rewriting a recommendation (`api/memo.js`) and reading a pricing page (`api/plans.ts`).
 - Commercial model: Free (one live survey, 50 answers, the range, the price and its reasons), one project for $49 once (the full recommendation, sharing, 500 answers), Team at $79 a month or $756 a year (every project, 10 live surveys, 5,000 answers each, people working together). The prices are a first test. Payments stay closed, and everything stays free, until the launch steps have run. No real customers, testimonials or usage numbers exist.
-- Terminology: project, accepted range (PMC to PME), fewest objections (OPP), seen as normal (IPP), today, option, recommendation. The abbreviations appear only in the method and the help page.
+- Terminology: project, accepted range (PMC to PME), start price (OPP), seen as normal (IPP), today, option, recommendation. The abbreviations appear only in the method and the help page.
 
 ## Brand Commitments
 

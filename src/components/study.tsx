@@ -16,7 +16,7 @@ import {
   type CsvParseResult,
 } from '../logic/csv';
 import { count } from '../lib/counts';
-import { money, num } from '../logic/format';
+import { num, typedPrice } from '../logic/format';
 import { learnFeatures } from '../logic/pack';
 import { NEW_PROJECT, projectHref } from '../logic/project';
 import { SAMPLE_IMPORT_BLOCKED } from '../logic/sample';
@@ -146,9 +146,12 @@ export function ImportCsvModal({ study, open, onClose }: { study: Study; open: b
       description={`One row for each person, with four prices in ${study.currency} ${study.billing === 'annual' ? 'a year' : 'a month'}: too cheap, cheap, expensive and too expensive. Company size and features are optional, and the template shows how to write them.`}
       footer={
         <>
-          <Button variant="ghost" icon={<Download size={14} />} onClick={() => downloadText('goldilocks-answers-template.csv', CSV_TEMPLATE)} className="mr-auto">
-            Get a template
-          </Button>
+          {/* Rows that can be imported need no template, and on a phone there is no room for it. */}
+          {!result?.valid.length && (
+            <Button variant="ghost" icon={<Download size={14} />} onClick={() => downloadText('goldilocks-answers-template.csv', CSV_TEMPLATE)} className="mr-auto">
+              Get a template
+            </Button>
+          )}
           <Button variant="ghost" onClick={close}>
             Cancel
           </Button>
@@ -323,25 +326,25 @@ export function ImportCsvModal({ study, open, onClose }: { study: Study; open: b
               {result.valid.length > 0 && (
                 <div>
                   <div className="mb-1.5 text-[12px] font-medium text-muted">First {Math.min(6, result.valid.length)} of the answers to import</div>
-                  <div className="overflow-hidden rounded-[10px] border border-line">
-                    <table className="w-full text-[12.5px] tabular">
+                  <div className="overflow-x-auto rounded-[10px] border border-line">
+                    <table className="w-full text-[13px] tabular">
                       <thead className="bg-sunken text-left text-[11.5px] text-muted">
                         <tr>
-                          <th className="px-3 py-1.5 font-medium">Company size</th>
-                          <th className="px-3 py-1.5 text-right font-medium">Too cheap</th>
-                          <th className="px-3 py-1.5 text-right font-medium">Cheap</th>
-                          <th className="px-3 py-1.5 text-right font-medium">Expensive</th>
-                          <th className="px-3 py-1.5 text-right font-medium">Too expensive</th>
+                          <th className="px-2.5 py-1.5 font-medium sm:px-3">Company size</th>
+                          <th className="px-1.5 py-1.5 text-right font-medium sm:px-3">Too cheap</th>
+                          <th className="px-1.5 py-1.5 text-right font-medium sm:px-3">Cheap</th>
+                          <th className="px-1.5 py-1.5 text-right font-medium sm:px-3">Expensive</th>
+                          <th className="px-1.5 py-1.5 text-right font-medium sm:px-3">Too expensive</th>
                         </tr>
                       </thead>
                       <tbody>
                         {result.valid.slice(0, 6).map((r) => (
                           <tr key={r.id} className="border-t border-line">
-                            <td className="px-3 py-1.5">{SEGMENT_LABEL[r.segment]}</td>
-                            <td className="px-3 py-1.5 text-right">{money(r.tooCheap, study.currency)}</td>
-                            <td className="px-3 py-1.5 text-right">{money(r.cheap, study.currency)}</td>
-                            <td className="px-3 py-1.5 text-right">{money(r.expensive, study.currency)}</td>
-                            <td className="px-3 py-1.5 text-right">{money(r.tooExpensive, study.currency)}</td>
+                            <td className="px-2.5 py-1.5 sm:px-3">{SEGMENT_LABEL[r.segment]}</td>
+                            <td className="px-1.5 py-1.5 text-right sm:px-3">{typedPrice(r.tooCheap, study.currency)}</td>
+                            <td className="px-1.5 py-1.5 text-right sm:px-3">{typedPrice(r.cheap, study.currency)}</td>
+                            <td className="px-1.5 py-1.5 text-right sm:px-3">{typedPrice(r.expensive, study.currency)}</td>
+                            <td className="px-2.5 py-1.5 text-right sm:px-3">{typedPrice(r.tooExpensive, study.currency)}</td>
                           </tr>
                         ))}
                       </tbody>

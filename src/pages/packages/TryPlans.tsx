@@ -5,7 +5,7 @@ import { FactNumber, FactTable } from '../../components/facts';
 import { NumberField } from '../../components/NumberField';
 import { OnRequest } from '../../components/OnRequest';
 import { Button, FieldError, Input, Label, Modal, Slider, Textarea } from '../../components/ui';
-import { currencySymbol, num, relChange, signedPct } from '../../logic/format';
+import { currencySymbol, num, relChange, roundPrice, signedPct } from '../../logic/format';
 import { changePlan, changesFrom, comparedWith, DRAFT_NAME, hasUnsaved, openedOption, packFacts, planNotes, resetDraft, samePlans, saveOpened, saveOption, seatsText, shareText, suggestName, surveyedPlan, triedPlans } from '../../logic/pack';
 import { buyersFrom, comparePlans, FEW_ANSWERS, fitToday, poorFit, type PackResult } from '../../logic/packModel';
 import { projectHref } from '../../logic/project';
@@ -169,7 +169,7 @@ export function TryPlans({ study, pack, range, onEditToday }: { study: Study; pa
         <OnRequest title="Change plans, features and user limits" note={pack.features.length ? `${num(pack.features.length)} features, ${plans.length} ${plans.length === 1 ? 'plan' : 'plans'}` : 'List your features to try moving them between plans.'}>
           {() => <FeatureTable study={study} pack={pack} answers={answers} change={change} changeWithUndo={changeWithUndo} />}
         </OnRequest>
-        <OnRequest title="Revenue at every price" note="One plan’s price moves, the rest stays as it is.">
+        <OnRequest title="Revenue at every price" note={plans.length > 1 ? 'One plan’s price moves, the rest stays as it is.' : 'What happens as the price moves up or down.'}>
           {() => <PriceSweepChart study={study} pack={shown} answers={answers} planId={selected?.id ?? ''} accepted={accepted} onPlan={setPicked} onUse={(id, price) => change((x) => changePlan(x, id, { price }))} />}
         </OnRequest>
         {changes.length > 1 && (
@@ -221,7 +221,7 @@ function OptionRow({ pack, plan, study, m, active, only, accepted, best, onPick,
   const from = today?.price ?? plan.price;
   const scale = useMemo(() => priceScale([from, ...(accepted ?? [from * 0.9, from * 1.5])]), [from, accepted?.[0], accepted?.[1]]); // eslint-disable-line react-hooks/exhaustive-deps
   const id = `price-${plan.id}`;
-  const start = best === null ? null : best < 10 ? Math.round(best * 100) / 100 : Math.round(best);
+  const start = best === null ? null : roundPrice(best);
   return (
     <li className="border-t border-line py-2">
       <div className="flex min-h-10 items-center justify-between gap-3">
@@ -248,7 +248,7 @@ function OptionRow({ pack, plan, study, m, active, only, accepted, best, onPick,
           </div>
           {start !== null && start !== plan.price && (
             <p className="mt-2 text-[14px] text-muted">
-              Fewest object at {m(start)}.{' '}
+              The answers point to {m(start)}.{' '}
               <button type="button" onClick={() => onPrice(start)} className="font-semibold text-pine underline underline-offset-4">
                 Use {m(start)}
               </button>
@@ -306,7 +306,7 @@ function Result({ className, result, same, fact, study, pack, name, children }: 
           <h3 className="text-[16px] font-semibold">Who leaves</h3>
           <p className="mt-1 text-[15px] leading-relaxed text-ink-2">
             <FactNumber fact={fact('leave')} /> of the buyers you win {pack.unsold ? 'with your first idea' : 'today'}.
-            {result.join.high >= 0.015 && <> New ones make up for {shareText(result.join)}.</>}
+            {result.join.high >= 0.015 && <> New buyers add {shareText(result.join)}.</>}
           </p>
         </div>
         {sizes.length > 1 && (

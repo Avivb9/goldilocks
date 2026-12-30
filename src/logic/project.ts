@@ -1,5 +1,5 @@
-import { money, num } from './format';
-import type { Memo, Study, VWResponse } from './types';
+import { money, num, roundPrice, typedPrice } from './format';
+import { SEGMENTS, type Memo, type Segment, type SegmentMix, type Study, type VWResponse } from './types';
 import { computeTrimmed, hasEnough, MIN_ANSWERS, type VWResult } from './vanWestendorp';
 
 /** The four stages every pricing project goes through, in order. */
@@ -41,7 +41,7 @@ export function homeStage(study: Study): StageId {
 export const chosenOption = (study: Study) => (study.pack?.chosen && hasRange(study) ? study.pack.options.find((o) => o.id === study.pack!.chosen) : undefined);
 
 /** What a project with a range recommends, in a few words: "$66 a month", or the name of a saved option. */
-export const recommendedLine = (study: Study) => chosenOption(study)?.name ?? `${money(study.rec?.price ?? Math.round(rangeOf(study).opp!), study.currency)} a ${study.billing === 'annual' ? 'year' : 'month'}`;
+export const recommendedLine = (study: Study) => chosenOption(study)?.name ?? `${typedPrice(study.rec?.price ?? roundPrice(rangeOf(study).opp!), study.currency)} a ${study.billing === 'annual' ? 'year' : 'month'}`;
 
 export interface StageState {
   id: StageId;
@@ -72,6 +72,16 @@ export function projectStatus(study: Study): string {
   if (hasRange(study)) return study.status === 'fielding' ? `Range ready, ${num(n)} so far` : `Range ready, ${num(n)} answers`;
   if (study.status === 'fielding') return `Collecting, ${num(n)} of ${MIN_ANSWERS} answers`;
   return n >= MIN_ANSWERS ? `${num(n)} answers, no clear range` : `Closed with ${num(n)} ${n === 1 ? 'answer' : 'answers'}`;
+}
+
+/** How many answers to hope for from each company size. Whole numbers that always add up to the goal. */
+export function hopedFor(target: number, mix: SegmentMix): Record<Segment, number> {
+  const sum = SEGMENTS.reduce((s, k) => s + mix[k], 0) || 1;
+  const exact = SEGMENTS.map((k) => ({ k, v: (target * mix[k]) / sum }));
+  const out = Object.fromEntries(exact.map(({ k, v }) => [k, Math.floor(v)])) as Record<Segment, number>;
+  let left = Math.round(target) - SEGMENTS.reduce((s, k) => s + out[k], 0);
+  for (const { k } of [...exact].sort((a, b) => (b.v % 1) - (a.v % 1))) if (left-- > 0) out[k]++;
+  return out;
 }
 
 /** Written versions of a recommendation belong to the project whose answers they were made from. */

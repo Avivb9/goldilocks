@@ -4,16 +4,16 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { FeatureQuestions, NO_PICKS, type Picks } from '../components/FeatureQuestions';
 import { LogoMark } from '../components/Logo';
-import { surveyLength } from '../components/SurveyPreview';
+import { QKEYS, surveyLength } from '../components/SurveyPreview';
 import { Button, FieldError, Input } from '../components/ui';
 import { SAMPLE_COMPANY } from '../data/seed';
 import { currencySymbol, uid } from '../logic/format';
+import { parseMoney } from '../logic/parseMoney';
 import { projectHref } from '../logic/project';
-import { SEGMENT_SIZE, SEGMENTS, type Segment, type SurveyQuestions } from '../logic/types';
+import { SEGMENT_SIZE, SEGMENTS, type Segment } from '../logic/types';
 import { useStore } from '../store/useStore';
 import { fetchSurvey, submitAnswer, type PublicSurvey } from '../lib/surveys';
 
-const QKEYS: (keyof SurveyQuestions)[] = ['tooCheap', 'cheap', 'expensive', 'tooExpensive'];
 const SIZES: { label: string; seg: Segment }[] = SEGMENTS.map((seg) => ({ seg, label: SEGMENT_SIZE[seg] }));
 
 function Shell({ children, brand = 'Pricing survey' }: { children: React.ReactNode; brand?: string }) {
@@ -123,10 +123,12 @@ export function SurveyPage() {
     );
   }
 
-  const nums = QKEYS.map((k) => Number(vals[k]));
+  // Buyers write prices their own way: "1,200", "$25", "39,90".
+  const nums = QKEYS.map((k) => parseMoney(vals[k]) ?? NaN);
   const errs: Record<string, string> = {};
   QKEYS.forEach((k, i) => {
-    if (!vals[k]) errs[k] = 'Please enter a price.';
+    if (!vals[k]?.trim()) errs[k] = 'Please enter a price.';
+    else if (Number.isNaN(nums[i])) errs[k] = 'Please enter a number, like 25.';
     else if (!(nums[i] > 0)) errs[k] = 'Enter a price above zero.';
     else if (i > 0 && nums[i - 1] > 0 && nums[i] <= nums[i - 1]) errs[k] = `Should be higher than your answer to question ${i}.`;
   });
@@ -167,7 +169,9 @@ export function SurveyPage() {
       <Shell brand={brand}>
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="rounded-[10px] border border-line bg-surface p-8 text-center">
           <CheckCircle2 className="mx-auto text-brand-600" size={30} />
-          <h1 className="mt-3 font-display text-[24px]">Thank you</h1>
+          <h1 ref={(el) => el?.focus()} tabIndex={-1} className="mt-3 font-display text-[24px] outline-none">
+            Thank you
+          </h1>
           <p className="mt-1 text-[14px] text-muted">{!remote && local?.sample ? "This is a sample survey, so your answers weren't saved." : `Your answers were recorded. They help us price ${product} fairly.`}</p>
           {!remote && (
             <Link to={projectHref(local!.id, 'ask')} className="mt-5 inline-block text-[15px] font-semibold text-pine underline underline-offset-4">
@@ -181,7 +185,14 @@ export function SurveyPage() {
 
   return (
     <Shell brand={brand}>
-      <div className="rounded-[10px] border border-line bg-surface p-5 sm:p-8">
+      <form
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault();
+          void submit();
+        }}
+        className="rounded-[10px] border border-line bg-surface p-5 sm:p-8"
+      >
         {!remote && local?.sample && <p className="mb-4 rounded-[10px] bg-sunken px-3 py-2 text-[14px] text-ink-2">This is a sample survey. Your answers won’t be saved.</p>}
         <h1 className="font-display text-[30px] leading-[1.1] tracking-[-0.02em]">What would you pay for {product}?</h1>
         {study.about && <p className="mt-3 text-[16px] leading-relaxed text-ink">{study.about}</p>}
@@ -190,41 +201,52 @@ export function SurveyPage() {
         </p>
 
         <div className="mt-6">
-          <div id="size-label" className="mb-2 text-[14px] font-medium">How large is your company?</div>
+          <div id="size-label" className="mb-2 text-[15px] font-medium">How large is your company?</div>
           <div role="group" aria-labelledby="size-label" className="grid gap-2 sm:grid-cols-3">
             {SIZES.map((s) => (
               <button
                 key={s.seg}
+                type="button"
                 id={`size-${s.seg}`}
+                aria-describedby={touched && errs.size ? 'size-error' : undefined}
                 aria-pressed={size === s.seg}
                 onClick={() => setSize(s.seg)}
-                className={`rounded-[10px] border px-3 py-2.5 text-[13px] transition-colors ${size === s.seg ? 'border-pine bg-brand-100 font-semibold text-brand-900' : 'border-line-strong hover:border-brand-400'}`}
+                className={`min-h-12 rounded-[10px] border px-3 py-2 text-[15px] leading-tight transition-colors sm:text-[14px] ${size === s.seg ? 'border-pine bg-brand-100 font-semibold text-brand-900' : 'border-line-strong hover:border-brand-400'}`}
               >
                 {s.label}
               </button>
             ))}
           </div>
-          <FieldError>{touched ? errs.size : undefined}</FieldError>
+          <FieldError id="size-error">{touched ? errs.size : undefined}</FieldError>
         </div>
 
         <div className="mt-6 space-y-5">
           {QKEYS.map((k, i) => (
             <div key={k}>
-              <label htmlFor={k} className="mb-1.5 block text-[14px] leading-snug text-ink">
+              <label htmlFor={k} className="mb-1.5 block text-[15px] leading-snug text-pretty text-ink">
                 <span className="mr-1 text-faint">{i + 1}.</span>
                 {study.questions[k].replace(/\{product\}/g, product)}
               </label>
               <Input
                 id={k}
-                type="number"
-                min={0}
+                inputMode="decimal"
+                autoComplete="off"
+                enterKeyHint={i < 3 ? 'next' : 'send'}
+                className="h-12"
                 prefix={sym}
                 suffix={study.billing === 'monthly' ? '/ month' : '/ year'}
                 value={vals[k] ?? ''}
                 invalid={touched && !!errs[k]}
+                aria-describedby={touched && errs[k] ? `${k}-error` : undefined}
                 onChange={(e) => setVals({ ...vals, [k]: e.target.value })}
+                onKeyDown={(e) => {
+                  // Enter goes to the next price. On the last one it sends the form.
+                  if (e.key !== 'Enter' || i === 3) return;
+                  e.preventDefault();
+                  document.getElementById(QKEYS[i + 1])?.focus();
+                }}
               />
-              <FieldError>{touched ? errs[k] : undefined}</FieldError>
+              <FieldError id={`${k}-error`}>{touched ? errs[k] : undefined}</FieldError>
             </div>
           ))}
         </div>
@@ -238,10 +260,10 @@ export function SurveyPage() {
             {sendErr}
           </p>
         )}
-        <Button variant="primary" size="lg" className="mt-7 w-full" disabled={sending} onClick={submit}>
+        <Button type="submit" variant="primary" size="lg" className="mt-7 w-full" disabled={sending}>
           {sending ? 'Sending…' : 'Submit answers'}
         </Button>
-      </div>
+      </form>
     </Shell>
   );
 }

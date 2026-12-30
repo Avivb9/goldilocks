@@ -143,21 +143,20 @@ export function SignInPage() {
   return (
     <AuthShell title={mode === 'reset' ? 'Reset your password' : 'Sign in'}>
       <h1 className="font-display text-[32px] leading-tight text-ink">{mode === 'reset' ? 'Reset your password' : 'Welcome back'}</h1>
-      <p className="mt-2 text-[14.5px] text-muted">{mode === 'reset' ? 'We’ll email you a link to choose a new one.' : 'Sign in to your projects.'}</p>
+      <p className="mt-2 text-[14.5px] text-muted">{mode === 'reset' ? 'We’ll email you a link to choose a new one.' : next.startsWith('/join/') ? 'Sign in to open the project you were invited to.' : 'Sign in to your projects.'}</p>
       <form onSubmit={submit} noValidate className="mt-8 space-y-5">
         <div>
           <label htmlFor="si-email" className="text-[13.5px] font-semibold text-ink">Email</label>
           <input id="si-email" type="email" autoComplete="email" autoFocus value={email} onChange={(e) => setEmail(e.target.value)} className={inputCls()} />
         </div>
         {mode === 'signin' && (
-          <div>
-            <div className="flex items-baseline justify-between">
-              <label htmlFor="si-pw" className="text-[13.5px] font-semibold text-ink">Password</label>
-              <button type="button" onClick={() => setMode('reset')} className="text-[13px] text-brand-800 underline underline-offset-2">
-                Forgot it?
-              </button>
-            </div>
+          <div className="relative">
+            <label htmlFor="si-pw" className="text-[13.5px] font-semibold text-ink">Password</label>
             <input id="si-pw" type="password" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} className={inputCls()} />
+            {/* After the field, so Tab goes from the email straight to the password. */}
+            <button type="button" onClick={() => setMode('reset')} className="absolute top-0.5 right-0 text-[13px] text-brand-800 underline underline-offset-2">
+              Forgot it?
+            </button>
           </div>
         )}
         <FormError msg={err} />

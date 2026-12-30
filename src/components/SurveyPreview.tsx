@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Eye } from 'lucide-react';
 import { useState } from 'react';
 import { currencySymbol } from '../logic/format';
+import { parseMoney } from '../logic/parseMoney';
 import { SEGMENT_SIZE, SEGMENTS, type AskedFeature, type BillingPeriod, type Currency, type Segment, type SurveyQuestions } from '../logic/types';
 import { FeatureQuestions, NO_PICKS, type Picks } from './FeatureQuestions';
 import { Input } from './ui';
@@ -35,8 +36,8 @@ export function SurveyPreview({ d }: { d: PreviewSurvey }) {
   const [submitted, setSubmitted] = useState(false);
   const [size, setSize] = useState<Segment | null>(null);
   const [picks, setPicks] = useState<Picks>(NO_PICKS);
-  const nums = QKEYS.map((k) => Number(vals[k]));
-  const filled = QKEYS.filter((k) => vals[k] !== '').length;
+  const nums = QKEYS.map((k) => parseMoney(vals[k]) ?? NaN);
+  const filled = nums.filter((n) => n > 0).length;
   let orderError: string | null = null;
   for (let i = 1; i < 4; i++) {
     if (vals[QKEYS[i]] !== '' && vals[QKEYS[i - 1]] !== '' && nums[i] <= nums[i - 1]) {
@@ -88,8 +89,8 @@ export function SurveyPreview({ d }: { d: PreviewSurvey }) {
                   id={`preview-${k}`}
                   prefix={sym}
                   suffix={d.billing === 'monthly' ? '/ month' : '/ year'}
-                  type="number"
-                  min={0}
+                  inputMode="decimal"
+                  autoComplete="off"
                   placeholder="0"
                   value={vals[k]}
                   onChange={(e) => setVals({ ...vals, [k]: e.target.value })}

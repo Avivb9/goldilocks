@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { Logo } from '../Logo';
 import { useCloud } from '../../lib/cloud';
+import { useStore } from '../../store/useStore';
 
 const LINKS = [
   { to: '/tour', label: 'Tour' },
@@ -31,14 +32,16 @@ export function PrimaryLink({ to, children, size = 'md', className }: { to: stri
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
   const signedIn = useCloud((s) => !!s.session);
-  const next = signedIn ? { to: '/projects', label: 'Open your projects' } : { to: '/start?plan=free', label: 'Start free' };
+  // Someone who works without an account has no other way back to their projects from here.
+  const returning = useStore((s) => s.studies.some((x) => !x.sample));
+  const next = signedIn || returning ? { to: '/projects', label: 'Your projects' } : { to: '/start?plan=free', label: 'Start free' };
   return (
     <header className="relative z-20 border-b border-line bg-canvas text-ink">
-      <div className="mx-auto flex h-[72px] max-w-[1280px] items-center gap-8 px-5 md:px-10">
+      <div className="mx-auto flex h-[72px] max-w-[1280px] items-center gap-6 px-5 md:px-10 lg:gap-8">
         <Link to="/" aria-label="Goldilocks home">
           <Logo />
         </Link>
-        <nav className="hidden items-center gap-7 md:flex" aria-label="Site">
+        <nav className="hidden items-center gap-5 md:flex lg:gap-7" aria-label="Site">
           {LINKS.map((l) => (
             <NavLink key={l.to} to={l.to} className="text-[15px] font-medium whitespace-nowrap text-ink-2 transition-colors hover:text-ink">
               {l.label}

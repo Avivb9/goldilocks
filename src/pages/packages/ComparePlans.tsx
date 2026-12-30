@@ -5,6 +5,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Badge, Button, FieldError, Input, Label, Menu, Modal, Textarea } from '../../components/ui';
 import { changesFrom, changeText, deleteOption, duplicateOption, MAX_COMPARE, openOption, planNotes, renameOption, sellOption, shareText, toggleCompare, verdictOf } from '../../logic/pack';
 import { buyersFrom, comparePlans, type PackResult } from '../../logic/packModel';
+import { roundPrice } from '../../logic/format';
 import { projectHref } from '../../logic/project';
 import type { Pack, PackOption, Plan, Study } from '../../logic/types';
 import { useStore } from '../../store/useStore';
@@ -140,7 +141,7 @@ function CompareTable({ pack, rows, m, then, todayRoom, onRecommend, onOpen }: {
   const far = Math.max(0.1, ...rows.map((r) => (r.result.revenue ? Math.max(Math.abs(r.result.revenue.low), Math.abs(r.result.revenue.high)) : 0)));
   const about = (v: number) => `About ${Math.round(v * 100)}%`;
   const base = rows[0].result;
-  const paid = (v: number) => m(v < 10 ? Math.round(v * 100) / 100 : Math.round(v));
+  const paid = (v: number) => m(roundPrice(v));
   const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
   const some = (v: number) => (v < 0.005 ? 'Almost none' : about(v));
   type Row = (typeof rows)[number];

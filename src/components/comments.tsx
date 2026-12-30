@@ -39,7 +39,11 @@ export function WriteComment({ label, name: known, send, onClose }: { label: str
   const submit = async (e?: FormEvent) => {
     e?.preventDefault();
     setTried(true);
-    if (busy || !name.trim() || !body.trim() || long) return;
+    if (busy) return;
+    if (!name.trim() || !body.trim() || long) {
+      form.current?.querySelector<HTMLElement>(name.trim() ? 'textarea' : 'input')?.focus();
+      return;
+    }
     setBusy(true);
     setProblem(null);
     try {

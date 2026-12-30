@@ -1,4 +1,4 @@
-import { money, nicePrice, num, slugify, startingPrices, uid } from './format';
+import { nicePrice, num, roundPrice, slugify, startingPrices, typedPrice, uid } from './format';
 import { ASSUMED, buyerMix, comparePlans, featureShares, MAX_FEATURES, MAX_PLANS, splitToday, type PackResult, type Span } from './packModel';
 import type { Fact, FactKind } from './recommendation';
 import { SEGMENT_LABEL, SEGMENT_SIZE, SEGMENTS, type AskedFeature, type Pack, type PackFeature, type PackOption, type Plan, type Scenario, type Study, type VWResponse } from './types';
@@ -22,8 +22,6 @@ export const samePlans = (a: Plan[], b: Plan[]) => a.length === b.length && a.ev
 
 export const newPlan = (patch: Partial<Plan> = {}): Plan => ({ id: uid('plan'), name: '', price: 0, seatLimit: null, features: [], ...patch });
 
-const roundPrice = (v: number) => (v < 10 ? Math.round(v * 100) / 100 : Math.round(v));
-
 /** The first change worth trying: the price the answers point to, or a tenth more when that is today's price. */
 export function firstTry(price: number, best: number): number {
   const b = roundPrice(best);
@@ -37,7 +35,7 @@ export function startPack(today: Plan[], surveyed: string, best: number, extra: 
   return setDraft(pack, pack.today.map((p) => (p.id === main.id ? { ...p, price: firstTry(p.price, best) } : p)));
 }
 
-/** Three plans to start from when nothing is on sale: around the range, with the middle one at the price fewest object to. */
+/** Three plans to start from when nothing is on sale: around the range, with the middle one at the start price. */
 export function suggestedPlans(low: number, best: number, high: number): Plan[] {
   const [a, b, c] = startingPrices(low, best, high);
   return [newPlan({ name: 'Basic', price: a }), newPlan({ name: 'Standard', price: b }), newPlan({ name: 'Plus', price: Math.max(c, nicePrice(b * 1.5)) })];
@@ -386,7 +384,7 @@ export { pc as percent };
 
 /** Every number the result rests on, with a label that says how far to trust it. */
 export function packFacts(study: Pick<Study, 'currency' | 'billing' | 'sample'>, pack: Pack, answers: VWResponse[], result: PackResult): Fact[] {
-  const m = (v: number) => money(v, study.currency, v % 1 !== 0 ? 2 : 0);
+  const m = (v: number) => typedPrice(v, study.currency);
   const fact = (key: string, label: string, value: number, display: string, kind: FactKind, source: string): Fact => ({ key, label, value, display, kind, source });
   const what = study.sample ? 'simulated answers' : 'answers';
   const out: Fact[] = [];

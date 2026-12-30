@@ -15,7 +15,7 @@ import { copyFormatted } from '../lib/copy';
 import { count } from '../lib/counts';
 import { useLocked } from '../lib/payments';
 import { deleteComment, sendComment, setCommentDone, sharedUrl, useShared } from '../lib/shares';
-import { currencySymbol, money, num, relativeTime, uid } from '../logic/format';
+import { currencySymbol, money, num, relativeTime, roundPrice, uid } from '../logic/format';
 import { memoToHtml, memoToText } from '../logic/memoFormat';
 import { memosOf, NEW_PROJECT, projectHref } from '../logic/project';
 import { DEFAULT_TEST, plain, recommend, recommendationToMarkdown, type Recommendation } from '../logic/recommendation';
@@ -51,7 +51,6 @@ export function RecommendationPage() {
 }
 
 function EmptyRecommendation({ study }: { study: Study | undefined }) {
-  const navigate = useNavigate();
   const ex = exampleStudy();
   const r = useMemo(() => recommend(ex)!, [ex]);
   const n = study?.responses.length ?? 0;
@@ -66,7 +65,7 @@ function EmptyRecommendation({ study }: { study: Study | undefined }) {
           : `One page with the price, the reason, the risk and how to test it, ready to share. It appears at ${MIN_ANSWERS} answers.${n ? ` You have ${num(n)}.` : ''}${locked ? ` The price and the reasons are free, the rest is $${PROJECT_PRICE} once.` : ''}`
       }
       action={
-        <Button variant="primary" size="lg" onClick={() => navigate(study ? projectHref(study.id, unclear ? 'range' : 'ask') : NEW_PROJECT)}>
+        <Button variant="primary" size="lg" to={study ? projectHref(study.id, unclear ? 'range' : 'ask') : NEW_PROJECT}>
           {unclear ? 'See the range' : study && study.status !== 'draft' ? 'Get more answers' : 'Finish the survey'}
         </Button>
       }
@@ -240,9 +239,9 @@ function Settings({ study, r, locked }: { study: Study; r: Recommendation; locke
   const best = r.vw.opp!;
   const small = best < 10;
   const top = Math.ceil(r.range[1] * 1.3);
-  const bestText = money(best, study.currency, small && best % 1 !== 0 ? 2 : 0);
+  const bestText = money(best, study.currency);
   const per = study.billing === 'annual' ? '/ year' : '/ month';
-  const set = (v: number | undefined) => update(study.id, { price: v === undefined || v === Math.round(best) ? undefined : v });
+  const set = (v: number | undefined) => update(study.id, { price: v === undefined || v === roundPrice(best) ? undefined : v });
   return (
     <section>
       <h2 className="font-display text-[20px] leading-tight">Make it fit your business</h2>
@@ -288,7 +287,7 @@ function Settings({ study, r, locked }: { study: Study; r: Recommendation; locke
                 </button>
               </>
             ) : (
-              'Where the fewest buyers object.'
+              'Where about as many buyers say too cheap as too expensive.'
             )}
           </p>
         </div>}

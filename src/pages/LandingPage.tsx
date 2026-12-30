@@ -35,7 +35,7 @@ const wrap = 'mx-auto max-w-[1280px] px-5 md:px-10';
 
 const STEPS: [string, string][] = [
   ['Ask your buyers', 'Send a survey link with four price questions, or import answers you already have as a CSV file.'],
-  ['See the range', 'Read the lowest and highest price buyers accept, and the one the fewest people object to.'],
+  ['See the range', 'Read the lowest and highest price buyers accept, and the one to start from.'],
   ['Try packages', 'Optional. Enter the plans you sell, change a price, a limit or a feature, and see how the buyers who answered would react.'],
   ['Share the recommendation', 'One page with the price, the reason, the risk and how to test it. Edit it, copy it or print it.'],
 ];
@@ -142,7 +142,7 @@ export function LandingPage() {
                   See a finished example
                 </Link>
               </div>
-              <p className="mt-4 text-[14px] text-muted">Three things to fill in. Sending it needs a free account, no card.</p>
+              <p className="mt-4 text-[14px] text-muted">Two lines to fill in. Sending it needs a free account, no card.</p>
             </div>
           </div>
           <div className="mt-10 md:mt-14">
@@ -212,8 +212,8 @@ export function LandingPage() {
             <div className="mt-8 grid gap-x-16 gap-y-10 md:grid-cols-2">
               {(
                 [
-                  ['It can show you', CAN, Check, 'text-pine'],
-                  ['It can’t show you', CANNOT, X, 'text-dear'],
+                  ['It can tell you', CAN, Check, 'text-pine'],
+                  ['It can’t tell you', CANNOT, X, 'text-dear'],
                 ] as const
               ).map(([title, list, Icon, tone]) => (
                 <div key={title}>

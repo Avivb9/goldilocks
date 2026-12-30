@@ -26,7 +26,7 @@ const GUIDES: Entry[] = [
     body: [
       'Each person names four prices: too cheap to trust, a bargain, getting expensive, and too expensive to consider. This is the Van Westendorp method, published in 1976.',
       'For every price, Goldilocks counts how many people gave each answer. The range starts where “too cheap” meets “not cheap”, and ends where “too expensive” meets “not expensive”.',
-      'The start price is where as many people say too cheap as say too expensive. That is the price the fewest object to. Research papers call it the optimal price point.',
+      'The start price is where as many people say too cheap as say too expensive. Research papers call it the optimal price point.',
       'Answers far from everyone else’s are left out and counted. You can put them back on the Range page and see what changes.',
       `Below ${MIN_ANSWERS} answers you can watch the range form, but Goldilocks does not recommend a price. The number is our own floor, not a guarantee. More answers, from people who could really buy, make the range steadier.`,
     ],

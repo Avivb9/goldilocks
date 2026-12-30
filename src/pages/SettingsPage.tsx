@@ -8,7 +8,7 @@ import { ACTIVE_STUDY_LIMIT, ANSWER_LIMIT, takesRoom } from '../lib/surveys';
 import { useSwitchedOn } from '../lib/switchedOn';
 import { Bell, Check, CreditCard, SlidersHorizontal, User, Users } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { Link, NavLink, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, NavLink, useParams, useSearchParams } from 'react-router-dom';
 import { TeamAction } from '../components/TeamAction';
 import { PayButton } from '../components/UnlockPanel';
 import { Avatar, Badge, Button, Card, CardHeader, ConfirmModal, FieldError, Input, Label, PageHeader, Progress, Select, Switch } from '../components/ui';
@@ -29,7 +29,6 @@ const TABS = [
 
 export function SettingsPage() {
   const { tab = 'profile' } = useParams();
-  const navigate = useNavigate();
   const valid = TABS.some((t) => t.id === tab);
   // On a phone the tabs are one row that scrolls: bring the open one into view.
   const row = useRef<HTMLElement>(null);
@@ -61,7 +60,7 @@ export function SettingsPage() {
           {!valid && (
             <Card>
               <p className="text-[13px] text-muted">That settings page doesn't exist.</p>
-              <Button className="mt-3" onClick={() => navigate('/settings/profile')}>
+              <Button className="mt-3" to="/settings/profile">
                 Go to Profile
               </Button>
             </Card>
@@ -252,7 +251,6 @@ function priceOf(a: Account): string {
 
 function BillingTab() {
   const on = useSwitchedOn();
-  const navigate = useNavigate();
   const [params] = useSearchParams();
   const studies = useStore((s) => s.studies);
   const { session, account } = useCloud();
@@ -267,10 +265,10 @@ function BillingTab() {
         <CardHeader title="Plan and billing" subtitle="You are working without an account. Your projects are saved in this browser only." />
         <p className="max-w-[60ch] text-[15px] leading-relaxed text-ink-2">With a free account you can send a survey to real people and open your projects in any browser.</p>
         <div className="mt-5 flex flex-wrap items-center gap-2">
-          <Button variant="primary" onClick={() => navigate('/start?plan=free')}>
+          <Button variant="primary" to="/start?plan=free">
             Create a free account
           </Button>
-          <Button onClick={() => navigate('/signin?next=/settings/billing')}>Sign in</Button>
+          <Button to="/signin?next=/settings/billing">Sign in</Button>
           <Link to="/pricing" className={clsx(link, 'ml-2 text-[14.5px]')}>
             Compare plans
           </Link>

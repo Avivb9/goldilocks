@@ -1,19 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { seedStudies } from '../../data/seed';
 import { money } from '../../logic/format';
-import { computeTrimmed, type VWPoint, type VWResult } from '../../logic/vanWestendorp';
+import { computeTrimmed, type VWResult } from '../../logic/vanWestendorp';
 
 export function useSampleVW(): VWResult {
   return useMemo(() => {
     const study = seedStudies()[0];
     return computeTrimmed(study.responses);
   }, []);
-}
-
-function nearest(points: VWPoint[], price: number): VWPoint {
-  let best = points[0];
-  for (const p of points) if (Math.abs(p.price - price) < Math.abs(best.price - price)) best = p;
-  return best;
 }
 
 const share = (v: number) => `${Math.round(v * 100)}%`;
@@ -29,7 +23,7 @@ export function LevelFigure() {
   const [price, setPrice] = useState(() => Math.round(pme * 1.3));
   const touched = useRef(false);
 
-  // Shows once that the line can be dragged: the price slides to the one with the fewest objections.
+  // Shows once that the line can be dragged: the price slides to the start price.
   useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const from = Math.round(pme * 1.3);
@@ -50,7 +44,7 @@ export function LevelFigure() {
     };
   }, [opp, pme]);
 
-  const p = nearest(vw.points, price);
+  const p = vw.at(price);
   const pct = (v: number) => ((v - lo) / (hi - lo)) * 100;
   const verdict =
     price < pmc
@@ -58,7 +52,7 @@ export function LevelFigure() {
       : price > pme
         ? `Too expensive: ${share(p.tooExpensive)} would walk away`
         : price === opp
-          ? 'In range: the fewest buyers object here'
+          ? 'In range, and a good place to start'
           : 'In range';
 
   const stats = (show: string) => (

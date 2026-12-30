@@ -1,4 +1,4 @@
-import { money, num, timeText } from './format';
+import { num, roundPrice, share, shareToReach, timeText, typedPrice } from './format';
 import { changesFrom, comparedWith, changeText, packFacts, percent, planNotes, shareText, surveyedPlan, verdictOf } from './pack';
 import { buyersFrom, comparePlans, fitToday, poorFit, splitToday, type PackResult } from './packModel';
 import { chosenOption, hasRange } from './project';
@@ -21,8 +21,8 @@ export function recommendOption(study: Study, trim = true): Recommendation | nul
   if (!base) return null;
 
   const per = study.billing === 'annual' ? 'a year' : 'a month';
-  const m = (v: number) => money(v, study.currency, v % 1 !== 0 ? 2 : 0);
-  const rough = (v: number) => m(v < 10 ? Math.round(v * 100) / 100 : Math.round(v));
+  const m = (v: number) => typedPrice(v, study.currency);
+  const rough = (v: number) => m(roundPrice(v));
   const fact = (key: string, label: string, value: number, display: string, kind: FactKind, source: string): Fact => ({ key, label, value, display, kind, source });
   const answers = buyersFrom(study.responses, trim);
   const result = comparePlans(answers, pack, option.plans);
@@ -129,7 +129,6 @@ function optionTest(x: { study: Study; pack: Pack; result: PackResult; now: stri
   const inputs = study.rec ?? {};
   const buyers = inputs.buyers ?? DEFAULT_TEST.buyers;
   const buyRate = inputs.buyRate ?? DEFAULT_TEST.buyRate;
-  const pc = (v: number) => `${Math.round(v * 100)}%`;
   const buyersFact = x.base.test.facts.find((f) => f.key === 'test.buyers')!;
   const rateFact = x.base.test.facts.find((f) => f.key === 'test.buyRate')!;
   const ask: Line = ['Ask everyone who says no for their reason. With few buyers, ten honest answers tell you more than the percentage.'];
@@ -150,12 +149,12 @@ function optionTest(x: { study: Study; pack: Pack; result: PackResult; now: stri
   const paidNow = fact('test.paidNow', 'What a customer pays today, on average', result.paidToday, rough(result.paidToday), 'estimated', `Averaged over the buyers who take one of today’s plans, ${per}.`);
   const paidThen = fact('test.paidThen', 'What a customer would pay, on average', result.paidThen, rough(result.paidThen), 'estimated', `Averaged over the buyers who take one of the new plans, ${per}.`);
   const needed = Math.min(1, (buyRate * result.paidToday) / result.paidThen);
-  const pass = fact('test.pass', 'Share who must still buy', needed, `${(needed * 100).toFixed(1)}%`, 'estimated', `${pc(buyRate)} times ${rough(result.paidToday)} divided by ${rough(result.paidThen)}. Above this share, the new plans earn more.`);
+  const pass = fact('test.pass', 'Share who must still buy', needed, shareToReach(needed, buyRate), 'estimated', `${share(buyRate)} times ${rough(result.paidToday)} divided by ${rough(result.paidThen)}. Above this share, the new plans earn more.`);
   const perArm = sampleSizePerArm(buyRate, needed);
   const weeks = Math.ceil((perArm * 2) / (Math.max(1, buyers) / WEEKS_A_MONTH));
   const pay: Line = ['Keep the new plans if at least ', pass, ' of the buyers who see them become customers. They would pay about ', paidThen, ' on average instead of ', paidNow, ', so at that share you earn the same.'];
   if (Number.isFinite(weeks) && weeks <= MAX_SPLIT_WEEKS) {
-    const armFact = fact('test.perArm', 'Buyers needed for each set of plans', perArm, num(perArm), 'estimated', `Enough to tell ${pc(buyRate)} from ${(needed * 100).toFixed(1)}% with 95% confidence and an 80% chance of seeing a real difference.`);
+    const armFact = fact('test.perArm', 'Buyers needed for each set of plans', perArm, num(perArm), 'estimated', `Enough to tell ${share(buyRate)} from ${shareToReach(needed, buyRate)} with 95% confidence and an 80% chance of seeing a real difference.`);
     const weeksFact = fact('test.weeks', 'Length of the test', weeks, timeText(weeks), 'estimated', `${num(perArm * 2)} buyers at ${num(buyers)} a month.`);
     return {
       mode: 'split',

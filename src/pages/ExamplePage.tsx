@@ -1,5 +1,5 @@
 import { ArrowRight, Plus } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { Button } from '../components/ui';
 import { SAMPLE_COMPANY } from '../data/seed';
 import { hasRange, homeStage, NEW_PROJECT, projectHref, projectStatus } from '../logic/project';
@@ -10,7 +10,6 @@ import { rangeText } from './ProjectsPage';
 export function ExamplePage() {
   const samples = useStore((s) => s.studies).filter((s) => s.sample);
   const resetSampleData = useStore((s) => s.resetSampleData);
-  const navigate = useNavigate();
   const finished = samples.find(hasRange);
   return (
     <div>
@@ -20,10 +19,10 @@ export function ExamplePage() {
       </p>
       {finished && (
         <div className="mt-6 flex flex-wrap items-center gap-3">
-          <Button variant="primary" size="lg" iconRight={<ArrowRight size={16} />} onClick={() => navigate(projectHref(finished.id, 'range'))}>
+          <Button variant="primary" size="lg" iconRight={<ArrowRight size={16} />} to={projectHref(finished.id, 'range')}>
             Open the finished project
           </Button>
-          <Button size="lg" icon={<Plus size={16} />} onClick={() => navigate(NEW_PROJECT)}>
+          <Button size="lg" icon={<Plus size={16} />} to={NEW_PROJECT}>
             Start my own
           </Button>
         </div>

@@ -1,6 +1,6 @@
 import { ArrowRight, Plus, Search, Users } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { ProjectMenu } from '../components/project';
 import { RangeStrip } from '../components/RangeStrip';
 import { Button, Input } from '../components/ui';
@@ -53,7 +53,6 @@ export function ProjectList({ projects }: { projects: Study[] }) {
 export function ProjectsPage() {
   const studies = useStore((s) => s.studies);
   const memos = useStore((s) => s.memos);
-  const navigate = useNavigate();
   const [q, setQ] = useState('');
   const own = useMemo(() => [...studies.filter((s) => !s.sample)].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)), [studies]);
   const example = studies.find((s) => s.sample && hasRange(s));
@@ -71,7 +70,7 @@ export function ProjectsPage() {
               Say what you are pricing and you get a four-question survey to send. From {MIN_ANSWERS} answers, Goldilocks shows the range buyers accept and writes the recommendation.
             </p>
             <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-4">
-              <Button variant="primary" size="lg" icon={<Plus size={17} />} onClick={() => navigate(NEW_PROJECT)}>
+              <Button variant="primary" size="lg" icon={<Plus size={17} />} to={NEW_PROJECT}>
                 Start a project
               </Button>
               {example && (
@@ -108,7 +107,7 @@ export function ProjectsPage() {
               <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a project" className="h-10 pl-9 sm:w-60" />
             </label>
           )}
-          <Button variant="primary" size="lg" icon={<Plus size={17} />} onClick={() => navigate(NEW_PROJECT)}>
+          <Button variant="primary" size="lg" icon={<Plus size={17} />} to={NEW_PROJECT}>
             New project
           </Button>
         </div>

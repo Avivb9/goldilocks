@@ -28,7 +28,7 @@ export function vwSummary(params: {
   if (r.opp !== null && r.ipp !== null) {
     const gap = r.ipp - r.opp;
     parts.push(
-      `The fewest people object at ${money(r.opp, c)}, and ${money(r.ipp, c)} is seen as the normal price.` +
+      `About as many say too cheap as too expensive at ${money(r.opp, c)}, and ${money(r.ipp, c)} is seen as the normal price.` +
         (Math.abs(gap) / r.ipp < 0.05
           ? ' The two sit close together, so the market has a fairly settled sense of what this is worth.'
           : gap > 0
@@ -51,7 +51,7 @@ export function vwSummary(params: {
       const lo = segs.reduce((a, b) => (a[1].opp! < b[1].opp! ? a : b));
       const hi = segs.reduce((a, b) => (a[1].opp! > b[1].opp! ? a : b));
       parts.push(
-        `${SEGMENT_LABEL[hi[0]]} buyers object least at ${money(hi[1].opp, c)}, against ${money(lo[1].opp, c)} for ${SEGMENT_LABEL[lo[0]]}. A ${pct(hi[1].opp! / lo[1].opp! - 1, 0)} gap can be a case for separate plans.`,
+        `For ${SEGMENT_LABEL[hi[0]]} buyers the start price is ${money(hi[1].opp, c)}, against ${money(lo[1].opp, c)} for ${SEGMENT_LABEL[lo[0]]}. A ${pct(hi[1].opp! / lo[1].opp! - 1, 0)} gap can be a case for separate plans.`,
       );
     }
   }

@@ -1,11 +1,11 @@
 import clsx from 'clsx';
-import { money } from '../../logic/format';
+import { typedPrice } from '../../logic/format';
 import { percent, verdictOf, type Verdict } from '../../logic/pack';
 import type { Span } from '../../logic/packModel';
 import type { Pack, Plan, Study } from '../../logic/types';
 
 /** Prices as this project writes them. Cents only when there are any. */
-export const pricer = (study: Pick<Study, 'currency'>) => (v: number) => money(v, study.currency, v % 1 !== 0 ? 2 : 0);
+export const pricer = (study: Pick<Study, 'currency'>) => (v: number) => typedPrice(v, study.currency);
 export const per = (study: Pick<Study, 'billing'>) => (study.billing === 'annual' ? 'a year' : 'a month');
 
 /** What the first column is called: plans on sale, or a first idea when nothing is. */

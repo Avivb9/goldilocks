@@ -20,7 +20,7 @@ export const intro = {
     heading: 'How it works',
     items: [
       'Ask. Name the product, send the survey link, or upload answers you already have.',
-      'Range. Read the lowest and highest price buyers accept, and the one the fewest object to.',
+      'Range. Read the lowest and highest price buyers accept, and the one to start from.',
       'Packages. Optional. Try other prices and plans on the buyers who answered, and keep the options worth comparing.',
       'Recommendation. Share one page with the price, the reason, the risk and a price test.',
     ],

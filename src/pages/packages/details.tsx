@@ -5,7 +5,7 @@ import { Area, CartesianGrid, ComposedChart, Line, ReferenceArea, ReferenceLine,
 import { KindTag } from '../../components/facts';
 import { NumberField } from '../../components/NumberField';
 import { Button, Label, Segmented, Select, Slider, Switch, Textarea } from '../../components/ui';
-import { currencySymbol, num } from '../../logic/format';
+import { currencySymbol, num, niceStep, niceTicks, roundPrice } from '../../logic/format';
 import { addFeatures, changePlan, changeText, featureNames, newPlan, removeFeature, setDraft, setToday, seatsText, surveyedPlan, toggleFeature, triedPlans, updateFeature, type PlanChange } from '../../logic/pack';
 import { ASSUMED, buyerMix, comparePlans, featureShares, MAX_FEATURES, MAX_PLANS, poorFit, splitToday, sweepPrice, type Fit, type PackResult, type Reason } from '../../logic/packModel';
 import { SEGMENT_LABEL, SEGMENT_SIZE, SEGMENTS, type Pack, type Plan, type Segment, type SegmentMix, type Study, type VWResponse } from '../../logic/types';
@@ -256,9 +256,7 @@ export function PriceSweepChart({ study, pack, answers, planId, accepted, onPlan
   const prices = useMemo(() => {
     const lo = start * 0.5;
     const hi = start * 2;
-    const raw = (hi - lo) / 24;
-    const mag = 10 ** Math.floor(Math.log10(raw));
-    const step = [1, 2, 2.5, 5, 10].map((x) => x * mag).find((x) => x >= raw) ?? raw;
+    const step = niceStep(lo, hi, 24);
     const out: number[] = [];
     for (let p = Math.ceil(lo / step) * step; p <= hi + 1e-9; p += step) out.push(Number(p.toFixed(2)));
     return out;
@@ -266,14 +264,6 @@ export function PriceSweepChart({ study, pack, answers, planId, accepted, onPlan
   const sweep = useDeferredValue(useMemo(() => sweepPrice(answers, pack, plans, plan.id, prices), [answers, pack, plans, plan.id, prices]));
   const data = sweep.points.map((p) => ({ price: p.price, band: [p.low * 100, p.high * 100], mid: p.mid * 100 }));
   const best = sweep.strongest;
-  const ticks = useMemo(() => {
-    const raw = (prices[prices.length - 1] - prices[0]) / 5;
-    const mag = 10 ** Math.floor(Math.log10(raw));
-    const step = [1, 2, 2.5, 5, 10].map((x) => x * mag).find((x) => x >= raw) ?? raw;
-    const out: number[] = [];
-    for (let v = Math.ceil(prices[0] / step) * step; v <= prices[prices.length - 1] + 1e-9; v += step) out.push(Number(v.toFixed(2)));
-    return out;
-  }, [prices]);
   const inside = best && plan.price >= best[0] && plan.price <= best[1];
   const target = best ? prices.filter((p) => p >= best[0] && p <= best[1]) : [];
   const use = target[Math.floor(target.length / 2)];
@@ -292,11 +282,12 @@ export function PriceSweepChart({ study, pack, answers, planId, accepted, onPlan
             {best ? (open ? `Strongest at ${m(best[0])} or more` : best[0] === best[1] ? `Strongest around ${m(best[0])}` : `Strongest from ${m(best[0])} to ${m(best[1])}`) : 'No price stands out'}
           </h3>
           <p className={clsx(lead, 'mt-1.5')}>
-            {best ? (inside ? `${plan.name} at ${m(plan.price)} is inside that stretch.` : `${plan.name} is at ${m(plan.price)} in this option.`) : 'None of these prices brings in clearly more than the others.'} The other plans keep their prices.
+            {best ? (inside ? `${plan.name} at ${m(plan.price)} is inside that stretch.` : `${plan.name} is at ${m(plan.price)} in this option.`) : 'None of these prices brings in clearly more than the others.'}
+            {plans.length > 1 && ' The other plans keep their prices.'}
           </p>
           {above && (
             <p className={clsx(lead, 'mt-1.5')}>
-              That is above {m(Math.round(accepted[1]))}, the top of the range buyers accept. Fewer customers who each pay more can still bring in more money, but more people will object. Test a smaller step first.
+              That is above {m(roundPrice(accepted[1]))}, the top of the range buyers accept. Fewer customers who each pay more can still bring in more money, but more people will object. Test a smaller step first.
             </p>
           )}
         </div>
@@ -325,8 +316,8 @@ export function PriceSweepChart({ study, pack, answers, planId, accepted, onPlan
           <ComposedChart accessibilityLayer data={data} margin={{ top: 26, right: 22, bottom: 4, left: 0 }}>
             <CartesianGrid stroke="#e4ebe7" vertical={false} />
             {best && <ReferenceArea x1={best[0]} x2={best[1] === best[0] ? best[1] + (prices[1] - prices[0]) / 2 : best[1]} fill="#dce8e0" fillOpacity={0.8} stroke="none" ifOverflow="hidden" />}
-            <XAxis dataKey="price" type="number" domain={[prices[0], prices[prices.length - 1]]} ticks={ticks} interval="preserveStartEnd" minTickGap={24} tickFormatter={m} tick={{ fontSize: 12, fill: '#50635a' }} tickLine={false} axisLine={{ stroke: '#b9c7bf' }} />
-            <YAxis domain={[floor, ceil]} allowDataOverflow tickCount={5} tickFormatter={pctTick} tick={{ fontSize: 12, fill: '#50635a' }} tickLine={false} axisLine={false} width={48} />
+            <XAxis dataKey="price" type="number" domain={[prices[0], prices[prices.length - 1]]} ticks={niceTicks(prices[0], prices[prices.length - 1], 5)} interval="preserveStartEnd" minTickGap={24} tickFormatter={m} tick={{ fontSize: 12, fill: '#50635a' }} tickLine={false} axisLine={{ stroke: '#b9c7bf' }} />
+            <YAxis domain={[floor, ceil]} allowDataOverflow ticks={niceTicks(floor, ceil, 5)} tickFormatter={pctTick} tick={{ fontSize: 12, fill: '#50635a' }} tickLine={false} axisLine={false} width={48} />
             <Tooltip
               cursor={{ stroke: '#10231c', strokeWidth: 1 }}
               content={({ active, payload }) => {

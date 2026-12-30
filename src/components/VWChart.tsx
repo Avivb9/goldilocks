@@ -10,7 +10,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { money } from '../logic/format';
+import { money, niceTicks, typedPrice } from '../logic/format';
 import type { Currency } from '../logic/types';
 import type { VWResult } from '../logic/vanWestendorp';
 
@@ -65,17 +65,19 @@ export function VWChart({ r, currency, height = 400 }: Props) {
   return (
     <div style={{ height }} className="w-full">
       <ResponsiveContainer>
-        <LineChart accessibilityLayer data={data} margin={{ top: 12, right: 16, bottom: 8, left: 0 }}>
+        <LineChart accessibilityLayer data={data} margin={{ top: 12, right: 20, bottom: 8, left: 0 }}>
           <CartesianGrid stroke="#e4ebe7" vertical={false} />
           <XAxis
             dataKey="price"
             type="number"
             domain={[Math.floor(r.domain[0]), Math.ceil(r.domain[1])]}
-            tickFormatter={(v) => money(v, currency)}
+            tickFormatter={(v) => typedPrice(v, currency)}
             tick={{ fontSize: 11.5, fill: '#50635a' }}
             tickLine={false}
             axisLine={{ stroke: '#b9c7bf' }}
-            tickCount={7}
+            ticks={niceTicks(Math.floor(r.domain[0]), Math.ceil(r.domain[1]), 6)}
+            tickMargin={10}
+            height={38}
           />
           <YAxis
             domain={[0, 100]}
@@ -99,16 +101,18 @@ export function VWChart({ r, currency, height = 400 }: Props) {
             cursor={{ stroke: '#b9c7bf' }}
             content={({ active, payload, label }) => {
               if (!active || !payload?.length) return null;
+              // Counted at the price it names, so it agrees with the recommendation.
+              const here = r.at(r.near(Number(label)));
               return (
                 <div className="rounded-[10px] border border-line bg-surface px-3 py-2 text-[12px] shadow-pop">
-                  <div className="mb-1 font-semibold tabular">{money(Number(label), currency, 0)}</div>
+                  <div className="mb-1 font-semibold tabular">{money(here.price, currency)}</div>
                   {payload.map((p) => (
                     <div key={String(p.dataKey)} className="flex items-center justify-between gap-4 tabular">
                       <span className="flex items-center gap-1.5 text-muted">
                         <span className="h-2 w-2 rounded-full" style={{ background: p.color }} />
                         {p.name}
                       </span>
-                      <span className="font-medium">{Number(p.value).toFixed(0)}%</span>
+                      <span className="font-medium">{(here[p.dataKey as keyof typeof VW_COLORS] * 100).toFixed(0)}%</span>
                     </div>
                   ))}
                 </div>

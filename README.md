@@ -100,7 +100,7 @@ Intersections are found by linear interpolation between grid points (the midpoin
 | OPP, optimal price point | too cheap × too expensive |
 | IPP, indifference price point | cheap × expensive |
 
-In the product these four are called the accepted range (PMC to PME), fewest objections (OPP) and seen as normal (IPP). Outlier trimming uses Tukey fences (1.5× IQR) on the log of each answer. `src/logic/vanWestendorp.test.ts` checks the math on a dataset with analytically known answers (PMC 25, OPP 35, IPP 35, PME 45) and on a two-respondent hand-computed case.
+In the product these four are called the accepted range (PMC to PME), start price (OPP) and seen as normal (IPP). Outlier trimming uses Tukey fences (1.5× IQR) on the log of each answer. `src/logic/vanWestendorp.test.ts` checks the math on a dataset with analytically known answers (PMC 25, OPP 35, IPP 35, PME 45) and on a two-respondent hand-computed case.
 
 Seed respondents: a lognormal reference price per segment, then four answers as noisy multiples of it, rounded the way people round and sorted so too cheap < cheap < expensive < too expensive.
 

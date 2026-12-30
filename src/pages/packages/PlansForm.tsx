@@ -55,9 +55,13 @@ export function PlansForm({ study, pack, range, start, submitLabel, onSubmit, on
   const [tried, setTried] = useState(false);
   const [read, setRead] = useState<{ features: PackFeature[]; perSeat: boolean } | null>(null);
   const errors = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLUListElement>(null);
   const main = rows.some((r) => r.id === surveyed) ? surveyed : (rows[0]?.id ?? '');
   const plans = rows.map(toPlan);
   const problems = planProblems(plans);
+  const named = (r: Row) => r.name.trim().toLowerCase();
+  const nameProblem = (r: Row, i: number) => (!named(r) ? 'Give this plan a name.' : rows.slice(0, i).some((x) => named(x) === named(r)) ? 'Another plan has this name.' : undefined);
+  const priceProblem = (r: Row) => (count(r.price) ? undefined : 'Set a price above zero.');
   const shares = rows.map((r) => count(r.share));
   const total = shares.reduce<number>((s, v) => s + (v ?? 0), 0);
   const some = shares.some((v) => v !== undefined);
@@ -77,7 +81,8 @@ export function PlansForm({ study, pack, range, start, submitLabel, onSubmit, on
   const submit = () => {
     setTried(true);
     if (problems.length) {
-      requestAnimationFrame(() => errors.current?.focus());
+      // Straight to the first field that needs a change.
+      window.setTimeout(() => (list.current?.querySelector<HTMLElement>('[aria-invalid="true"]') ?? errors.current)?.focus(), 0);
       return;
     }
     // A split only helps when every plan has one.
@@ -122,24 +127,28 @@ export function PlansForm({ study, pack, range, start, submitLabel, onSubmit, on
       />
       {unsold && <p className="mt-3 text-[15px] text-ink-2">{pack ? 'These plans are the starting point that changes are compared with.' : 'Here are three plans around your accepted range. Change them to your own idea.'}</p>}
 
-      <ul className="mt-5 space-y-3">
+      <ul ref={list} className="mt-5 space-y-3">
         {rows.map((r, i) => {
           const label = r.name.trim() || `Plan ${i + 1}`;
+          const badName = tried ? nameProblem(r, i) : undefined;
+          const badPrice = tried ? priceProblem(r) : undefined;
           return (
             <li key={r.id} className="rounded-[10px] border border-line bg-surface p-4">
-              <div className="flex items-end gap-3">
+              <div className="flex items-start gap-3">
                 <div className="grid min-w-0 flex-1 gap-3 sm:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
                   <div>
                     <Label htmlFor={`${base}-name-${r.id}`}>Plan name</Label>
-                    <Input id={`${base}-name-${r.id}`} className="h-10 text-[15px]" maxLength={40} placeholder="Pro" value={r.name} invalid={tried && !r.name.trim()} onChange={(e) => set(r.id, { name: e.target.value })} />
+                    <Input id={`${base}-name-${r.id}`} className="h-10 text-[15px]" maxLength={40} placeholder="Pro" value={r.name} invalid={!!badName} onChange={(e) => set(r.id, { name: e.target.value })} />
+                    <FieldError>{badName}</FieldError>
                   </div>
                   <div>
                     <Label htmlFor={`${base}-price-${r.id}`}>Price {per(study)}</Label>
-                    <Input id={`${base}-price-${r.id}`} type="number" inputMode="decimal" min={0} step="any" className="h-10 text-[15px] tabular" prefix={currencySymbol(study.currency)} value={r.price} invalid={tried && !count(r.price)} onChange={(e) => set(r.id, { price: e.target.value })} />
+                    <Input id={`${base}-price-${r.id}`} type="number" inputMode="decimal" min={0} step="any" className="h-10 text-[15px] tabular" prefix={currencySymbol(study.currency)} value={r.price} invalid={!!badPrice} onChange={(e) => set(r.id, { price: e.target.value })} />
+                    <FieldError>{badPrice}</FieldError>
                   </div>
                 </div>
                 {many && (
-                  <button type="button" aria-label={`Remove ${label}`} onClick={() => setRows((rs) => rs.filter((x) => x.id !== r.id))} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] text-muted hover:bg-sunken hover:text-ink">
+                  <button type="button" aria-label={`Remove ${label}`} onClick={() => setRows((rs) => rs.filter((x) => x.id !== r.id))} className="mt-[26px] flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] text-muted hover:bg-sunken hover:text-ink">
                     <X size={18} />
                   </button>
                 )}
@@ -204,7 +213,7 @@ export function PlansForm({ study, pack, range, start, submitLabel, onSubmit, on
       )}
 
       <div ref={errors} tabIndex={-1} role="alert" className="mt-4 outline-none">
-        {tried && problems.map((p) => <FieldError key={p}>{p}</FieldError>)}
+        {tried && !rows.some((r, i) => nameProblem(r, i) || priceProblem(r)) && problems.map((p) => <FieldError key={p}>{p}</FieldError>)}
       </div>
       <div className="mt-2 flex flex-wrap gap-3">
         <Button type="submit" variant="primary" size="lg">

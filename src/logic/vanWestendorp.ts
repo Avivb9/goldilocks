@@ -1,3 +1,4 @@
+import { roundPrice } from './format';
 import type { Segment, VWResponse } from './types';
 
 /** Below this many answers Goldilocks shows the curves but recommends nothing. */
@@ -29,6 +30,13 @@ export interface VWResult {
   ipp: number | null;
   medians: { tooCheap: number; cheap: number; expensive: number; tooExpensive: number };
   domain: [number, number];
+  /**
+   * The curves at exactly this price. People answer in round numbers, so $75 and $75.40 can differ
+   * by several points: any percentage shown next to a price must come from here, not from `points`.
+   */
+  at: (price: number) => VWPoint;
+  /** The price as people read it here: whole numbers, or cents for a cheap product. */
+  near: (price: number) => number;
 }
 
 function sorted(values: number[]): number[] {
@@ -143,6 +151,8 @@ export function computeVW(responses: VWResponse[], gridSize = 240, received = re
       ipp: null,
       medians: { tooCheap: NaN, cheap: NaN, expensive: NaN, tooExpensive: NaN },
       domain: [0, 1],
+      at: (price) => ({ price, tooCheap: 0, cheap: 0, notCheap: 0, expensive: 0, notExpensive: 0, tooExpensive: 0 }),
+      near: roundPrice,
     };
   }
   // Grid spans the practical range of answers (trimming extreme tails for readability)
@@ -167,7 +177,32 @@ export function computeVW(responses: VWResponse[], gridSize = 240, received = re
       tooExpensive: quantile(s.te, 0.5),
     },
     domain: [lo, hi],
+    at: (price) => curvesAt(s, price),
+    near: hi < 20 ? roundPrice : Math.round,
   };
+}
+
+/** Share of buyers who find a price neither too cheap nor too expensive. */
+export const accepts = (p: Pick<VWPoint, 'tooCheap' | 'tooExpensive'>): number => Math.max(0, 1 - p.tooCheap - p.tooExpensive);
+
+/**
+ * The prices around the start price where acceptance stays within a few points of its best. Shows how
+ * much room there is to pick a rounder price. Null when there is no range, or no room to speak of.
+ */
+export function steadyRange(r: VWResult, within = 0.05): [number, number] | null {
+  if (r.pmc === null || r.pme === null || r.opp === null) return null;
+  const inside = r.points.filter((p) => p.price >= r.pmc! && p.price <= r.pme!);
+  const floor = Math.max(...inside.map(accepts)) - within;
+  const start = inside.findIndex((p) => p.price >= r.opp!);
+  if (start < 0 || accepts(inside[start]) < floor) return null;
+  let a = start;
+  let b = start;
+  while (a > 0 && accepts(inside[a - 1]) >= floor) a--;
+  while (b < inside.length - 1 && accepts(inside[b + 1]) >= floor) b++;
+  // Rounded inwards, so the prices named are inside it.
+  const low = Math.ceil(inside[a].price);
+  const high = Math.floor(inside[b].price);
+  return high - low >= Math.max(2, r.opp * 0.1) ? [low, high] : null;
 }
 
 /**

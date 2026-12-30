@@ -1,9 +1,7 @@
 import { Compass } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
 import { Button, Card, EmptyState } from '../components/ui';
 
 export function NotFoundPage({ what }: { what?: string }) {
-  const navigate = useNavigate();
   return (
     <Card className="mx-auto mt-10 max-w-xl">
       <EmptyState
@@ -12,7 +10,7 @@ export function NotFoundPage({ what }: { what?: string }) {
         title={what ? `We couldn’t find that ${what}` : 'This page doesn’t exist'}
         body={what ? 'It may have been deleted, or it is not shared with you any more.' : 'Check the address, or go back to your projects.'}
         action={
-          <Button variant="primary" onClick={() => navigate('/projects')}>
+          <Button variant="primary" to="/projects">
             Go to my projects
           </Button>
         }

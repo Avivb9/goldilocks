@@ -1,15 +1,15 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowRight, Check, Copy, ExternalLink, FileUp, Mail, Pencil } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { hasSurvey, ImportCsvModal } from '../components/study';
 import { Button, ConfirmModal, Textarea } from '../components/ui';
 import { copyText } from '../lib/copy';
 import { useCloud } from '../lib/cloud';
 import { liveLimit, publishStudy, useAnswerLimit } from '../lib/surveys';
-import { money, num, relativeTime, shortDate, timeOfDay } from '../logic/format';
+import { num, relativeTime, shortDate, timeOfDay, typedPrice } from '../logic/format';
 import { mailto, outreach } from '../logic/outreach';
-import { hasRange, projectHref } from '../logic/project';
+import { hasRange, hopedFor, projectHref } from '../logic/project';
 import { SEGMENT_LABEL, SEGMENTS, type Study } from '../logic/types';
 import { MIN_ANSWERS } from '../logic/vanWestendorp';
 import { useStore } from '../store/useStore';
@@ -52,7 +52,6 @@ export function AnswersView({ study }: { study: Study }) {
   const usual = useStore((s) => s.settings.defaults.targetResponses);
   const [opening, setOpening] = useState(false);
   const toast = useStore((s) => s.toast);
-  const navigate = useNavigate();
   const now = useNow(5000);
   const [importOpen, setImportOpen] = useState(false);
   const [closeOpen, setCloseOpen] = useState(false);
@@ -135,7 +134,7 @@ export function AnswersView({ study }: { study: Study }) {
         <Progress n={n} target={survey ? study.targetResponses : Math.max(n, MIN_ANSWERS)} />
         <div className="mt-6 flex flex-wrap items-center gap-3">
           {enough || (!live && n > 0) ? (
-            <Button variant="primary" size="lg" iconRight={<ArrowRight size={16} />} onClick={() => navigate(projectHref(study.id, 'range'))}>
+            <Button variant="primary" size="lg" iconRight={<ArrowRight size={16} />} to={projectHref(study.id, 'range')}>
               See the range
             </Button>
           ) : live ? (
@@ -148,7 +147,7 @@ export function AnswersView({ study }: { study: Study }) {
             </Button>
           )}
           {live && n > 0 && !enough && (
-            <Button size="lg" onClick={() => navigate(projectHref(study.id, 'range'))}>
+            <Button size="lg" to={projectHref(study.id, 'range')}>
               See the early curves
             </Button>
           )}
@@ -183,7 +182,7 @@ export function AnswersView({ study }: { study: Study }) {
             <dl className="mt-4">
               {SEGMENTS.map((seg) => {
                 const got = study.responses.filter((r) => r.segment === seg).length;
-                const hoped = Math.round(study.targetResponses * study.segmentMix[seg]);
+                const hoped = hopedFor(study.targetResponses, study.segmentMix)[seg];
                 return (
                   <div key={seg} className="flex items-baseline justify-between gap-4 border-t border-line py-2.5 text-[15px]">
                     <dt className="font-medium">{SEGMENT_LABEL[seg]}</dt>
@@ -198,7 +197,7 @@ export function AnswersView({ study }: { study: Study }) {
             </dl>
             <ul className="mt-6 flex flex-wrap gap-2">
               <li>
-                <Button icon={<Pencil size={14} />} onClick={() => navigate(`${projectHref(study.id, 'ask')}?edit=1`)}>
+                <Button icon={<Pencil size={14} />} to={`${projectHref(study.id, 'ask')}?edit=1`}>
                   {survey ? 'Edit the survey' : 'Edit the details'}
                 </Button>
               </li>
@@ -272,10 +271,10 @@ export function AnswersView({ study }: { study: Study }) {
                             className="border-t border-line"
                           >
                             <td className="py-2.5 pr-4">{SEGMENT_LABEL[r.segment]}</td>
-                            <td className="py-2.5 pr-4 text-right">{money(r.tooCheap, study.currency)}</td>
-                            <td className="py-2.5 pr-4 text-right">{money(r.cheap, study.currency)}</td>
-                            <td className="py-2.5 pr-4 text-right">{money(r.expensive, study.currency)}</td>
-                            <td className="py-2.5 pr-4 text-right">{money(r.tooExpensive, study.currency)}</td>
+                            <td className="py-2.5 pr-4 text-right">{typedPrice(r.tooCheap, study.currency)}</td>
+                            <td className="py-2.5 pr-4 text-right">{typedPrice(r.cheap, study.currency)}</td>
+                            <td className="py-2.5 pr-4 text-right">{typedPrice(r.expensive, study.currency)}</td>
+                            <td className="py-2.5 pr-4 text-right">{typedPrice(r.tooExpensive, study.currency)}</td>
                             <td className="py-2.5 text-right text-muted">
                               {now - new Date(r.submittedAt).getTime() < 3600_000 ? timeOfDay(r.submittedAt) : relativeTime(r.submittedAt, now)}
                               {r.source === 'import' && ' (file)'}
@@ -364,7 +363,7 @@ function Messages({ study, link, copied, copy }: { study: Study; link: string; c
           <Textarea
             aria-label={kind === 'email' ? 'Email text' : 'LinkedIn message'}
             rows={kind === 'email' ? 12 : 6}
-            className="border-0 px-0 py-0 text-[15px] leading-relaxed focus:ring-0"
+            className="-mx-3 field-sizing-content w-[calc(100%+24px)]! border-transparent! text-[15px]! leading-relaxed"
             value={text}
             onChange={(e) => (kind === 'email' ? setEmail(e.target.value) : setLinkedin(e.target.value))}
           />

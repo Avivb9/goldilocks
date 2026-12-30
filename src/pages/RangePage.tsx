@@ -1,18 +1,18 @@
 import clsx from 'clsx';
 import { ArrowRight, ChevronDown, ChevronLeft, ChevronRight, Download, FileUp } from 'lucide-react';
 import { useMemo, useState, type ReactNode } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { AcceptanceChart } from '../components/AcceptanceChart';
 import { StageTeaser, useProject } from '../components/project';
 import { ImportCsvModal } from '../components/study';
 import { Button, IconButton, Switch } from '../components/ui';
 import { VWChart } from '../components/VWChart';
 import { downloadText, responsesToCsv } from '../logic/csv';
-import { money, num, relativeTime, slugify } from '../logic/format';
+import { money, niceTicks, num, relativeTime, slugify, typedPrice } from '../logic/format';
 import { knownFeatures } from '../logic/pack';
 import { NEW_PROJECT, projectHref, rangeOf } from '../logic/project';
 import { SEGMENT_LABEL, SEGMENTS, type Segment, type Study } from '../logic/types';
-import { computeTrimmed, computeVW, filterSegment, hasEnough, MIN_ANSWERS, trimOutliers, type VWResult } from '../logic/vanWestendorp';
+import { accepts, computeTrimmed, computeVW, filterSegment, hasEnough, MIN_ANSWERS, steadyRange, trimOutliers, type VWResult } from '../logic/vanWestendorp';
 import { vwSummary } from '../logic/vwSummary';
 import { seedStudies } from '../data/seed';
 import { useStore } from '../store/useStore';
@@ -39,7 +39,6 @@ let example: Study | null = null;
 export const exampleStudy = () => (example ??= seedStudies()[0]);
 
 function EmptyRange({ study }: { study: Study | undefined }) {
-  const navigate = useNavigate();
   const [importing, setImporting] = useState(false);
   const live = study?.status === 'fielding';
   const ex = exampleStudy();
@@ -56,7 +55,7 @@ function EmptyRange({ study }: { study: Study | undefined }) {
         }
         action={
           <div className="flex flex-wrap gap-3">
-            <Button variant="primary" size="lg" onClick={() => navigate(study ? projectHref(study.id, 'ask') : NEW_PROJECT)}>
+            <Button variant="primary" size="lg" to={study ? projectHref(study.id, 'ask') : NEW_PROJECT}>
               {live ? 'Send the survey' : 'Finish the survey'}
             </Button>
             {study && (
@@ -87,13 +86,12 @@ export function RangePage() {
 function Range({ study }: { study: Study }) {
   const trimDefault = useStore((s) => s.settings.defaults.trimOutliers);
   const toast = useStore((s) => s.toast);
-  const navigate = useNavigate();
   const [params] = useSearchParams();
   const [segment, setSegment] = useState<Segment | 'all'>('all');
   const [trim, setTrim] = useState(trimDefault);
   const [page, setPage] = useState(0);
   const [importOpen, setImportOpen] = useState(false);
-  const [method, setMethod] = useState(params.has('method'));
+  const [methodChoice, setMethod] = useState<boolean | null>(params.has('method') || null);
 
   const { responses } = study;
   const analysis = useMemo(() => {
@@ -113,17 +111,19 @@ function Range({ study }: { study: Study }) {
   const c = study.currency;
   const per = study.billing === 'monthly' ? 'a month' : 'a year';
   const ok = recommends(r);
+  // Before there is a price to show, the early curves are the page. Afterwards they are one click away.
+  const method = methodChoice ?? !ok;
+  const steady = ok ? steadyRange(r) : null;
   const who = segment === 'all' ? 'Buyers' : `${SEGMENT_LABEL[segment]} buyers`;
   const answersWord = study.sample ? 'simulated answers' : r.received === 1 ? 'answer' : 'answers';
   const range = (v: VWResult) => `${money(v.pmc, c)} to ${money(v.pme, c)}`;
-  // The lab opens on sample plans, so its prices say nothing about a study of your own.
 
   const cut = filterSegment(responses, segment);
   const rows = [...cut].reverse();
   const removedIds = new Set(removed.map((x) => x.id));
   const pages = Math.max(1, Math.ceil(rows.length / PAGE));
   const tablePoints = hasRange(r)
-    ? Array.from({ length: 9 }, (_, i) => r.points[Math.round((i * (r.points.length - 1)) / 8)])
+    ? niceTicks(r.domain[0], r.domain[1], 12).map((price) => r.at(price))
     : [];
 
   const pick = (s: Segment | 'all') => {
@@ -164,11 +164,11 @@ function Range({ study }: { study: Study }) {
         <div className="mt-6 flex flex-wrap items-center gap-3">
           {ok ? (
             <>
-              <Button variant="primary" size="lg" iconRight={<ArrowRight size={16} />} onClick={() => navigate(projectHref(study.id, 'recommendation'))}>
+              <Button variant="primary" size="lg" iconRight={<ArrowRight size={16} />} to={projectHref(study.id, 'recommendation')}>
                 See the recommendation
               </Button>
               {study.sample && (
-                <Button size="lg" onClick={() => navigate(NEW_PROJECT)}>
+                <Button size="lg" to={NEW_PROJECT}>
                   Start my own project
                 </Button>
               )}
@@ -178,7 +178,7 @@ function Range({ study }: { study: Study }) {
               Show all buyers
             </Button>
           ) : study.status === 'fielding' ? (
-            <Button variant="primary" size="lg" onClick={() => navigate(projectHref(study.id, 'ask'))}>
+            <Button variant="primary" size="lg" to={projectHref(study.id, 'ask')}>
               Get more answers
             </Button>
           ) : (
@@ -209,7 +209,8 @@ function Range({ study }: { study: Study }) {
         <section className={panel} aria-label="Who would accept each price">
           <h2 className={h2}>How many buyers accept each price</h2>
           <p className="mt-1 mb-3 max-w-[68ch] text-[14.5px] leading-relaxed text-muted">
-            Below {money(r.pmc, c)}, too many buyers doubt the quality. Above {money(r.pme, c)}, too many walk away. At {money(r.opp, c)} the fewest object.
+            Below {money(r.pmc, c)}, too many buyers doubt the quality. Above {money(r.pme, c)}, too many walk away. At {money(r.opp, c)}, about as many say too cheap as too expensive.
+            {steady && ` From ${money(steady[0], c)} to ${money(steady[1], c)} the share who accept hardly changes, so you can pick a rounder price in there.`}
           </p>
           <AcceptanceChart r={r} currency={c} />
         </section>
@@ -280,7 +281,7 @@ function Range({ study }: { study: Study }) {
           <button
             aria-expanded={method}
             aria-controls="method-panel"
-            onClick={() => setMethod((v) => !v)}
+            onClick={() => setMethod(!method)}
             className="flex min-h-12 w-full items-center justify-between gap-4 rounded-[10px] border border-line-strong bg-surface px-5 text-left text-[16px] font-semibold hover:border-ink"
           >
             {method ? 'Hide the method' : 'Show the method'}
@@ -319,7 +320,7 @@ function Range({ study }: { study: Study }) {
                         {(
                           [
                             ['Bottom of the accepted range', 'PMC', r.pmc, 'Below this, more people call it too cheap than say it is not cheap.'],
-                            ['Fewest objections', 'OPP', r.opp, 'As many call it too cheap as too expensive.'],
+                            ['Start price', 'OPP', r.opp, 'As many call it too cheap as too expensive.'],
                             ['Seen as normal', 'IPP', r.ipp, 'As many call it cheap as expensive.'],
                             ['Top of the accepted range', 'PME', r.pme, 'Above this, more people call it too expensive than say it is not expensive.'],
                           ] as const
@@ -368,7 +369,7 @@ function Range({ study }: { study: Study }) {
                           <tr key={p.price} className="border-t border-line">
                             <th scope="row" className="py-2 pr-4 text-left font-semibold">{money(p.price, c)}</th>
                             <td className="py-2 pr-4 text-right">{pc(p.tooCheap)}</td>
-                            <td className="py-2 pr-4 text-right">{pc(Math.max(0, 1 - p.tooCheap - p.tooExpensive))}</td>
+                            <td className="py-2 pr-4 text-right">{pc(accepts(p))}</td>
                             <td className="py-2 text-right">{pc(p.tooExpensive)}</td>
                           </tr>
                         ))}
@@ -422,10 +423,10 @@ function Range({ study }: { study: Study }) {
                               <span className="text-muted">{rows.length - page * PAGE - i}</span> {SEGMENT_LABEL[x.segment]}
                               {out && <span className="ml-2 rounded-[6px] bg-sunken px-1.5 py-0.5 text-[12px]">ignored</span>}
                             </td>
-                            <td className="py-2 pr-4 text-right">{money(x.tooCheap, c)}</td>
-                            <td className="py-2 pr-4 text-right">{money(x.cheap, c)}</td>
-                            <td className="py-2 pr-4 text-right">{money(x.expensive, c)}</td>
-                            <td className="py-2 pr-4 text-right">{money(x.tooExpensive, c)}</td>
+                            <td className="py-2 pr-4 text-right">{typedPrice(x.tooCheap, c)}</td>
+                            <td className="py-2 pr-4 text-right">{typedPrice(x.cheap, c)}</td>
+                            <td className="py-2 pr-4 text-right">{typedPrice(x.expensive, c)}</td>
+                            <td className="py-2 pr-4 text-right">{typedPrice(x.tooExpensive, c)}</td>
                             <td className="py-2 text-right text-muted">{relativeTime(x.submittedAt)}</td>
                           </tr>
                         );
