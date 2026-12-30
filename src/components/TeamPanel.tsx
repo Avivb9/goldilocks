@@ -2,17 +2,18 @@ import clsx from 'clsx';
 import { Check, Link2, Mail, UserPlus, Users, X } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { planById, TRIAL_DAYS } from '../data/pricing';
+import { teamPrice } from '../data/pricing';
 import { NEEDS, useAbility } from '../lib/abilities';
 import { useCloud } from '../lib/cloud';
 import { copyText } from '../lib/copy';
 import { problemText } from '../lib/problem';
-import { rememberReturn } from '../lib/returnTo';
+import { useLocked } from '../lib/payments';
 import { canEmail, emailInvite, endTeam, invite, joinUrl, leaveTeam, removePerson, useTeam, type Person, type Team } from '../lib/teams';
 import { relativeTime } from '../logic/format';
 import { projectHref } from '../logic/project';
 import type { Study } from '../logic/types';
 import { useStore } from '../store/useStore';
+import { TeamAction } from './TeamAction';
 import { Avatar, Button, FieldError, IconButton, Input, Label, Modal } from './ui';
 
 /** Who is in the project. The button sits next to its name, and opens the list. */
@@ -39,16 +40,15 @@ export function TeamButton({ study }: { study: Study }) {
       <Button variant="ghost" className="h-10 px-3" icon={joined > 1 || (study.team && !team) ? <Users size={16} /> : <UserPlus size={16} />} onClick={() => setOpen(true)}>
         <span className="max-sm:sr-only">{joined > 1 ? `${joined} people` : study.team && !team ? 'People' : 'Invite people'}</span>
       </Button>
-      {study.team || plan === 'team' ? <People study={study} open={open} onClose={close} team={study.team ? team : null} failed={failed} refresh={refresh} /> : <Offer study={study} open={open} onClose={close} signedIn={signedIn} />}
+      {study.team || plan === 'team' ? <People study={study} open={open} onClose={close} team={study.team ? team : null} failed={failed} refresh={refresh} /> : <Offer study={study} open={open} onClose={close} />}
     </>
   );
 }
 
 /** For people whose plan can't invite anyone: what it does, what it costs, and what is free. */
-function Offer({ study, open, onClose, signedIn }: { study: Study; open: boolean; onClose: () => void; signedIn: boolean }) {
-  const navigate = useNavigate();
+function Offer({ study, open, onClose }: { study: Study; open: boolean; onClose: () => void }) {
   const { pathname } = useLocation();
-  const plan = planById('team')!;
+  const locked = useLocked(study);
   return (
     <Modal
       open={open}
@@ -56,33 +56,19 @@ function Offer({ study, open, onClose, signedIn }: { study: Study; open: boolean
       title="Work on this project together"
       description="Invite people to change the survey, the plans and the recommendation with you. Everyone sees the same answers. The people you invite need only a free account."
       footer={
-        <>
-          <Button variant="ghost" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button
-            variant="primary"
-            data-autofocus
-            onClick={() => {
-              if (signedIn) return navigate('/settings/billing');
-              rememberReturn(`${pathname}?people=1`);
-              navigate('/start?plan=team');
-            }}
-          >
-            {signedIn ? 'See the Team plan' : 'Start a free Team trial'}
-          </Button>
-        </>
+        <Button variant="ghost" onClick={onClose}>
+          Not now
+        </Button>
       }
     >
-      <p className="text-[15px] leading-relaxed">
-        This is part of the Team plan, ${plan.price} a month.{!signedIn && ` It is free for ${TRIAL_DAYS} days, with no card.`}
-      </p>
-      <p className="mt-3 border-t border-line pt-3 text-[14.5px] leading-relaxed text-ink-2">
+      <p className="mb-3 text-[15px] leading-relaxed">This is part of the Team plan, {teamPrice('monthly')}.</p>
+      <TeamAction primary returnTo={`${pathname}?people=1`} />
+      <p className="mt-5 border-t border-line pt-3 text-[14.5px] leading-relaxed text-ink-2">
         Should they only read and comment?{' '}
         <Link to={projectHref(study.id, 'recommendation')} onClick={onClose} className="font-semibold text-pine underline underline-offset-4">
           Share the recommendation
         </Link>{' '}
-        instead. That is free, and they need no account.
+        instead. They need no account{locked ? ', and sharing comes with the full recommendation' : ', and it is free'}.
       </p>
     </Modal>
   );

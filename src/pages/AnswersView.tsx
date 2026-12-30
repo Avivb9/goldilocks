@@ -6,7 +6,7 @@ import { hasSurvey, ImportCsvModal } from '../components/study';
 import { Button, ConfirmModal, Textarea } from '../components/ui';
 import { copyText } from '../lib/copy';
 import { useCloud } from '../lib/cloud';
-import { ANSWER_LIMIT, liveLimit, planFor, publishStudy } from '../lib/surveys';
+import { liveLimit, publishStudy, useAnswerLimit } from '../lib/surveys';
 import { money, num, relativeTime, shortDate, timeOfDay } from '../logic/format';
 import { mailto, outreach } from '../logic/outreach';
 import { hasRange, projectHref } from '../logic/project';
@@ -48,6 +48,8 @@ export function AnswersView({ study }: { study: Study }) {
   const completeStudy = useStore((s) => s.completeStudy);
   const updateStudy = useStore((s) => s.updateStudy);
   const account = useCloud((s) => s.account);
+  const most = useAnswerLimit(study);
+  const usual = useStore((s) => s.settings.defaults.targetResponses);
   const [opening, setOpening] = useState(false);
   const toast = useStore((s) => s.toast);
   const navigate = useNavigate();
@@ -60,6 +62,8 @@ export function AnswersView({ study }: { study: Study }) {
   const live = study.status === 'fielding';
   const survey = hasSurvey(study);
   const enough = n >= MIN_ANSWERS;
+  /** Closed because the project reached the most answers its plan allows. */
+  const full = !live && !!study.live && n >= most;
   const link = `${window.location.origin}/s/${study.slug}`;
   const recent = [...study.responses].reverse().slice(0, 10);
   const kind = study.sample ? 'simulated answers' : n === 1 ? 'answer' : 'answers';
@@ -86,14 +90,13 @@ export function AnswersView({ study }: { study: Study }) {
   };
 
   const reopen = async () => {
-    const plans = { label: 'See plans', href: '/settings/billing' };
+    const plans = { label: 'See plans', href: `/settings/billing?project=${study.id}` };
     if (!account) {
       toast('Sign in to open this survey again.', 'error', { label: 'Sign in', href: '/signin' });
       return;
     }
-    const most = ANSWER_LIMIT[planFor(study, account.effective)] ?? ANSWER_LIMIT.free;
     if (n >= most) {
-      toast(`This project has all ${num(most)} answers your plan collects.`, 'error', plans);
+      toast(`This project already has the ${num(most)} answers it can collect.`, 'error', plans);
       return;
     }
     const limit = liveLimit(account.effective, study.id);
@@ -104,7 +107,7 @@ export function AnswersView({ study }: { study: Study }) {
     setOpening(true);
     try {
       const max = await publishStudy(study, 'fielding');
-      const target = Math.min(max, n >= study.targetResponses ? n + MIN_ANSWERS : study.targetResponses);
+      const target = Math.min(max, n >= study.targetResponses ? Math.max(usual, n + MIN_ANSWERS) : study.targetResponses);
       updateStudy(study.id, { status: 'fielding', completedAt: undefined, targetResponses: target });
       toast(`The survey is open again, up to ${num(target)} answers. The link is the same.`);
     } catch {
@@ -124,7 +127,8 @@ export function AnswersView({ study }: { study: Study }) {
               Aim for {MIN_ANSWERS} or more people who could really buy this. {n > 0 && `${num(MIN_ANSWERS - n)} to go until Goldilocks recommends a price.`}
             </>
           )}
-          {live && enough && `That is enough for a recommendation. More answers make it steadier. The survey closes by itself at ${num(study.targetResponses)}.`}
+          {live && enough && `That is enough for a recommendation. More answers make it steadier. The survey closes by itself at ${num(study.targetResponses)}.${study.targetResponses < most ? ` To collect up to ${num(most)}, choose “Edit the survey”.` : ''}`}
+          {full && `This project can collect ${num(most)} answers, so the survey closed by itself. `}
           {!live && enough && (hasRange(study) ? 'The range is ready.' : 'The answers do not form a clear range yet. Open the range to see why.')}
           {!live && !enough && `Goldilocks needs ${MIN_ANSWERS} answers to recommend a price. ${study.live ? 'Open the survey again, or import more from a file.' : 'Import more from a file.'}`}
         </p>
@@ -208,7 +212,7 @@ export function AnswersView({ study }: { study: Study }) {
                   <Button onClick={() => setCloseOpen(true)}>Close the survey</Button>
                 </li>
               )}
-              {!live && study.live && (
+              {!live && study.live && !full && (
                 <li>
                   <Button loading={opening} onClick={() => void reopen()}>
                     Open the survey again
@@ -216,6 +220,19 @@ export function AnswersView({ study }: { study: Study }) {
                 </li>
               )}
             </ul>
+            {full && (
+              <p className="mt-4 text-[15px] text-ink-2">
+                Want more answers?{' '}
+                {study.team?.role === 'member' ? (
+                  'Whoever started this project can raise the limit'
+                ) : (
+                  <Link to={`/settings/billing?project=${study.id}`} className="font-semibold text-pine underline underline-offset-4">
+                    See how to collect more
+                  </Link>
+                )}
+                . The survey link stays the same.
+              </p>
+            )}
             {study.launchedAt && survey && (
               <p className="mt-4 text-[14px] text-muted">
                 Sent {relativeTime(study.launchedAt, now)}

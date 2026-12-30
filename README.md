@@ -44,6 +44,8 @@ What needs a key, a database step or an account is listed in [`LAUNCH.md`](LAUNC
 | **Packages** | The plans you sell today, next to a change you try. One result, as a range. Details on request: who stops buying, company sizes, a price sweep, what each input rests on. Save options and compare up to three. |
 | **Recommendation** | One page with the price or the plans, the reason, the risk and a price test with a sample size. Select a number to see where it came from. Print it, copy it, take it over as your own text, or share it with a link (`/r/:slug`) that people open and comment on without an account. |
 
+Charging is off until the owner turns it on (see [`LAUNCH.md`](LAUNCH.md)). Then a project can be paid for once, or a whole team by the month or year. On Free, the recommendation shows the price, the reason and its limits, and asks for a payment for the rest. Projects made before charging began stay open (`src/logic/unlock.ts`).
+
 People can work on one project together: the owner invites them by email address, and changes join field by field (`src/logic/team.ts`). Sharing and teams appear once their database steps have run.
 
 Also: search across projects and saved options (Ctrl/Cmd+K), keyboard shortcuts (`?`), a finished example, and settings.
@@ -72,6 +74,7 @@ src/
     recommendation.ts   the recommendation and where each number came from
     sharedPage.ts       the copy behind a link, and comments on its lines
     team.ts             joins what several people changed in one project
+    unlock.ts           what waits for a payment, and for whom
     csv.ts              import with row checks, export
   data/      The example and all shared copy
   store/     Zustand, saved in the browser and synced to an account

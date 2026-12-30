@@ -2,7 +2,7 @@ import { ArrowRight, MailCheck } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Logo } from '../components/Logo';
-import { TRIAL_DAYS, planById } from '../data/pricing';
+import { planName, PROJECT_PRICE, teamPrice, TRIAL_DAYS } from '../data/pricing';
 import { signUp, startAccount, useCloud } from '../lib/cloud';
 import { problemText } from '../lib/problem';
 import { peekReturn, takeReturn } from '../lib/returnTo';
@@ -14,11 +14,12 @@ const NO_PROFILE = { name: '', company: '', role: '', meta: {} };
 export function StartPage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const plan = planById(params.get('plan')) ?? planById('free')!;
-  const isTrial = !!plan.trial;
+  const isTrial = params.get('plan') === 'team';
+  const plan = isTrial ? 'team' : 'free';
   // Someone sent here from "Create my survey" has a survey waiting, and should hear that it is safe.
   const [launching] = useState(() => peekReturn().includes('launch=1'));
   const [joining] = useState(() => peekReturn().startsWith('/join/'));
+  const [paying] = useState(() => peekReturn().includes('pay=1'));
   const setSignup = useOnboarding((s) => s.setSignup);
   const [touched, setTouched] = useState({ email: false, pw: false });
   const [email, setEmail] = useState('');
@@ -45,14 +46,14 @@ export function StartPage() {
     setBusy(true);
     setErr(null);
     try {
-      await startAccount(plan.id, NO_PROFILE);
+      await startAccount(plan, NO_PROFILE);
       leave();
     } catch (x) {
       setErr(problemText(x, 'Your account could not be opened. Check your connection and try again.'));
     } finally {
       setBusy(false);
     }
-  }, [plan.id, leave]);
+  }, [plan, leave]);
   const tried = useRef(false);
   useEffect(() => {
     if (!opening || tried.current) return;
@@ -61,8 +62,8 @@ export function StartPage() {
   }, [opening, open]);
 
   useEffect(() => {
-    document.title = isTrial ? `Start your ${plan.name} trial | Goldilocks` : 'Create a free account | Goldilocks';
-  }, [isTrial, plan.name]);
+    document.title = isTrial ? 'Start your Team trial | Goldilocks' : 'Create a free account | Goldilocks';
+  }, [isTrial]);
 
   const emailBad = !/^\S+@\S+\.\S+$/.test(email.trim());
   const pwBad = pw.length < 8;
@@ -79,8 +80,8 @@ export function StartPage() {
     }
     setBusy(true);
     try {
-      const { needsConfirmation } = await signUp({ email: email.trim(), password: pw, plan: plan.id, profile: NO_PROFILE });
-      setSignup({ name: '', company: '', role: '', goal: '', plan: plan.id, startedAt: new Date().toISOString() });
+      const { needsConfirmation } = await signUp({ email: email.trim(), password: pw, plan, profile: NO_PROFILE });
+      setSignup({ name: '', company: '', role: '', goal: '', plan, startedAt: new Date().toISOString() });
       if (needsConfirmation) {
         setSentTo(email.trim());
         return;
@@ -100,21 +101,23 @@ export function StartPage() {
           <Logo />
         </Link>
         <div className="my-auto py-7 lg:py-12">
-          <h1 className="max-w-[14ch] font-display text-[clamp(34px,4.6vw,64px)] leading-[1] tracking-[-0.03em]">{launching ? 'Your survey is ready to send.' : joining ? 'Your project is waiting.' : 'Find the price buyers accept.'}</h1>
+          <h1 className="max-w-[14ch] font-display text-[clamp(34px,4.6vw,64px)] leading-[1] tracking-[-0.03em]">{launching ? 'Your survey is ready to send.' : joining ? 'Your project is waiting.' : paying ? 'First, keep your project.' : 'Find the price buyers accept.'}</h1>
           <p className="mt-4 max-w-[42ch] text-[16px] leading-relaxed text-ink-2">
             {launching
               ? 'Create a free account and you get the link. Your questions are saved in this browser until then.'
               : joining
                 ? 'Create a free account and the project you were invited to opens.'
+              : paying
+                ? `Create a free account and your project is saved to it. Then you pay $${PROJECT_PRICE}, once, and the rest of the recommendation opens.`
               : isTrial
-                ? `${TRIAL_DAYS} days of ${plan.name}, free. After that it costs $${plan.price} ${plan.unit}, only if you add a card.`
+                ? `${TRIAL_DAYS} days of Team, free. After that it is ${teamPrice('monthly')} if you choose to keep it. If not, you carry on with Free.`
                 : 'Your projects are saved to your account, so you can open them in any browser.'}
           </p>
           <p className="mt-6 flex max-w-[42ch] items-baseline justify-between gap-4 border-t border-line-strong pt-4 text-[15px]">
             <span>
               <span className="text-ink-2">Plan: </span>
               <strong className="font-semibold">
-                {plan.name}
+                {planName(plan)}
                 {isTrial ? ' trial' : ''}
               </strong>
             </span>
@@ -131,7 +134,7 @@ export function StartPage() {
             <MailCheck className="text-pine" size={30} aria-hidden />
             <h2 className="mt-3 font-display text-[32px] leading-tight text-ink">Confirm your email</h2>
             <p className="mt-2 text-[16px] leading-relaxed text-ink-2">
-              We sent a link to <strong className="text-ink">{sentTo}</strong>. Open it in this browser{launching ? ' and your survey link is created straight away.' : joining ? ' and your invite opens.' : ' and you are in.'}
+              We sent a link to <strong className="text-ink">{sentTo}</strong>. Open it in this browser{launching ? ' and your survey link is created straight away.' : joining ? ' and your invite opens.' : paying ? ' and you are back at your recommendation.' : ' and you are in.'}
             </p>
             <p className="mt-6 text-[14.5px] text-muted">
               Nothing after a few minutes? Check spam, or{' '}
@@ -163,7 +166,7 @@ export function StartPage() {
         ) : (
           <form onSubmit={submit} className="w-full max-w-[420px]" noValidate>
             <h2 className="font-display text-[30px] leading-tight text-ink">Create your account</h2>
-            <p className="mt-2 text-[15px] text-muted">{isTrial ? 'No card needed.' : 'Free, no card needed.'}</p>
+            <p className="mt-2 text-[15px] text-muted">{paying ? 'The account is free. Paying is the next step.' : isTrial ? 'No card needed.' : 'Free, no card needed.'}</p>
             <div className="mt-7 space-y-5">
               <div>
                 <label htmlFor="email" className="text-[14px] font-semibold text-ink">
@@ -214,7 +217,7 @@ export function StartPage() {
               </Link>
             )}
             <SubmitButton busy={busy}>
-              {launching ? 'Create account and get my link' : joining ? 'Create account and open the project' : isTrial ? `Start my ${plan.name} trial` : 'Create my account'} <ArrowRight size={16} aria-hidden />
+              {launching ? 'Create account and get my link' : joining ? 'Create account and open the project' : isTrial ? 'Start my Team trial' : 'Create my account'} <ArrowRight size={16} aria-hidden />
             </SubmitButton>
             <p className="mt-3 text-[14px] leading-relaxed text-muted">
               By continuing you agree to the{' '}
@@ -229,7 +232,7 @@ export function StartPage() {
             </p>
             <p className="mt-5 border-t border-line pt-5 text-[15px] text-ink-2">
               Have an account?{' '}
-              <Link to={launching || joining ? `/signin?next=${encodeURIComponent(peekReturn())}` : '/signin'} className="font-semibold text-pine underline underline-offset-4">
+              <Link to={launching || joining || paying ? `/signin?next=${encodeURIComponent(peekReturn())}` : '/signin'} className="font-semibold text-pine underline underline-offset-4">
                 Sign in
               </Link>
             </p>

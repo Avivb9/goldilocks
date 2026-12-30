@@ -3,7 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Markdown } from '../components/text';
 import { Button, ConfirmModal, Segmented, Textarea } from '../components/ui';
-import { authHeader } from '../lib/cloud';
+import { authHeader, useCloud } from '../lib/cloud';
+import { useLocked } from '../lib/payments';
 import { problemText } from '../lib/problem';
 import { copyFormatted } from '../lib/copy';
 import { aiMemoToMarkdown, buildAiMemoInputs, checkGrounding, type Grounding } from '../logic/aiMemo';
@@ -48,6 +49,8 @@ export function TextPage() {
   const timer = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(timer.current), []);
   const canWrite = useAiWriter();
+  const team = useCloud((s) => (s.account?.effective ?? 'free') !== 'free');
+  const locked = useLocked(study);
   const [writing, setWriting] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [grounding, setGrounding] = useState<Grounding | null>(null);
@@ -153,9 +156,18 @@ export function TextPage() {
             <section className="border-t border-line pt-6">
               <h2 className="text-[16px] font-semibold text-ink">Rewrite it with AI</h2>
               <p className="mt-1.5">Uses only the numbers in this project, then checks every number it wrote against them.</p>
-              <Button className="mt-3" icon={<Sparkles size={15} />} onClick={rewrite} loading={writing} disabled={writing}>
-                Rewrite the text
-              </Button>
+              {team ? (
+                <Button className="mt-3" icon={<Sparkles size={15} />} onClick={rewrite} loading={writing} disabled={writing}>
+                  Rewrite the text
+                </Button>
+              ) : (
+                <p className="mt-2">
+                  It comes with the Team plan.{' '}
+                  <Link to="/settings/billing" className="font-semibold text-pine underline underline-offset-4">
+                    See the plan
+                  </Link>
+                </p>
+              )}
               {problem && (
                 <p role="alert" className="mt-3 text-dear-deep">
                   {problem}
@@ -173,7 +185,7 @@ export function TextPage() {
             </section>
           )}
           <section className="flex flex-col items-start gap-1 border-t border-line pt-5">
-            {study && r && (
+            {study && r && !locked && (
               <Button variant="ghost" className="-ml-3" icon={<RefreshCw size={15} />} onClick={() => setRebuilding(true)}>
                 Start over from the latest numbers
               </Button>

@@ -4,8 +4,6 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 
 export const PRODUCT = 'goldilocks';
 export const TRIAL_DAYS = 14;
-/** Paid plans and their monthly allowance of metered units (runs, PRs, …). */
-export const PAID_PLANS: Record<string, { units: number }> = { starter: { units: 500 }, team: { units: 5000 } };
 
 const SUPABASE_URL = process.env.SUPABASE_URL ?? 'https://luytidaiucfrofhprwkn.supabase.co';
 const SUPABASE_KEY = process.env.SUPABASE_PUBLISHABLE_KEY ?? 'sb_publishable_ieK4veyMvmxM9uflwSquxQ_AMsMqGPg';
@@ -66,19 +64,6 @@ export async function useUnits(userId: string, units: number, limit: number): Pr
   return n < 0 ? null : n;
 }
 
-/** Signed-in caller on an active paid plan or trial, or an error Response. */
-export async function requirePaid(req: Request): Promise<{ user: { id: string; email: string | null; token: string }; account: ServerAccount; limit: number } | Response> {
-  const user = await caller(req);
-  if (!user) return fail('Sign in first.', 401);
-  const account = await getAccount(user.id);
-  if (!account) return fail('Finish setting up your account first.', 403);
-  const plan = PAID_PLANS[account.effective];
-  if (!plan) {
-    return fail(account.trialExpired ? 'Your trial has ended. Choose a plan to keep going.' : 'This needs a paid plan or an active trial.', 402);
-  }
-  return { user, account, limit: plan.units };
-}
-
 // ── Stripe, over plain fetch ──
 function form(obj: Record<string, unknown>, prefix = '', out = new URLSearchParams()): URLSearchParams {
   for (const [k, v] of Object.entries(obj)) {
@@ -116,6 +101,8 @@ export function verifyStripe(payload: string, header: string | null, whsec: stri
   return sigs.some((s) => s.length === expected.length && timingSafeEqual(Buffer.from(s), Buffer.from(expected)));
 }
 
+/** The one-off price for a single project. */
+export const PROJECT_PRICE = `${PRODUCT}_project_once`;
 /** Price lookup keys look like `${product}_${plan}_${monthly|annual}`. */
 export const lookupKey = (plan: string, billing: 'monthly' | 'annual') => `${PRODUCT}_${plan}_${billing}`;
 export function parseLookup(key: string | null | undefined): { plan: string; billing: 'monthly' | 'annual' } | null {

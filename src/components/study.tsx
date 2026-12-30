@@ -15,6 +15,7 @@ import {
   type ColumnMap,
   type CsvParseResult,
 } from '../logic/csv';
+import { count } from '../lib/counts';
 import { money, num } from '../logic/format';
 import { learnFeatures } from '../logic/pack';
 import { NEW_PROJECT, projectHref } from '../logic/project';
@@ -93,6 +94,7 @@ export function ImportCsvModal({ study, open, onClose }: { study: Study; open: b
       toast(SAMPLE_IMPORT_BLOCKED, 'error');
       return;
     }
+    void count('csv_imported', study);
     if (result.features.length) updateStudy(study.id, { asks: learned.asks, ...(learned.pack ? { pack: learned.pack } : {}) });
     toast(`Imported ${num(result.valid.length)} ${result.valid.length === 1 ? 'answer' : 'answers'}`);
     close();

@@ -20,10 +20,12 @@ export interface RecommendationView {
 /** Adds something under a line, such as comments. The id is stable for one version of the page. */
 export type LineExtras = (id: string, text: Line) => ReactNode;
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+function Section({ title, id, children }: { title: string; id?: string; children: ReactNode }) {
   return (
     <section className="grid gap-x-8 gap-y-3 border-t border-line-strong py-7 md:grid-cols-[168px_minmax(0,1fr)] print:grid-cols-[34mm_minmax(0,1fr)] print:gap-x-4 print:py-2.5">
-      <h2 className="font-display text-[19px] leading-snug print:text-[13px]">{title}</h2>
+      <h2 id={id} tabIndex={id ? -1 : undefined} className="scroll-mt-8 font-display text-[19px] leading-snug outline-none print:text-[13px]">
+        {title}
+      </h2>
       <div className="min-w-0 text-[16px] leading-[1.65] text-ink-2 print:text-[12px] print:leading-[1.45]">{children}</div>
     </section>
   );
@@ -82,7 +84,7 @@ function PlanTable({ before, plans }: { before: string; plans: OptionPlan[] }) {
 const count = (facts: Fact[], kind: FactKind) => facts.filter((f) => f.kind === kind).length;
 
 /** One page: the price, the reason, the risk, how to test it, and where every number came from. */
-export function RecommendationDoc({ view, extras }: { view: RecommendationView; extras?: LineExtras }) {
+export function RecommendationDoc({ view, extras, locked }: { view: RecommendationView; extras?: LineExtras; /** Takes the place of the parts that wait for a payment. */ locked?: ReactNode }) {
   const { r, currency, today, note, from, date, collecting } = view;
   const [sources, setSources] = useState(false);
   const kinds = [
@@ -126,10 +128,10 @@ export function RecommendationDoc({ view, extras }: { view: RecommendationView; 
       <Section title={r.option ? 'Why these plans' : 'Why this price'}>
         <Lines id="why" lines={r.why} extras={extras} />
       </Section>
-      <Section title="What could go wrong">
+      {!locked && <Section title="What could go wrong" id="rest">
         <Lines id="risk" lines={r.risks} extras={extras} />
-      </Section>
-      <Section title="How to test it">
+      </Section>}
+      {!locked && <Section title="How to test it">
         <div className="group/line relative max-w-[64ch] print:max-w-none">
           <FactLine line={r.test.intro} />
           {extras?.('test.intro', r.test.intro)}
@@ -147,12 +149,17 @@ export function RecommendationDoc({ view, extras }: { view: RecommendationView; 
             </li>
           ))}
         </ol>
-      </Section>
+      </Section>}
       <Section title="What this can’t tell you">
         <Lines id="limit" lines={r.limits} extras={extras} />
       </Section>
 
-      <div className="border-t border-line-strong py-4 print:py-2">
+      {locked}
+      {locked ? (
+        <p className="hidden border-t border-line-strong py-2 text-[11px] text-muted print:block">
+          This is the first part of the recommendation. The risks, the test plan and the source of every number are not included.
+        </p>
+      ) : <div className="border-t border-line-strong py-4 print:py-2">
         <button
           type="button"
           aria-expanded={sources}
@@ -174,7 +181,7 @@ export function RecommendationDoc({ view, extras }: { view: RecommendationView; 
             <FactTable facts={r.facts} />
           </div>
         )}
-      </div>
+      </div>}
     </article>
   );
 }

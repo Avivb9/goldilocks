@@ -510,5 +510,5 @@ export function useTeam(project: string | undefined, watch = false) {
   return { team, failed, refresh };
 }
 
-/** For tests: one round without a screen. */
+/** For the tests in database/: one round without a screen. */
 export const syncNow = () => inTurn(look);

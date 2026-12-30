@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { SiteFooter, SiteHeader } from '../components/marketing/Site';
 import { LEGAL, privacy, terms, type LegalSection, type ProductLegal } from '../data/legal';
-import { useSwitchedOn, type SwitchedOn } from '../lib/abilities';
+import { useSwitchedOn, type SwitchedOn } from '../lib/switchedOn';
 
 const product = (on: SwitchedOn): ProductLegal => ({
   name: 'Goldilocks',
@@ -14,6 +14,9 @@ const product = (on: SwitchedOn): ProductLegal => ({
       : []),
     ...(on.teams
       ? ['Invitations: the email address of each person you invite to a project. People in the same project can see each other’s name and email address. An address is deleted when you take the person off or delete the project.']
+      : []),
+    ...(on.counts
+      ? ['Daily totals: how many projects were made, surveys sent, files imported, and recommendations and payment pages opened. Only the totals are kept, without a name, an account or an address.']
       : []),
   ],
   processors: [

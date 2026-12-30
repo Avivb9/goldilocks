@@ -2,8 +2,8 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Button, PageHeader } from '../components/ui';
 import { FACT_MEANING } from '../components/facts';
-import { TEAM_PEOPLE } from '../data/pricing';
-import { useSwitchedOn } from '../lib/abilities';
+import { NOT_OPEN, PROJECT_ANSWERS, PROJECT_PRICE, TEAM_PEOPLE, teamPrice } from '../data/pricing';
+import { useSwitchedOn } from '../lib/switchedOn';
 import { NEW_PROJECT, projectHref } from '../logic/project';
 import { FACT_LABEL, type FactKind } from '../logic/recommendation';
 import { MIN_ANSWERS } from '../logic/vanWestendorp';
@@ -90,6 +90,22 @@ const TOGETHER: Entry = {
   ],
 };
 
+const PAYING: Entry = {
+  id: 'paying',
+  title: 'What is free, and what you pay for',
+  body: [
+    'The survey, the range, Packages, the recommended price and the reasons for it are free, for one live survey with up to 50 answers.',
+    `For $${PROJECT_PRICE}, once, you open the rest of one project: what could go wrong, how to test the price, where every number comes from, and sharing, printing and editing. That project can then collect up to ${PROJECT_ANSWERS} answers, and it runs next to your free survey.`,
+    `The Team plan opens every project, for ${teamPrice('monthly')}. You can pay for a project from its recommendation, or see everything under Settings, Billing.`,
+  ],
+};
+
+const PAID_LATE: Entry = {
+  id: 'paid-late',
+  title: 'I paid, but the recommendation is still closed',
+  body: ['A payment usually arrives within a minute. Load the page again before you do anything else, and check that you are signed in with the account you paid from. You don’t need to pay twice. If it is still closed after 10 minutes, write to hello@avivbraun.com with the email address you paid with.'],
+};
+
 const GONE: Entry = {
   id: 'gone-project',
   title: 'A project someone shared with me is gone',
@@ -105,7 +121,7 @@ const PROBLEMS: Entry[] = [
   {
     id: 'survey-closed',
     title: 'People say the survey is closed',
-    body: ['The survey closes when it reaches its target or the limit of your plan, and when you close it. To collect more, open the project, choose Ask, then “Open the survey again”. The link stays the same.'],
+    body: ['The survey closes when it reaches its target or the number of answers it can collect, and when you close it. To collect more, open the project, choose Ask, then “Open the survey again”. The link stays the same.'],
   },
   {
     id: 'csv-skipped',
@@ -136,8 +152,8 @@ function Entries({ items }: { items: Entry[] }) {
 
 export function HelpPage() {
   const on = useSwitchedOn();
-  const guides = [...GUIDES, ...(on.sharing ? [SHARING] : []), ...(on.teams ? [TOGETHER] : [])];
-  const problems = [...PROBLEMS, ...(on.teams ? [GONE] : [])];
+  const guides = [...GUIDES, ...(on.sharing ? [SHARING] : []), ...(on.teams ? [TOGETHER] : []), ...(on.payments ? [PAYING] : on.notYet ? [{ id: 'paying', title: 'What it costs', body: [NOT_OPEN] }] : [])];
+  const problems = [...PROBLEMS, ...(on.teams ? [GONE] : []), ...(on.payments ? [PAID_LATE] : [])];
   const setIntroOpen = useStore((s) => s.setIntroOpen);
   const setShortcutsOpen = useStore((s) => s.setShortcutsOpen);
   const go = (id: string) => {

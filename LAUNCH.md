@@ -35,9 +35,16 @@ Accounts live in the shared Supabase project **event-companion** (schema `saas`)
    ```
    STRIPE_SECRET_KEY=sk_test_... node scripts/stripe-setup.mjs https://<your Goldilocks domain>
    ```
-   It creates the product, the monthly and yearly prices, the customer portal and the webhook, and prints `STRIPE_WEBHOOK_SECRET`. Running it again is safe.
-3. Add `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` to Vercel (preview first), redeploy, and buy a plan with card `4242 4242 4242 4242`. The account page should show the plan within a few seconds.
-4. Repeat with the live key (`sk_live_...`) for production.
+   It creates the one-off price for a project, the monthly and yearly prices for Team, the customer portal and the webhook, and prints `STRIPE_WEBHOOK_SECRET`. The amounts come from `src/data/prices.json`, which the site reads too. Running it again is safe.
+3. Run database step 5 (section 5).
+4. Add `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` to Vercel (preview first) and redeploy. Pay for one project with card `4242 4242 4242 4242`, then buy Team. Both should show in the app within a few seconds.
+5. Repeat with the live key (`sk_live_...`) for production.
+
+**Payments open by themselves** once both Stripe settings, `SAAS_SERVER_SECRET`, database step 5 and all three prices are in place. Until then the site says that payments are not open yet and everyone gets the full recommendation at no cost. Projects made before payments open keep it for good.
+
+The prices are a first test, not a finding: $49 once for a project, $79 a month or $756 a year for Team. To change one, edit `src/data/prices.json`, run the script again and deploy.
+
+When you refund a project in Stripe, its full recommendation closes again by itself.
 
 ## 4. Legal (you)
 
@@ -55,8 +62,12 @@ The files in [`database/`](database/README.md) add what newer features need. Run
 | 2 | The spending limit that both AI features need before they work |
 | 3 | A link that opens a recommendation without an account, and comments on its lines |
 | 4 | Inviting people to work on the same project (Team plan). Needs step 3 |
+| 5 | Paying for one project, and one free Team trial for each account. Needs step 4 |
+| 6 | Daily totals of the main steps, without names or addresses. Needs step 5 |
 
-The help page, the privacy policy, the plans and the changelog mention sharing and teams only after steps 3 and 4 have run.
+The help page, the privacy policy, the plans and the changelog mention sharing, teams, payments and totals only after their steps have run.
+
+After step 6, `select * from saas.gl_funnel(30);` in the SQL editor shows the last 30 days: projects made, surveys sent, surveys that reached 20 and 50 answers, recommendations opened, payment pages opened and payments. Watch how many sent surveys reach 50 answers.
 
 ## 6. AI features: what they cost
 
@@ -66,7 +77,7 @@ Both stay off until the key is set and database step 2 has run. Before every cal
 |---|---|---|---|
 | Read a pricing page, `claude-opus-5-6` | Anyone with a free account | About 5 cents, 17 at most | 10 pages a month for each person |
 | Read a pricing page, `claude-haiku-5-5` | The same | About a tenth of a cent, under 1 at most | The same |
-| Rewrite a recommendation, Claude Haiku 4.5 | Paid plans | Under 2 cents | 10 an hour for each address |
+| Rewrite a recommendation, Claude Haiku 4.5 | Team plan and its trial | Under 2 cents | 10 an hour for each address |
 
 All of them share one hard limit: **$20 a month** unless `MODEL_MONTHLY_LIMIT_USD` says otherwise. That is about 400 page reads with Opus.
 
@@ -88,5 +99,6 @@ What it costs: Resend's free plan covers 3,000 emails a month and 100 a day. The
 
 - Shared projects: changes reach the others within about 10 seconds, not letter by letter. One project has room for 25 invited people. An invite runs out after 14 days.
 - Two people who change the same field at the same moment end up with one version, and the app says whose was kept. Two people who write in the same text both keep their paragraphs.
-- Response caps per study (50 free, 500 Starter, 5,000 Team) are enforced in the database.
-- Trials are 14 days with no card. When a trial ends, the account drops to the free plan.
+- Answers per survey: 50 on Free, 500 in a project someone paid for, 5,000 on Team. The database enforces them. Starter is no longer sold; an account that still has it keeps 500.
+- A Team trial is 14 days with no card, once for each account. When it ends, the account drops to the free plan.
+- The closed part of a recommendation is worked out in the browser from the person's own answers, so someone technical could still reach it. The answer limits, sharing with a team and the AI rewrite are checked on the server.

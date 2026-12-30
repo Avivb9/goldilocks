@@ -31,7 +31,7 @@ export function PrimaryLink({ to, children, size = 'md', className }: { to: stri
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
   const signedIn = useCloud((s) => !!s.session);
-  const account = { to: signedIn ? '/projects' : '/signin', label: signedIn ? 'Open your projects' : 'Sign in' };
+  const next = signedIn ? { to: '/projects', label: 'Open your projects' } : { to: '/start?plan=free', label: 'Start free' };
   return (
     <header className="relative z-20 border-b border-line bg-canvas text-ink">
       <div className="mx-auto flex h-[72px] max-w-[1280px] items-center gap-8 px-5 md:px-10">
@@ -40,17 +40,19 @@ export function SiteHeader() {
         </Link>
         <nav className="hidden items-center gap-7 md:flex" aria-label="Site">
           {LINKS.map((l) => (
-            <NavLink key={l.to} to={l.to} className="text-[15px] font-medium text-ink-2 transition-colors hover:text-ink">
+            <NavLink key={l.to} to={l.to} className="text-[15px] font-medium whitespace-nowrap text-ink-2 transition-colors hover:text-ink">
               {l.label}
             </NavLink>
           ))}
         </nav>
         <div className="ml-auto hidden items-center gap-5 md:flex">
-          <Link to={account.to} className="text-[15px] font-semibold text-ink hover:text-pine">
-            {account.label}
-          </Link>
-          <Link to="/start?plan=free" className="press inline-flex h-10 items-center rounded-[10px] border border-line-strong bg-surface px-4 text-[14.5px] font-semibold text-ink hover:border-ink">
-            Start free
+          {!signedIn && (
+            <Link to="/signin" className="text-[15px] font-semibold whitespace-nowrap text-ink hover:text-pine">
+              Sign in
+            </Link>
+          )}
+          <Link to={next.to} className="press inline-flex h-10 items-center rounded-[10px] border border-line-strong bg-surface px-4 text-[14.5px] font-semibold whitespace-nowrap text-ink hover:border-ink">
+            {next.label}
           </Link>
         </div>
         <button className="ml-auto rounded-[10px] p-2 text-ink hover:bg-sunken md:hidden" aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
@@ -59,13 +61,13 @@ export function SiteHeader() {
       </div>
       {open && (
         <div className="border-t border-line px-5 pt-2 pb-5 md:hidden">
-          {[...LINKS, account].map((l) => (
+          {(signedIn ? LINKS : [...LINKS, { to: '/signin', label: 'Sign in' }]).map((l) => (
             <Link key={l.to} to={l.to} onClick={() => setOpen(false)} className="block border-b border-line py-3 text-[16px] font-medium text-ink">
               {l.label}
             </Link>
           ))}
-          <PrimaryLink to="/start?plan=free" className="mt-4 w-full">
-            Start free <ArrowRight size={15} />
+          <PrimaryLink to={next.to} className="mt-4 w-full">
+            {next.label} <ArrowRight size={15} />
           </PrimaryLink>
         </div>
       )}

@@ -207,7 +207,8 @@ export function recommend(study: Study, inputs: RecommendationInputs = study.rec
   const risks: Line[] = [];
   if (position === 'above') risks.push([priceFact, ' is above ', high, ', the top of the range buyers accept. Expect more of them to walk away.']);
   if (position === 'below') risks.push([priceFact, ' is below ', low, ', the bottom of the range buyers accept. Some will doubt the quality.']);
-  risks.push([over, ' of buyers call ', priceFact, ' too expensive, and ', under, ' call it too cheap to trust. You will lose some of both.']);
+  const lost = [over, under].filter((f) => f.display !== '0%').length;
+  risks.push([over, ' of buyers call ', priceFact, ' too expensive, and ', under, ` call it too cheap to trust. ${lost === 2 ? 'You will lose some of both.' : lost === 1 ? 'You will lose some of them.' : 'That is rare, so check that the answers come from people who really buy this.'}`]);
   for (const x of clear) {
     if (price > x.r.pme!) risks.push([`${SEGMENT_LABEL[x.s]} buyers accept `, segFact(x.s, 'pme', x.r.pme!), ' at most. ', priceFact, ' is too much for many of them.']);
   }

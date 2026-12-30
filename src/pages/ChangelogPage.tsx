@@ -1,10 +1,13 @@
-import { useSwitchedOn, type SwitchedOn } from '../lib/abilities';
+import { useSwitchedOn, type SwitchedOn } from '../lib/switchedOn';
 import { TextPage } from './AboutPage';
 
 const entries = (on: SwitchedOn): { date: string; items: string[] }[] => [
   {
     date: 'December 2026',
     items: [
+      on.notYet
+        ? 'New prices: $49 once for one project, or Team for $79 a month. Payments are not open yet, so every project gets the full recommendation at no cost.'
+        : 'New prices: $49 once for one project, or Team for $79 a month. The survey, the range, the price and the reasons are free. Projects you started before this keep everything.',
       ...(on.teams ? ['Invite people to a project and work on it together. Everyone sees the same answers, plans and recommendation. The people you invite need only a free account.'] : []),
       ...(on.sharing
         ? [
@@ -33,7 +36,7 @@ const entries = (on: SwitchedOn): { date: string; items: string[] }[] => [
       'You can import a CSV straight into a new project, without a survey link.',
       'A survey can now aim for up to 5,000 answers.',
       'Removed team invites, memo links and seat counts, because they did not work yet.',
-      'Accounts, live survey links and paid plans.',
+      'Accounts and live survey links.',
     ],
   },
   {

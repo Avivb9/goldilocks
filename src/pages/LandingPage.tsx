@@ -1,14 +1,13 @@
 import { ArrowRight, Check, Plus, X } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { BillingToggle } from '../components/marketing/BillingToggle';
 import { FactLine } from '../components/facts';
 import { LevelFigure } from '../components/marketing/LevelFigure';
 import { PlanGrid } from '../components/marketing/PlanGrid';
 import { PrimaryLink, SiteFooter, SiteHeader } from '../components/marketing/Site';
 import { RangeStrip } from '../components/RangeStrip';
-import { useSwitchedOn } from '../lib/abilities';
-import { PLANS, togetherAnswer, TRIAL_DAYS, type Billing } from '../data/pricing';
+import { useSwitchedOn } from '../lib/switchedOn';
+import { payAnswer, plansNow, PROJECT_PRICE, togetherAnswer } from '../data/pricing';
 import { defaultQuestions, seedStudies } from '../data/seed';
 import { NEW_PROJECT, projectHref } from '../logic/project';
 import { recommend } from '../logic/recommendation';
@@ -70,10 +69,6 @@ const FAQ: [string, string][] = [
   ],
   ['How long does it take?', 'Writing the survey takes a few minutes: the product, one line about it and the currency. Each buyer needs about a minute to answer. How fast answers arrive depends on who you send it to.'],
   [
-    'What happens when my trial ends?',
-    `Nothing is charged automatically. After ${TRIAL_DAYS} days you pick a paid plan or carry on with Free, and your projects stay where they are.`,
-  ],
-  [
     'Where does my data live?',
     'Until you create an account, your work stays in the browser you are using. With an account, it is saved there and opens on any device. The people who answer your survey never need an account.',
   ],
@@ -123,7 +118,6 @@ export function LandingPage() {
   const on = useSwitchedOn();
   useTitle('Goldilocks | Know what price your buyers will accept');
   useHashScroll();
-  const [billing, setBilling] = useState<Billing>('monthly');
   const questions = defaultQuestions();
 
   return (
@@ -245,27 +239,24 @@ export function LandingPage() {
               <div>
                 <h2 className={h2}>Your first survey is free</h2>
                 <p className="mt-4 max-w-[52ch] text-[17px] leading-relaxed text-ink-2">
-                  Free covers one live survey with up to 50 answers. Paid plans allow more surveys and more answers, with a {TRIAL_DAYS}-day trial.
+                  {on.notYet ? 'Payments are not open yet, so the full recommendation is free too.' : `So are the price it finds and the reasons for it. The full recommendation is $${PROJECT_PRICE}, once for each project.`}
                 </p>
-              </div>
-              <div className="hidden md:block">
-                <BillingToggle value={billing} onChange={setBilling} />
               </div>
             </div>
             <div className="mt-8 hidden md:block">
-              <PlanGrid billing={billing} />
+              <PlanGrid />
             </div>
             {/* On a phone, four full cards push everything else off the page. */}
             <ul className="mt-6 border-t border-line-strong md:hidden">
-              {PLANS.map((p) => (
+              {plansNow(on).map((p) => (
                 <li key={p.id} className="flex items-baseline justify-between gap-6 border-b border-line py-3.5">
                   <div>
                     <h3 className="text-[17px] font-semibold">{p.name}</h3>
-                    <p className="mt-0.5 text-[15px] leading-snug text-muted">{p.features.filter((x) => /live survey|answers/.test(x)).join('. ')}.</p>
+                    <p className="mt-0.5 text-[15px] leading-snug text-muted">{p.short}</p>
                   </div>
                   <span className="shrink-0 text-right text-[17px] font-semibold tabular">
-                    {p.price === null ? 'Custom' : `$${p.price}`}
-                    {!!p.price && <span className="block text-[13px] font-normal text-muted">a month</span>}
+                    ${p.price}
+                    {p.price > 0 && <span className="block text-[13px] font-normal text-muted">{p.unit}</span>}
                   </span>
                 </li>
               ))}
@@ -274,7 +265,7 @@ export function LandingPage() {
               <Link to="/pricing" className="font-semibold text-ink underline underline-offset-2">
                 Compare plans in full
               </Link>
-              , including yearly prices, billing and cancelling.
+              , including the yearly price and when you pay.
             </p>
           </div>
         </section>
@@ -284,7 +275,7 @@ export function LandingPage() {
           <div className={`${wrap} grid gap-x-16 gap-y-8 py-12 md:py-24 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]`}>
             <h2 className={h2}>Questions</h2>
             <div className="border-t border-line-strong">
-              {[...FAQ, ['Can my team join in?', togetherAnswer(on)]].map(([q, a]) => (
+              {[...FAQ, ['When do I pay?', payAnswer(on)], ['Can my team join in?', togetherAnswer(on)]].map(([q, a]) => (
                 <details key={q} className="group border-b border-line">
                   <summary className="flex cursor-pointer list-none items-center justify-between gap-6 py-4 text-[17px] font-semibold">
                     {q}

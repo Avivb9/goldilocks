@@ -10,7 +10,9 @@ import { useAuthor } from '../lib/author';
 import { refreshAccount, useCloud } from '../lib/cloud';
 import { problemText } from '../lib/problem';
 import { rememberReturn } from '../lib/returnTo';
-import { ANSWER_LIMIT, liveLimit, planFor, publishStudy, surveyBrand } from '../lib/surveys';
+import { count } from '../lib/counts';
+import { startOfPage } from '../lib/startOfPage';
+import { liveLimit, publishStudy, surveyBrand, useAnswerLimit } from '../lib/surveys';
 import { useAbility, NEEDS } from '../lib/abilities';
 import { num, slugify, uid } from '../logic/format';
 import { askedFrom, featureNames, MAX_ASKED, withAsked } from '../logic/pack';
@@ -227,6 +229,7 @@ function AskForm({ existing, made }: { existing: Study | undefined; made: Mutabl
       idRef.current = s.id;
       made.current = s.id;
       addStudy(s);
+      void count('survey_created', s);
       if (mounted.current) navigate(projectHref(s.id, 'ask'), { replace: true });
     }
     setSaved(true);
@@ -299,14 +302,16 @@ function AskForm({ existing, made }: { existing: Study | undefined; made: Mutabl
     }
     const limit = liveLimit(acc.effective, s.id);
     if (limit) {
-      toast(limit, 'error', { label: 'See plans', href: '/settings/billing' });
+      toast(limit, 'error', { label: 'See plans', href: `/settings/billing?project=${s.id}` });
       return;
     }
     setBusy(true);
     try {
       const max = await publishStudy(s, 'fielding');
       updateStudy(s.id, { ...(s.pack ? { pack: withAsked(s.pack, s.asks) } : {}), status: 'fielding', live: true, sample: false, launchedAt: new Date().toISOString(), targetResponses: Math.min(s.targetResponses, max), responses: [] });
+      void count('survey_launched', s);
       navigate(projectHref(s.id, 'ask'), { replace: true });
+      startOfPage();
     } catch (e) {
       toast(problemText(e, 'Could not publish the survey. Try again.'), 'error');
     } finally {
@@ -345,6 +350,7 @@ function AskForm({ existing, made }: { existing: Study | undefined; made: Mutabl
     updateStudy(existing.id, s.pack ? { ...s, pack: withAsked(s.pack, s.asks) } : s);
     toast('Changes saved');
     navigate(projectHref(existing.id, 'ask'));
+    startOfPage();
   };
 
   const startImport = () => {
@@ -356,10 +362,11 @@ function AskForm({ existing, made }: { existing: Study | undefined; made: Mutabl
   const makeOwn = () => {
     const s = { ...toStudy(d, 'draft', undefined), sample: false };
     addStudy(s);
+    void count('survey_created', s);
     navigate(projectHref(s.id, 'ask'));
   };
 
-  const answerLimit = ANSWER_LIMIT[planFor(existing, account?.effective)] ?? ANSWER_LIMIT.free;
+  const answerLimit = useAnswerLimit(existing);
   const smallest = SEGMENTS.reduce((a, b) => (d.mix[a] < d.mix[b] ? a : b));
   const smallestCount = Math.round((d.target * d.mix[smallest]) / 100);
 

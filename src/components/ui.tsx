@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowDownRight, ArrowUpRight, Minus, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import {
   type ButtonHTMLAttributes,
  
@@ -638,60 +638,6 @@ export function EmptyState({
       <Heading className="font-display text-[22px] leading-tight text-ink">{title}</Heading>
       <p className="mt-1 max-w-sm text-[13px] leading-relaxed text-muted">{body}</p>
       {action && <div className="mt-5">{action}</div>}
-    </div>
-  );
-}
-
-export function Delta({
-  value,
-  invert = false,
-  format = (v: number) => `${v > 0 ? '+' : ''}${(v * 100).toFixed(1)}%`,
-  className,
-}: {
-  value: number;
-  invert?: boolean;
-  format?: (v: number) => string;
-  className?: string;
-}) {
-  const flat = Math.abs(value) < 0.0005;
-  const good = invert ? value < 0 : value > 0;
-  return (
-    <span
-      className={clsx(
-        'inline-flex items-center gap-0.5 text-[12px] font-medium tabular',
-        flat ? 'text-muted' : good ? 'text-brand-700' : 'text-dear-deep',
-        className,
-      )}
-    >
-      {flat ? <Minus size={12} /> : value > 0 ? <ArrowUpRight size={13} /> : <ArrowDownRight size={13} />}
-      {flat ? '0.0%' : format(value)}
-    </span>
-  );
-}
-
-export function Stat({
-  label,
-  value,
-  sub,
-  delta,
-  invertDelta,
-  className,
-}: {
-  label: ReactNode;
-  value: ReactNode;
-  sub?: ReactNode;
-  delta?: number;
-  invertDelta?: boolean;
-  className?: string;
-}) {
-  return (
-    <div className={clsx('min-w-0', className)}>
-      <div className="text-[12px] font-medium text-muted">{label}</div>
-      <div className="mt-1 flex items-baseline gap-2">
-        <span className="text-[24px] tracking-[-0.01em] text-ink tabular">{value}</span>
-        {delta !== undefined && <Delta value={delta} invert={invertDelta} />}
-      </div>
-      {sub && <div className="mt-0.5 text-[12px] text-faint">{sub}</div>}
     </div>
   );
 }

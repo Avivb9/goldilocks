@@ -8,8 +8,12 @@ import { RangeStrip } from '../components/RangeStrip';
 import { RecommendationDoc, type RecommendationView } from '../components/RecommendationDoc';
 import { CopyLink, OldVersion, ShareDialog, SharePanel } from '../components/SharePanel';
 import { Button, Label, Slider, Textarea } from '../components/ui';
+import { UnlockPanel } from '../components/UnlockPanel';
+import { PROJECT_PRICE } from '../data/pricing';
 import { useAuthor } from '../lib/author';
 import { copyFormatted } from '../lib/copy';
+import { count } from '../lib/counts';
+import { useLocked } from '../lib/payments';
 import { deleteComment, sendComment, setCommentDone, sharedUrl, useShared } from '../lib/shares';
 import { currencySymbol, money, num, relativeTime, uid } from '../logic/format';
 import { memoToHtml, memoToText } from '../logic/memoFormat';
@@ -52,13 +56,14 @@ function EmptyRecommendation({ study }: { study: Study | undefined }) {
   const r = useMemo(() => recommend(ex)!, [ex]);
   const n = study?.responses.length ?? 0;
   const unclear = n >= MIN_ANSWERS;
+  const locked = useLocked(study);
   return (
     <StageTeaser
       title="Your recommendation goes here"
       body={
         unclear
           ? `You have ${num(n)} answers, but they do not form a clear range, so there is no price to recommend yet. The range page shows what is off.`
-          : `One page with the price, the reason, the risk and how to test it, ready to share. It appears at ${MIN_ANSWERS} answers.${n ? ` You have ${num(n)}.` : ''}`
+          : `One page with the price, the reason, the risk and how to test it, ready to share. It appears at ${MIN_ANSWERS} answers.${n ? ` You have ${num(n)}.` : ''}${locked ? ` The price and the reasons are free, the rest is $${PROJECT_PRICE} once.` : ''}`
       }
       action={
         <Button variant="primary" size="lg" onClick={() => navigate(study ? projectHref(study.id, unclear ? 'range' : 'ask') : NEW_PROJECT)}>
@@ -99,6 +104,19 @@ function Ready({ study, r }: { study: Study; r: Recommendation }) {
     collecting: live && !study.sample ? 'Answers are still coming in, so this can move.' : undefined,
   };
 
+  const locked = useLocked(study);
+  // The rest opened under someone's hands, by a free trial for example: read on from there.
+  const wasLocked = useRef(locked);
+  useEffect(() => {
+    if (wasLocked.current && !locked && document.activeElement === document.body && document.getElementById('content')?.scrollTop) {
+      const rest = document.getElementById('rest');
+      rest?.scrollIntoView();
+      rest?.focus({ preventScroll: true });
+    }
+    wasLocked.current = locked;
+  }, [locked]);
+  useEffect(() => void count('recommendation_viewed', study), [study.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const { can, signedIn, shared, look } = useShared(study.id, study.sample);
   const [params, setParams] = useSearchParams();
   const [sharing, setSharing] = useState(false);
@@ -111,7 +129,11 @@ function Ready({ study, r }: { study: Study; r: Recommendation }) {
   }, [cameBack, can, setParams]);
   const page = pageToShare(view);
   const slug = shared?.slug;
-  const { at, rest } = useMemo(() => placeThreads(threadsOf(shared?.comments ?? []), page.lines), [shared, page.stamp]); // eslint-disable-line react-hooks/exhaustive-deps
+  const { at, rest } = useMemo(() => {
+    // A comment on a line that is not on screen goes to the list under the page, so none gets lost.
+    const lines = locked ? Object.fromEntries(Object.entries(page.lines).filter(([id]) => !/^(risk|test)\./.test(id))) : page.lines;
+    return placeThreads(threadsOf(shared?.comments ?? []), lines);
+  }, [shared, page.stamp, locked]); // eslint-disable-line react-hooks/exhaustive-deps
   const unanswered = [...Object.values(at).flat(), ...rest].filter((t) => !t.done).length;
   const actions: CommentActions = {
     name: author,
@@ -149,31 +171,31 @@ function Ready({ study, r }: { study: Study; r: Recommendation }) {
   return (
     <div className="grid gap-x-10 gap-y-10 xl:grid-cols-[minmax(0,1fr)_288px] print:block">
       <div className="min-w-0">
-        <div className="mb-4 flex flex-wrap items-center gap-2.5 no-print">
+        {(!locked || slug) && <div className="mb-4 flex flex-wrap items-center gap-2.5 no-print">
           {can && !slug && (
             <Button variant="primary" size="lg" icon={<Link2 size={16} />} disabled={signedIn && shared === undefined} onClick={() => setSharing(true)}>
               Share with a link
             </Button>
           )}
           {slug && <CopyLink url={sharedUrl(slug)} />}
-          <Button variant={can ? 'secondary' : 'primary'} size="lg" icon={<Printer size={16} />} onClick={() => window.print()}>
+          {!locked && <Button variant={can ? 'secondary' : 'primary'} size="lg" icon={<Printer size={16} />} onClick={() => window.print()}>
             Print or save as PDF
-          </Button>
-          <Button size="lg" icon={copied ? <Check size={16} /> : <Copy size={16} />} onClick={copy}>
+          </Button>}
+          {!locked && <Button size="lg" icon={copied ? <Check size={16} /> : <Copy size={16} />} onClick={copy}>
             {copied ? 'Copied' : 'Copy the text'}
-          </Button>
-          <Button size="lg" variant="ghost" icon={<FilePenLine size={16} />} onClick={edit}>
+          </Button>}
+          {!locked && <Button size="lg" variant="ghost" icon={<FilePenLine size={16} />} onClick={edit}>
             Edit the text
-          </Button>
-        </div>
-        {shared && <OldVersion projectId={study.id} shared={shared} page={page} look={look} />}
-        <RecommendationDoc view={view} extras={(id) => at[id]?.map((t) => <ThreadBox key={t.comments[0].id} thread={t} actions={actions} />)} />
+          </Button>}
+        </div>}
+        {shared && !locked && <OldVersion projectId={study.id} shared={shared} page={page} look={look} />}
+        <RecommendationDoc view={view} locked={locked ? <UnlockPanel study={study} r={r} /> : undefined} extras={(id) => at[id]?.map((t) => <ThreadBox key={t.comments[0].id} thread={t} actions={actions} />)} />
         <EarlierComments threads={rest} actions={actions} />
-        {can && <ShareDialog open={sharing} onClose={() => setSharing(false)} projectId={study.id} signedIn={signedIn} shared={shared} page={page} look={look} />}
+        {can && !locked && <ShareDialog open={sharing} onClose={() => setSharing(false)} projectId={study.id} signedIn={signedIn} shared={shared} page={page} look={look} />}
       </div>
       <aside className="space-y-9 no-print xl:sticky xl:top-6 xl:self-start">
         {shared && <SharePanel projectId={study.id} shared={shared} look={look} unanswered={unanswered} />}
-        <Settings study={study} r={r} />
+        <Settings study={study} r={r} locked={locked} />
         {texts.length > 0 && (
           <section>
             <h2 className="text-[16px] font-semibold">Versions you edited</h2>
@@ -203,7 +225,7 @@ function Ready({ study, r }: { study: Study; r: Recommendation }) {
 }
 
 /** A number that can be left empty. Only sensible values are saved. */
-function Settings({ study, r }: { study: Study; r: Recommendation }) {
+function Settings({ study, r, locked }: { study: Study; r: Recommendation; locked: boolean }) {
   const update = useStore((s) => s.updateRecommendation);
   const updatePack = useStore((s) => s.updatePack);
   const toast = useStore((s) => s.toast);
@@ -271,7 +293,8 @@ function Settings({ study, r }: { study: Study; r: Recommendation }) {
           </p>
         </div>}
         {!r.option && <NumberField id="rec-today" label="What you charge today" hint="Optional" value={rec.currentPrice} prefix={currencySymbol(study.currency)} suffix={per} min={0.01} max={1_000_000} error="Enter a price above zero." onCommit={(v) => update(study.id, { currentPrice: v })} />}
-        <NumberField
+        {/* These set how long the price test takes, so they come with it. */}
+        {!locked && <><NumberField
           id="rec-buyers"
           label="New buyers a month"
           hint={rec.buyers === undefined ? `Assumed ${num(DEFAULT_TEST.buyers)}` : undefined}
@@ -294,7 +317,7 @@ function Settings({ study, r }: { study: Study; r: Recommendation }) {
           error="Enter a share between 0.1 and 99."
           onCommit={(v) => update(study.id, { buyRate: v === undefined ? undefined : v / 100 })}
         />
-        <p className="-mt-2 text-[13.5px] leading-relaxed text-muted">New buyers are people who start a trial, book a demo or ask for a quote. Both numbers set how long the price test takes.</p>
+        <p className="-mt-2 text-[13.5px] leading-relaxed text-muted">New buyers are people who start a trial, book a demo or ask for a quote. Both numbers set how long the price test takes.</p></>}
         <div>
           <Label htmlFor="rec-note" hint="Optional">
             Your note at the top

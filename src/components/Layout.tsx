@@ -2,8 +2,8 @@ import clsx from 'clsx';
 import { Bell, BookOpen, Check, ChevronsUpDown, CircleHelp, FolderKanban, Keyboard, LogOut, Search, Settings, User, X } from 'lucide-react';
 import { Suspense, useEffect, useMemo, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { planById } from '../data/pricing';
-import { accountName, planSummary, signOut as cloudSignOut, useCloud } from '../lib/cloud';
+import { planName } from '../data/pricing';
+import { accountName, signOut as cloudSignOut, useCloud } from '../lib/cloud';
 import { PageLoading } from '../lib/page';
 import { num, relativeTime } from '../logic/format';
 import { hasRange, NEW_PROJECT, projectHref, projectStatus, STAGES } from '../logic/project';
@@ -17,7 +17,10 @@ import { Toaster } from './Toaster';
 import { Avatar, ConfirmModal, Kbd, Menu, Modal } from './ui';
 import { useFieldingEngine } from './useFieldingEngine';
 import { NEEDS, useAbility } from '../lib/abilities';
+import { usePayments } from '../lib/payments';
 import { useNewComments } from '../lib/shares';
+import { useStartOfPage } from '../lib/startOfPage';
+import { planSummary, subscribed } from '../logic/unlock';
 import { useLiveResponses } from '../lib/surveys';
 import { useTeams } from '../lib/teams';
 
@@ -178,7 +181,7 @@ function WorkspaceSwitcher() {
   const own = account?.company || 'My workspace';
   const inExample = section === 'Example';
   const wsName = inExample ? 'Example workspace' : own;
-  const wsPlan = inExample ? 'Sample data' : account ? (planById(account.effective)?.name ?? 'Free') : null;
+  const wsPlan = inExample ? 'Sample data' : account ? planName(account.effective) : null;
   return (
     <>
       <Menu
@@ -307,7 +310,7 @@ function UserMenu() {
             <Avatar name={name} size={28} />
             <span className="hidden text-left leading-tight whitespace-nowrap xl:block">
               <span className="block text-[13px] font-semibold text-ink">{name}</span>
-              <span className="block text-[11px] text-muted">{account ? (planById(account.effective)?.name ?? 'Free') + ' plan' : 'Saved in this browser'}</span>
+              <span className="block text-[11px] text-muted">{account ? `${planName(account.effective)} plan` : 'Saved in this browser'}</span>
             </span>
           </button>
         )}
@@ -346,7 +349,9 @@ function UserMenu() {
 /** One line under the header: sample-mode nudge, trial countdown or a billing problem. */
 function AccountBar() {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const { ready, session, account } = useCloud();
+  const canBuy = usePayments((s) => s.open);
   if (!ready) return null;
   let tone: 'info' | 'warn' | 'ok' = 'info';
   let text: string;
@@ -355,11 +360,12 @@ function AccountBar() {
     text = 'Your work is saved in this browser only.';
     action = { label: 'Create a free account', to: '/start?plan=free' };
   } else {
-    const sum = planSummary(account, (id) => planById(id)?.name ?? id);
+    // The billing page says the same thing itself, next to what to do about it.
+    const sum = pathname === '/settings/billing' ? null : planSummary(account, planName(account?.plan));
     if (!sum) return null;
     tone = sum.tone;
     text = sum.text;
-    action = { label: account?.hasBilling ? 'Open billing' : 'Choose a plan', to: '/settings/billing' };
+    action = { label: subscribed(account) ? 'Open billing' : canBuy ? 'Choose a plan' : 'See your plan', to: '/settings/billing' };
   }
   return (
     <div
@@ -454,9 +460,7 @@ export function Layout() {
   useTeams();
   useGlobalShortcuts();
   usePageTitle();
-  useEffect(() => {
-    document.querySelector('main')?.scrollTo({ top: 0 });
-  }, [pathname]);
+  useStartOfPage(pathname);
   return (
     <div className="flex h-screen print-shell">
       <a href="#content" className="skip-link no-print" onClick={(e) => { e.preventDefault(); document.getElementById("content")?.focus(); }}>

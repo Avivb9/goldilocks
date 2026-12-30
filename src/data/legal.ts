@@ -55,9 +55,10 @@ export function terms(p: ProductLegal): LegalSection[] {
     {
       heading: 'Trials, plans and payment',
       body: [
-        'Paid plans start with a free trial. We do not take a card for the trial and nothing is charged when it ends; your account moves to the free plan until you choose a plan.',
-        'When you choose a plan, you pay in advance each month or each year through Stripe, our payment processor. Prices are shown on the pricing page and exclude any sales tax or VAT, which is added where it applies.',
-        'Subscriptions renew automatically until you cancel. You can cancel at any time from billing settings; your plan stays active until the end of the period you have paid for. We do not refund part-used periods, except where the law requires it or we decide to as a courtesy.',
+        'The free plan has no time limit. You can try the Team plan once for free. We do not take a card for the trial and nothing is charged when it ends; your account moves to the free plan until you choose a plan.',
+        'You pay through Stripe, our payment processor. Prices are shown on the pricing page and exclude any sales tax or VAT, which is added where it applies.',
+        'When you pay for one project, you pay once and nothing renews. The payment opens the full recommendation of that project and raises its answer limit, for as long as the project and your account exist. We do not refund a project once its recommendation is open, except where the law requires it or we decide to as a courtesy.',
+        'The Team plan is a subscription. You pay in advance each month or each year, and it renews automatically until you cancel. You can cancel at any time from billing settings; your plan stays active until the end of the period you have paid for. We do not refund part-used periods, except where the law requires it or we decide to as a courtesy.',
         'If a payment fails we will email you and retry. If it still fails, we may move the account to the free plan.',
         'We may change prices with at least 30 days’ notice by email. The new price applies from your next renewal after that notice.',
       ],
@@ -130,7 +131,7 @@ export function privacy(p: ProductLegal): LegalSection[] {
         'Account details: your name, email, company and role, and a password stored only as a secure hash by our authentication provider.',
         `Workspace content: ${p.content}.`,
         ...p.alsoCollects,
-        'Billing details: plan, billing period and subscription status. Card numbers go straight to Stripe; we never see or store them.',
+        'Billing details: your plan, billing period and subscription status, and the projects you paid for. Card numbers go straight to Stripe; we never see or store them.',
         'Technical data: basic server logs (such as IP address, browser and time of request) kept for security and to fix problems.',
         'The app stores your session and a working copy of your workspace in your browser’s local storage so it loads quickly. We do not use advertising or tracking cookies.',
       ],
@@ -147,7 +148,7 @@ export function privacy(p: ProductLegal): LegalSection[] {
       body: [
         'Supabase: accounts, sign-in and database hosting.',
         'Vercel: web hosting and server functions.',
-        'Stripe: payments, invoices and the billing portal.',
+        'Stripe: payments, invoices and the billing portal. It gets your email address and the name of the project you pay for.',
         ...p.processors,
         'Each one processes data only to provide its part of the service and under its own data-protection terms. Some are in the United States; where data leaves your region they rely on standard contractual clauses or an equivalent safeguard.',
         'We never sell personal data or share it for advertising.',

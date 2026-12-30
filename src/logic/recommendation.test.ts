@@ -33,6 +33,18 @@ describe('the recommendation', () => {
     expect(reactionAt(rs, 25)).toEqual({ tooCheap: 0.5, tooExpensive: 0, accept: 0.5 });
   });
 
+  it('does not say buyers will be lost when nobody objects', () => {
+    const answers = (cheap: number[], dear: number[]) =>
+      cheap.map((c, i): VWResponse => ({ id: `${i}`, segment: 'mid', tooCheap: c, cheap: c + 10, expensive: dear[i] - 10, tooExpensive: dear[i], submittedAt: '', source: 'import' }));
+    const n = MIN_ANSWERS;
+    const line = (rs: VWResponse[], price: number) => plain(get({ responses: rs, rec: { price } }).risks.find((l) => plain(l).includes('too cheap to trust'))!);
+    const calm = answers(Array.from({ length: n }, (_, i) => 20 + (i % 10)), Array.from({ length: n }, (_, i) => 90 + (i % 10)));
+    expect(line(calm, 60)).toMatch(/^0% of buyers .* 0% call it too cheap to trust\. That is rare/);
+    expect(line(calm, 95)).toContain('You will lose some of them.');
+    const torn = answers(Array.from({ length: n }, (_, i) => 20 + i), Array.from({ length: n }, (_, i) => 45 + i));
+    expect(line(torn, 45)).toContain('You will lose some of both.');
+  });
+
   it('never mentions a simulated market, revenue totals or our example company', () => {
     const text = allText(get({ rec: { currentPrice: 59 } }));
     expect(text).not.toMatch(/simulat|MRR|Tidepool|market model|scenario/i);

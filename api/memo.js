@@ -102,7 +102,7 @@ async function withinBudget() {
   return typeof total === 'number' && total >= 0;
 }
 
-// ── Plan check: memos come with Starter, Team and active trials. ──
+// ── Plan check: rewriting comes with Team and its trial, and with Starter for anyone who still has it. ──
 // Only enforced once accounts are configured (SAAS_SERVER_SECRET set), so local
 // development and the test suite run without a database.
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://luytidaiucfrofhprwkn.supabase.co';
@@ -124,7 +124,7 @@ async function planCheck(req) {
   const account = r.ok ? await r.json() : null;
   if (!account) return { status: 403, error: 'Finish setting up your account first.' };
   if (!['starter', 'team'].includes(account.effective)) {
-    return { status: 402, error: account.trialExpired ? 'Your trial has ended. Choose a plan to keep writing memos with AI.' : 'AI memos come with the Starter and Team plans.' };
+    return { status: 402, error: account.trialExpired ? 'Your Team trial has ended, and rewriting with AI comes with that plan. Your text has not changed.' : 'Rewriting with AI comes with the Team plan. Your text has not changed.' };
   }
   return null;
 }

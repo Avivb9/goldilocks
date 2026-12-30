@@ -3,6 +3,7 @@
  * link can answer it, and new answers are pulled back into the owner's study.
  */
 import { useEffect } from 'react';
+import { PROJECT_ANSWERS } from '../data/pricing';
 import { SAMPLE_COMPANY } from '../data/seed';
 import { projectHref } from '../logic/project';
 import type { AskedFeature, Study, SurveyQuestions, VWResponse } from '../logic/types';
@@ -10,6 +11,7 @@ import { announceProgress } from '../store/progress';
 import { useStore } from '../store/useStore';
 import { databaseStep, NEEDS } from './abilities';
 import { rpc, useCloud } from './cloud';
+import { isPaid, usePayments } from './payments';
 
 export interface PublicSurvey {
   product: string;
@@ -30,16 +32,33 @@ export const ACTIVE_STUDY_LIMIT: Record<string, number> = { free: 1, starter: 2,
 export const ANSWER_LIMIT: Record<string, number> = { free: 50, starter: 500, team: 5000 };
 
 /** The plan whose limits count for a project: its owner's. Only the Team plan can invite people. */
-export const planFor = (study: Pick<Study, 'team'> | undefined, plan: string | undefined): string => (study?.team?.role === 'member' ? 'team' : (plan ?? 'free'));
+const planFor = (study: Pick<Study, 'team'> | undefined, plan: string | undefined): string => (study?.team?.role === 'member' ? 'team' : (plan ?? 'free'));
+
+/** How many answers this project can collect: what the plan allows, or more once the project itself is paid for. */
+export function answerLimit(study: Pick<Study, 'id' | 'team'> | undefined, plan: string | undefined): number {
+  const cap = ANSWER_LIMIT[planFor(study, plan)] ?? ANSWER_LIMIT.free;
+  return isPaid(study?.id) ? Math.max(cap, PROJECT_ANSWERS) : cap;
+}
+
+/** The same number on screen. It follows a payment made a moment ago. */
+export function useAnswerLimit(study: Pick<Study, 'id' | 'team'> | undefined): number {
+  const plan = useCloud((s) => s.account?.effective);
+  usePayments((s) => s.paid);
+  return answerLimit(study, plan);
+}
+
+/** Surveys that take up room in the plan. Someone else's project counts for them, and a paid one stands on its own. */
+export const takesRoom = (s: Study, paid: string[]): boolean => !!s.live && s.status === 'fielding' && s.team?.role !== 'member' && !paid.includes(s.id);
 
 /** Why another survey cannot go live on this plan, or null when it can. */
 export function liveLimit(plan: string, id: string): string | null {
   const { studies } = useStore.getState();
-  // A survey in someone else's project counts for them.
-  if (studies.find((x) => x.id === id)?.team?.role === 'member') return null;
+  if (studies.find((x) => x.id === id)?.team?.role === 'member' || isPaid(id)) return null;
+  const { paid, open } = usePayments.getState();
   const cap = ACTIVE_STUDY_LIMIT[plan] ?? 1;
-  const active = studies.filter((x) => x.live && x.status === 'fielding' && x.id !== id && x.team?.role !== 'member').length;
-  return active < cap ? null : `Your plan runs ${cap} live ${cap === 1 ? 'survey' : 'surveys'} at a time. Close one or choose a bigger plan.`;
+  const active = studies.filter((x) => x.id !== id && takesRoom(x, paid)).length;
+  if (active < cap) return null;
+  return `Your plan runs ${cap} live ${cap === 1 ? 'survey' : 'surveys'} at a time. ${open ? 'Close one, or pay for this project to run it as well.' : 'Close one first.'}`;
 }
 
 const NO_BRAND = 'Pricing survey';

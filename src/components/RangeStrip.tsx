@@ -28,7 +28,8 @@ export function RangeStrip({ rows, price, today, currency, className }: { rows: 
   const span = Math.max(...all) - Math.min(...all) || Math.max(...all);
   const lo = Math.max(0, Math.min(...all) - span * 0.35);
   const hi = Math.max(...all) + span * 0.3;
-  const at = (v: number) => `${((v - lo) / (hi - lo)) * 100}%`;
+  const share = (v: number) => (v - lo) / (hi - lo);
+  const at = (v: number) => `${share(v) * 100}%`;
   const m = (v: number) => money(v, currency, v < 10 && v % 1 !== 0 ? 2 : 0);
   const showToday = !!today && today !== price;
   const [main, ...rest] = rows;
@@ -81,7 +82,8 @@ export function RangeStrip({ rows, price, today, currency, className }: { rows: 
           </div>
         )}
         <div className="relative mt-3 h-5 border-t border-line-strong">
-          {niceTicks(lo, hi).map((t) => (
+          {/* A label right at an edge would stick out, and be cut off on paper. */}
+          {niceTicks(lo, hi).filter((t) => share(t) > 0.05 && share(t) < 0.95).map((t) => (
             <span key={t} className="absolute top-1.5 -translate-x-1/2 text-[12px] text-muted tabular" style={{ left: at(t) }}>
               {m(t)}
             </span>

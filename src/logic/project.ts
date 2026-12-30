@@ -69,7 +69,7 @@ export function projectStages(study: Study | undefined): StageState[] {
 export function projectStatus(study: Study): string {
   const n = study.responses.length;
   if (study.status === 'draft') return 'Survey not sent yet';
-  if (hasRange(study)) return study.status === 'fielding' ? `Range ready, ${num(n)} answers and counting` : `Range ready, ${num(n)} answers`;
+  if (hasRange(study)) return study.status === 'fielding' ? `Range ready, ${num(n)} so far` : `Range ready, ${num(n)} answers`;
   if (study.status === 'fielding') return `Collecting, ${num(n)} of ${MIN_ANSWERS} answers`;
   return n >= MIN_ANSWERS ? `${num(n)} answers, no clear range` : `Closed with ${num(n)} ${n === 1 ? 'answer' : 'answers'}`;
 }

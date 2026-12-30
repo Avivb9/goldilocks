@@ -52,15 +52,8 @@ interface CloudState {
 
 export const useCloud = create<CloudState>(() => ({ ready: false, session: null, account: null, needsProfile: false }));
 
-export const isSignedIn = () => !!useCloud.getState().session;
-
 /** The name on the account. Empty when the person only gave an email: the server then writes "New user", which is nobody's name. */
 export const accountName = (a: Account | null | undefined): string => (a?.name && a.name !== 'New user' ? a.name.trim() : '');
-
-export function daysLeft(iso: string | null | undefined): number {
-  if (!iso) return 0;
-  return Math.max(0, Math.ceil((new Date(iso).getTime() - Date.now()) / 86_400_000));
-}
 
 // ── Pending sign-up: kept until the email is confirmed and the account row exists ──
 const PENDING = `${PRODUCT}-pending-signup`;
@@ -169,6 +162,8 @@ export async function setPassword(password: string) {
 
 /** The shared projects' last agreed copies (see teams.ts). */
 export const TEAM_KEY = `${PRODUCT}-team`;
+/** What can be bought and what was (see payments.ts). */
+export const PAYMENTS_KEY = `${PRODUCT}-payments`;
 /** Things that have to be saved before the account closes. */
 export const beforeSignOut: (() => Promise<unknown>)[] = [];
 
@@ -180,6 +175,7 @@ export async function signOut(to = '/') {
   for (const s of syncStores) localStorage.removeItem(s.key);
   localStorage.removeItem(SYNC_AT);
   localStorage.removeItem(TEAM_KEY);
+  localStorage.removeItem(PAYMENTS_KEY);
   window.location.assign(to);
 }
 
@@ -298,29 +294,9 @@ async function startSync() {
 }
 
 // ── Billing ──
-/** Sends the signed-in user to Stripe Checkout for a plan. */
-export async function startCheckout(plan: string, billing: 'monthly' | 'annual', seats?: number) {
-  const { url } = await api<{ url: string }>('/api/billing/checkout', { plan, billing, seats });
-  window.location.assign(url);
-}
-
-/** Opens the Stripe customer portal: change plan, card, invoices, cancel. */
+/** Opens the Stripe customer portal: card, invoices, monthly or yearly, cancel. */
 export async function openPortal() {
   const { url } = await api<{ url: string }>('/api/billing/portal', {});
   window.location.assign(url);
 }
 
-/** One-line state of the account for banners and menus. */
-export function planSummary(a: Account | null, planName: (id: string) => string): { tone: 'info' | 'warn' | 'ok'; text: string } | null {
-  if (!a) return null;
-  const name = planName(a.plan);
-  if (a.status === 'past_due') return { tone: 'warn', text: `Your last ${name} payment failed. Update your card to keep your plan.` };
-  if (a.trialExpired) return { tone: 'warn', text: `Your ${name} trial has ended, so you’re on the free plan. Your work is safe.` };
-  if (a.status === 'trialing') {
-    const d = daysLeft(a.trialEndsAt);
-    return { tone: 'info', text: a.hasBilling ? `${name} trial: ${d} ${d === 1 ? 'day' : 'days'} left, then your subscription starts.` : `${name} trial: ${d} ${d === 1 ? 'day' : 'days'} left. No card on file.` };
-  }
-  if (a.status === 'canceled') return { tone: 'warn', text: `Your ${name} subscription has ended, so you’re on the free plan.` };
-  if (a.status === 'active' && a.cancelAtPeriodEnd) return { tone: 'info', text: `${name} ends on ${new Date(a.currentPeriodEnd ?? '').toLocaleDateString()}. Renew anytime from billing.` };
-  return null;
-}

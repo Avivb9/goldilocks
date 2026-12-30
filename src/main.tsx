@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router-dom';
 import App from './App';
 import './index.css';
 import { configureSync, initCloud } from './lib/cloud';
+import { initPayments } from './lib/payments';
 import { useOnboarding } from './store/onboarding';
 import { DEFAULT_SCENARIO_IDS, SAMPLE_MEMO_ID } from './data/seed';
 import { mergeWorkspace } from './store/mergeWorkspace';
@@ -18,6 +19,7 @@ configureSync([
   { key: 'goldilocks-onboarding-v1', store: useOnboarding },
 ]);
 initCloud();
+initPayments();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

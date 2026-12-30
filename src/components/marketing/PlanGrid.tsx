@@ -1,129 +1,76 @@
 import clsx from 'clsx';
-import { ArrowRight, Check, Loader2 } from 'lucide-react';
-import { useState } from 'react';
+import { Check } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { openPortal, startCheckout, useCloud } from '../../lib/cloud';
-import { problemText } from '../../lib/problem';
-import { useSwitchedOn } from '../../lib/abilities';
-import { plansNow, seatPrice, type Billing } from '../../data/pricing';
-import { PrimaryLink } from './Site';
+import { plansNow, type Plan } from '../../data/pricing';
+import { useCloud } from '../../lib/cloud';
+import { useSwitchedOn } from '../../lib/switchedOn';
+import { NEW_PROJECT } from '../../logic/project';
+import { TeamAction } from '../TeamAction';
 
-const SALES_MAIL = 'mailto:hello@avivbraun.com?subject=Goldilocks%20Business';
+const button = 'press flex h-11 items-center justify-center rounded-[10px] text-[15px] font-semibold';
+const quiet = `${button} border border-line-strong bg-surface text-ink hover:border-ink`;
 
-/** Signed-in buyers go straight to checkout (or the billing portal) instead of the sign-up form. */
-function BuyButton({ plan, billing, featured, label }: { plan: string; billing: Billing; featured?: boolean; label: string }) {
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
-  const account = useCloud((s) => s.account);
-  const subscribed = !!account?.hasBilling && ['active', 'past_due', 'trialing'].includes(account.status);
-  const current = subscribed && account?.plan === plan;
-  const go = async () => {
-    setBusy(true);
-    setErr(null);
-    try {
-      if (subscribed) await openPortal();
-      else await startCheckout(plan, billing);
-    } catch (e) {
-      setErr(problemText(e, 'Checkout did not open, and you have not been charged. Try again in a minute.'));
-      setBusy(false);
-    }
-  };
+function Action({ id, notYet }: { id: Plan['id']; notYet: boolean }) {
+  const hasAccount = useCloud((s) => !!s.account);
+  if (id === 'team') return <TeamAction />;
+  if (id === 'project')
+    return (
+      <>
+        <Link to={NEW_PROJECT} className={`${button} bg-pine text-white hover:bg-pine-deep`}>
+          Start a project
+        </Link>
+        <p className="mt-2 text-[14px] leading-snug text-muted">{notYet ? 'Nothing to pay for now.' : 'You pay when the recommendation is ready.'}</p>
+      </>
+    );
   return (
     <>
-      <button
-        onClick={go}
-        disabled={busy}
-        className={clsx(
-          'press flex h-11 w-full items-center justify-center gap-2 rounded-[10px] text-[14.5px] font-semibold disabled:opacity-70',
-          featured ? 'bg-pine text-white hover:bg-pine-deep' : 'border border-line-strong bg-surface text-ink hover:border-ink',
-        )}
-      >
-        {busy && <Loader2 size={15} className="animate-spin" />}
-        {current ? 'Manage your plan' : subscribed ? `Switch to ${label}` : `Choose ${label}`}
-      </button>
-      {err && (
-        <p role="alert" className="mt-2 text-center text-[13px] text-dear-deep">
-          {err}
-        </p>
-      )}
+      <Link to={hasAccount ? '/projects' : '/start?plan=free'} className={quiet}>
+        {hasAccount ? 'Open your projects' : 'Create a free account'}
+      </Link>
+      <p className="mt-2 text-[14px] leading-snug text-muted">No card, no time limit.</p>
     </>
   );
 }
 
-export function PlanGrid({ billing }: { billing: Billing }) {
-  const hasAccount = useCloud((s) => !!s.account);
+/** The three plans side by side. On a tablet each one lies flat, with its list next to its price. */
+export function PlanGrid() {
   const on = useSwitchedOn();
   return (
-    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-      {plansNow(on).map((p) => {
-        const price = seatPrice(p, billing);
-        const to = `/start?plan=${p.id}`;
-        return (
-          <div
-            key={p.id}
-            className={clsx('flex flex-col rounded-[10px] border bg-surface p-6', p.featured ? 'border-pine' : 'border-line')}
-          >
-            <div className="flex h-6 items-center justify-between">
-              <h3 className="font-display text-[22px] leading-none text-brand-900">{p.name}</h3>
-              {p.featured && <span className="rounded-[6px] bg-brand-100 px-2 py-0.5 text-[12px] font-semibold text-pine">Most room</span>}
-            </div>
-            <div className="mt-5 flex items-baseline gap-2">
-              <span className="font-display text-[40px] leading-none tabular text-ink">
-                {price === null ? 'Custom' : `$${price}`}
-              </span>
-              {billing === 'annual' && p.price !== null && p.price > 0 && (
-                <span className="text-[18px] line-through tabular text-faint">${p.price}</span>
-              )}
-            </div>
-            <div className="mt-1 text-[13px] text-muted">
-              {p.unit}
-              {billing === 'annual' && p.price ? ', billed yearly' : ''}
-            </div>
-            <p className="mt-4 min-h-[3em] text-[14.5px] leading-relaxed text-ink-2">{p.blurb}</p>
-            <ul className="mt-5 space-y-2.5 text-[14px]">
-              {p.features.map((f) => (
-                <li key={f} className="flex gap-2.5">
-                  <Check size={15} className="mt-0.5 shrink-0 text-pine" strokeWidth={2.5} aria-hidden />
-                  <span className="text-ink-2">{f}</span>
-                </li>
-              ))}
-            </ul>
-            <div className="mt-auto pt-8">
-              {p.id === 'business' ? (
-                <a
-                  href={SALES_MAIL}
-                  className="press flex h-11 items-center justify-center rounded-[10px] border border-line-strong bg-surface text-[14.5px] font-semibold text-ink hover:border-ink"
-                >
-                  {p.cta}
-                </a>
-              ) : hasAccount && p.trial ? (
-                <BuyButton plan={p.id} billing={billing} featured={p.featured} label={p.name} />
-              ) : hasAccount && p.id === 'free' ? (
-                <Link
-                  to="/projects"
-                  className="press flex h-11 items-center justify-center rounded-[10px] border border-line-strong bg-surface text-[14.5px] font-semibold text-ink hover:border-ink"
-                >
-                  Open your projects
-                </Link>
-              ) : p.featured ? (
-                <PrimaryLink to={to} className="w-full">
-                  {p.cta} <ArrowRight size={15} />
-                </PrimaryLink>
-              ) : (
-                <Link
-                  to={to}
-                  className="press flex h-11 items-center justify-center rounded-[10px] border border-line-strong bg-surface text-[14.5px] font-semibold text-ink hover:border-ink"
-                >
-                  {p.cta}
-                </Link>
-              )}
-              <p className="mt-2.5 text-center text-[12.5px] text-muted">
-                {hasAccount && p.trial ? 'Secure checkout by Stripe. Cancel anytime.' : p.trial ? 'No card needed. Cancel anytime.' : p.id === 'free' ? 'No card, no time limit.' : 'Opens an email.'}
-              </p>
-            </div>
+    <div className="grid gap-4 lg:grid-cols-3">
+      {plansNow(on).map((p) => (
+        <section
+          key={p.id}
+          aria-label={p.name}
+          className={clsx(
+            'flex flex-col rounded-[10px] border bg-surface p-6 md:max-lg:grid md:max-lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] md:max-lg:grid-rows-[1fr_auto] md:max-lg:gap-x-10',
+            p.id === 'project' ? 'border-pine' : 'border-line',
+          )}
+        >
+          <div>
+            <h3 className="flex items-center justify-between gap-3 font-display text-[22px] leading-none text-brand-900">
+              {p.name}
+              {p.id === 'project' && on.notYet && <span className="rounded-[6px] bg-brand-100 px-2 py-1 font-sans text-[13px] leading-none font-semibold text-pine">Free for now</span>}
+            </h3>
+            <p className="mt-5 flex items-baseline gap-2">
+              <span className="font-display text-[40px] leading-none tabular text-ink">${p.price}</span>
+              <span className="text-[15px] text-muted">{p.unit}</span>
+            </p>
+            <p className="mt-1.5 min-h-[1.5em] text-[14px] text-muted">{p.also}</p>
+            <p className="mt-3 text-[15.5px] leading-relaxed text-ink-2 lg:min-h-[3.3em]">{p.blurb}</p>
           </div>
-        );
-      })}
+          <ul className="mt-5 space-y-2.5 text-[15px] leading-snug md:max-lg:col-start-2 md:max-lg:row-span-2 md:max-lg:row-start-1 md:max-lg:mt-0">
+            {p.features.map((f) => (
+              <li key={f} className="flex gap-2.5">
+                <Check size={16} className="mt-0.5 shrink-0 text-pine" strokeWidth={2.5} aria-hidden />
+                <span className="text-ink-2">{f}</span>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-auto pt-7">
+            <Action id={p.id} notYet={on.notYet} />
+          </div>
+        </section>
+      ))}
     </div>
   );
 }
